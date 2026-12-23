@@ -1,7 +1,6 @@
 # CreativeStudio
 CreativeStudio is a free, all-in-one local AI suite for generating images, 3D models, videos, music, voices, and more, all from one powerful creative workspace.
-## Watch the CreativeStudio trailer
 
-[![Introducing CreativeStudio](https://i.ytimg.com/vi/HpViu2l7oK4/maxresdefault.jpg)](https://youtu.be/HpViu2l7oK4)
 
-Click the thumbnail to watch the official trailer.
+https://github.com/user-attachments/assets/f20d345a-bd94-4420-8745-55bfad8abd06
+Discovery by Scott Buckley (https://www.scottbuckley.com.au/library/discovery/) (CC BY 4.0).
