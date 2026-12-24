@@ -718,8 +718,9 @@
       modelList.append(pick);
     }
     if(!modelList.children.length)modelList.append(make('p','Install a language model in Manage Models.','note'));
-    const pickerEffort=make('button','Reasoning settings','chat-change-model');pickerEffort.type='button';pickerEffort.onclick=()=>{showModelPanel(false);syncModel()};
-    modelPanel.append(make('p','Select model','chat-menu-label'),pickerEffort,models,modelList);
+    const pickerEffort=make('button',null,'chat-model-back');pickerEffort.type='button';pickerEffort.title='Back to reasoning settings';pickerEffort.setAttribute('aria-label','Reasoning settings');pickerEffort.append(composerIcon('m15 6-6 6 6 6',16));pickerEffort.onclick=()=>{showModelPanel(false);syncModel()};
+    const pickerHeader=make('div',null,'chat-model-picker-header');pickerHeader.append(pickerEffort,make('p','Select model','chat-menu-label'));
+    modelPanel.append(pickerHeader,models,modelList);
     modelOptions.append(reasoningPanel,modelPanel);modelMenu.append(modelSummary,modelOptions);
     const quantName=make('span',null,'chat-current-quant');quantName.hidden=true;
     modelSummary.append(modelName,quantName,effortName,composerIcon(icons.chevron,12));
@@ -760,7 +761,8 @@
     quantList.onkeydown=event=>{const items=quantRowsInMenu(),i=items.indexOf(document.activeElement);let next;if(event.key==='ArrowDown')next=Math.min(items.length-1,i+1);else if(event.key==='ArrowUp')next=Math.max(0,i-1);else if(event.key==='Home')next=0;else if(event.key==='End')next=items.length-1;else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();quantPicker.open=false;quantSummary.focus();return}else return;event.preventDefault();items[next]?.focus()};
     quantPicker.addEventListener('toggle',()=>{if(quantPicker.open)quantRowsInMenu().find(b=>b.getAttribute('aria-selected')==='true')?.scrollIntoView({block:'nearest'})});
     modelMenu.addEventListener('toggle',()=>{if(!modelMenu.open)quantPicker.open=false});
-    quantAction.type='button';quantPanel.append(quantLabel,quantDetail,quantFit,quantAction);quantPanel.hidden=true;
+    const quantDetails=make('details',null,'chat-quant-info');quantDetails.append(make('summary','Model details'),quantDetail,quantFit);
+    quantAction.type='button';quantPanel.append(quantLabel,quantAction,quantDetails);quantPanel.hidden=true;
     reasoningPanel.insertBefore(quantPanel,effortTrack);
     let previewMuse=false,quantPreview='',quantSignature='';
     const gib=value=>Number.isFinite(value)&&value>0?(value/1073741824).toFixed(1)+' GiB':'';
@@ -784,9 +786,7 @@
       quantFit.textContent=[row.fit,estimate?'Estimate includes context/projector/runtime overhead; CPU offload may use RAM and be slower.':'',row.id?'':row.status||'Not installed'].filter(Boolean).join(' ');
       quantAction.hidden=false;quantAction.disabled=false;
       if(quantReady(row)){
-        quantAction.textContent=row.id===models.value?'Selected':'Use '+row.quantization;
-        quantAction.disabled=row.id===models.value;
-        quantAction.onclick=()=>{selectChatModel(row.id,true);previewMuse=false;syncModel();};
+        quantAction.hidden=true;quantAction.onclick=null;
       }else if(row.installable){
         quantAction.textContent='Install '+row.quantization;quantAction.disabled=!!selectedInstall;
         quantAction.onclick=()=>installModel(row,quantAction);
@@ -794,7 +794,22 @@
         quantAction.textContent=row.backend_checking||/checking/i.test(row.status||'')?'Checking Ollama…':'Unavailable';quantAction.disabled=true;quantAction.onclick=null;
       }
     }
-    quantSelect.onchange=()=>{quantPreview=quantSelect.value;syncQuantization();};
+    quantSelect.onchange=()=>{quantPreview=quantSelect.value;const row=quantRows().find(item=>quantId(item)===quantPreview);if(quantReady(row)){previewMuse=false;selectChatModel(row.id,true)}else syncQuantization();};
+    const filterBar=make('div',null,'chat-model-filter'),allSearch=make('input',null,'chat-model-search'),sortModels=make('select'),filterNote=make('p',null,'chat-model-filter-note');
+    allSearch.type='search';allSearch.placeholder='Search all models';allSearch.setAttribute('aria-label','Search all chat models');
+    sortModels.setAttribute('aria-label','Sort chat models');
+    for(const [key,label] of [['default','Sort: Default'],['size-desc','Size: Largest first'],['size-asc','Size: Smallest first'],['best','Best first (recommendations)'],['vram-desc','VRAM: Highest first'],['vram-asc','VRAM: Lowest first']])sortModels.add(new Option(label,key));
+    filterNote.hidden=true;filterBar.append(allSearch,sortModels,filterNote);
+    const positive=value=>Number.isFinite(value)&&value>0?value:null;
+    const sizeOf=row=>positive(row?.bytes);
+    const vramOf=row=>positive(row?.vram_estimate_bytes)||(sizeOf(row)?sizeOf(row)*1.2+1.5*1073741824:null);
+    const sortByModel=(rows,mode)=>[...rows].sort((a,b)=>{
+      if(mode==='best')return Number(!!b.featured)-Number(!!a.featured);
+      const metric=mode.startsWith('vram')?vramOf:sizeOf,x=metric(a),y=metric(b);
+      if(x===null||y===null)return x===y?0:x===null?1:-1;
+      return mode.endsWith('desc')?y-x:x-y;
+    });
+    allSearch.oninput=sortModels.onchange=()=>renderModelCatalog();
     const moreModels=make('details',null,'chat-more-models');
     const moreList=make('div',null,'chat-menu-rows');
     const modelSearch=make('input',null,'chat-model-search');
@@ -811,6 +826,14 @@
       describedModel?.removeAttribute('aria-describedby');describedModel=null;
     }
     modelMenu.addEventListener('toggle',hideModelTip);
+    function clampModelMenu(){
+      if(!modelMenu.open||!modelOptions.isConnected)return;
+      modelOptions.style.translate='none';
+      const rect=modelOptions.getBoundingClientRect();
+      const offset=rect.left<8?8-rect.left:rect.right>innerWidth-8?innerWidth-8-rect.right:0;
+      modelOptions.style.translate=offset?offset+'px 0':'none';
+    }
+    modelMenu.addEventListener('toggle',()=>{if(modelMenu.open)requestAnimationFrame(clampModelMenu)});
     modelOptions.addEventListener('scroll',hideModelTip,true);
     function scheduleModelTip(item,row,target){
       hideModelTip();
@@ -839,6 +862,7 @@
       const available = new Set();
       const familyVariants=quantRows();
       const readyVariants=familyVariants.filter(quantReady);
+      const familySortRow=()=>activeQuant()||readyVariants.find(row=>row.quantization==='Q4_K_M')||readyVariants[0]||familyVariants.find(row=>row.quantization==='Q4_K_M')||familyVariants[0];
       for(const row of readyVariants){
         const existing=Array.from(models.options).find(option=>option.value===row.id);
         if(existing)existing.textContent=museLabel+' ('+row.quantization+')';
@@ -852,10 +876,16 @@
         const button=make('button',null,'chat-menu-row');button.type='button';button.dataset.modelFamily=museFamily;
         const title=make('span',museLabel),check=composerIcon(icons.check,14);check.classList.add('chat-menu-check');
         const chosen=activeQuant();
+        if(sortModels.value.startsWith('vram')||sortModels.value.startsWith('size')){
+          const representative=familySortRow(),metric=sortModels.value.startsWith('vram')?vramOf(representative):sizeOf(representative);
+          title.append(make('small',metric?(sortModels.value.startsWith('vram')?'~'+gib(metric)+' VRAM':gib(metric))+' · '+representative.quantization:'Size unknown','chat-model-metric'));
+        }
         title.append(make('small',chosen?chosen.quantization+' selected':readyVariants.length?readyVariants.length+' installed variant'+(readyVariants.length===1?'':'s'):'Choose a quantization to install'));
         button.append(title,check);button.setAttribute('aria-pressed',String(Boolean(chosen)));
         button.onclick=()=>{
-          previewMuse=true;quantPreview=activeQuant()?quantId(activeQuant()):'';
+          const ready=activeQuant()||readyVariants.find(row=>row.quantization==='Q4_K_M')||readyVariants[0];
+          previewMuse=!ready;quantPreview=ready?quantId(ready):'';
+          if(ready)selectChatModel(ready.id,true);
           reasoningPanel.hidden=false;modelPanel.hidden=true;modelOptions.classList.add('chat-effort-menu');syncModel();quantSummary.focus();
         };
         item.append(button);target.append(item);
@@ -875,6 +905,10 @@
           if(!entries.some(entry=>entry.id===row.id))entries.push({name:row.name,id:row.id,native:true});
           select.onclick=()=>{selectChatModel(row.id,true);modelMenu.open=false};
         }
+        if(sortModels.value.startsWith('vram')||sortModels.value.startsWith('size')){
+          const vram=sortModels.value.startsWith('vram'),metric=vram?vramOf(row):sizeOf(row);
+          if(row.id!=='llm')label.append(make('small',metric?(vram?'~'+gib(metric)+' VRAM':gib(metric)+' on disk'):(vram?'VRAM unknown':'Size unknown'),'chat-model-metric'));
+        }else if(allSearch.value.trim()&&!row.id&&row.installable===false)label.append(make('small',row.status||'Unavailable'));
         item.append(select);
         if(row.installable){
           const install=make('button','Install','chat-model-install');
@@ -889,23 +923,37 @@
         item.addEventListener('focusout',hideModelTip);
         target.append(item);
       };
-      makeChoice({name:'Auto',id:'llm',description:'Intelligent model selection'},modelList);
-      const profiles=catalogRows.filter(row=>row.profile&&row.id);
-      if(profiles.length)modelList.append(make('p','Assistant profiles','chat-picker-heading'));
+      const profiles=catalogRows.filter(row=>row.profile);
       for(const row of profiles)makeChoice(row,modelList);
+      makeChoice({name:'Auto',id:'llm',description:'Intelligent model selection'},modelList);
+      if(kind==='chat'&&!preferredModel&&profiles.some(row=>row.id==='studio:assistant'))selectChatModel('studio:assistant');
       const installed=catalogRows.filter(row=>row.id&&!row.profile&&!museRow(row));
       const otherInstalled=entries.filter(entry=>!entry.native&&entry.id!=='llm'&&!museId(entry.id)&&!installed.some(row=>row.id===entry.id));
+      const query=allSearch.value.trim().toLowerCase(),sort=sortModels.value;
+      filterNote.hidden=!(sort==='best'||sort.startsWith('vram'));
+      filterNote.textContent=sort==='best'?'Recommended models first; other models are unranked.':'Estimated full-GPU memory, not measured VRAM.';
+      if(query||sort!=='default'){
+        const matches=row=>[row.name,row.key,row.id,...(row.features||[])].some(value=>typeof value==='string'&&value.toLowerCase().includes(query));
+        const family=familySortRow();
+        const candidates=[...installed,...otherInstalled,...connectedRows,...catalogRows.filter(row=>!row.id&&!row.profile&&!museRow(row))].filter(matches);
+        if(family&&(!query||museLabel.toLowerCase().includes(query)||familyVariants.some(matches)))candidates.push({...family,name:museLabel,modelGroup:true});
+        const ordered=sort==='default'?candidates:sortByModel(candidates,sort);
+        modelList.append(make('p',query?'Search results':'Sorted models','chat-picker-heading'));
+        for(const row of ordered)row.modelGroup?makeFamily(modelList):makeChoice(row,modelList);
+        if(!ordered.length)modelList.append(make('p','No matching models','note'));
+        moreModels.hidden=true;restoreModel();syncModel();return;
+      }
       if(installed.length||otherInstalled.length||readyVariants.length)modelList.append(make('p','Installed','chat-picker-heading'));
       if(readyVariants.length)makeFamily(modelList);
       for(const row of [...installed,...otherInstalled])makeChoice(row,modelList);
       if(connectedRows.length)modelList.append(make('p','Connected local servers','chat-picker-heading'));
       for(const row of connectedRows)makeChoice({...row, description:'Text Chat only. Runs on a local server you connected in Backends & Repositories.'},modelList);
-      const suggestions=catalogRows.filter(row=>!row.id&&row.featured&&!museRow(row));
+      const suggestions=catalogRows.filter(row=>!row.id&&!row.profile&&row.featured&&!museRow(row));
       if(suggestions.length||familyVariants.length&&!familyInserted)modelList.append(make('p','Available models','chat-picker-heading'));
       if(!familyInserted)makeFamily(modelList);
       for(const row of suggestions)makeChoice(row,modelList);
 
-      const downloadable=catalogRows.filter(row=>!row.id&&!row.featured&&!museRow(row));
+      const downloadable=catalogRows.filter(row=>!row.id&&!row.profile&&!row.featured&&!museRow(row));
       function renderDownloads(){
         moreList.replaceChildren();
         const query=modelSearch.value.trim().toLowerCase();
@@ -952,6 +1000,17 @@
     async function installModel(row, button) {
       if(selectedInstall||installPlanning)return;installPlanning=true;button.disabled=true;
       try{
+        if(row.profile&&row.catalog_id==='qwen3-4b'){
+          if(typeof window.reviewCatalogInstall!=='function')throw new Error('The model installation dialog is unavailable. Open Manage Models to continue.');
+          const previousChoice=preferredModel;
+          await window.reviewCatalogInstall({id:row.catalog_id,name:row.name},result=>{
+            installStatus.textContent=String(result||'');
+            if(result==='Verified installation started.'){
+              selectedInstall={catalog:row.catalog_id,previousChoice};renderModelCatalog();void trackInstall();
+            }
+          });
+          return;
+        }
         const plan=await pywebview.api.chat_model_install_plan(row.key);
         const setup=plan.backend_setup?' This also installs the official Ollama '+plan.backend_setup.version+' runtime ('+(plan.backend_setup.bytes/1e9).toFixed(2)+' GB).':'';
         const update=plan.runtime_update?' This also installs Ollama '+plan.runtime_update.version+
@@ -970,21 +1029,21 @@
     async function trackInstall() {
       if(!selectedInstall||!card.isConnected)return;
       try {
-        const task=await pywebview.api.ollama_catalog_status();
+        const task=selectedInstall.catalog?await pywebview.api.catalog_job(selectedInstall.catalog):await pywebview.api.ollama_catalog_status();
         installStatus.textContent=task.message;
         if(task.running){setTimeout(trackInstall,800);return}
         const requested=selectedInstall;
         selectedInstall=null;
         await readModelCatalog();
-        if(task.selected_tag===requested.tag){
-          const id='ollama:'+requested.tag;
-          if(preferredModel===requested.previousChoice&&Array.from(models.options).some(option=>option.value===id))selectChatModel(id);
+        if(requested.catalog?task.overall_percent===100:task.selected_tag===requested.tag){
+          const id=requested.catalog?'studio:assistant':'ollama:'+requested.tag;
+          if((preferredModel===requested.previousChoice||requested.catalog&&!preferredModel)&&Array.from(models.options).some(option=>option.value===id))selectChatModel(id);
         }else{showError(task.message)}
         renderModelCatalog();
       }catch(error){selectedInstall=null;installStatus.textContent=String(error);renderModelCatalog()}
     }
     if(hasModelCatalog){
-      modelPanel.append(installStatus,moreModels);
+      modelPanel.insertBefore(filterBar,modelList);modelPanel.append(installStatus,moreModels);
       const modelTimer=setInterval(()=>card.isConnected?void readModelCatalog():clearInterval(modelTimer),11000);
     }
     function showModelPanel(showModels){
@@ -1037,6 +1096,7 @@
       modelMenu.classList.toggle('chat-ultra-effort',control.kind==='auto'&&level?.value===5||control.kind==='native'&&level?.value===5);
       modelSummary.setAttribute('aria-label',reasoningSupported?fullModelName+' · '+effortReadout.textContent:fullModelName);
       priorModel=models.value;
+      if(modelMenu.open)requestAnimationFrame(clampModelMenu);
     }
     models.onchange=()=>selectChatModel(models.value,true,priorModel);
     mode.onchange=()=>{syncModel();syncSend()};
@@ -1045,7 +1105,7 @@
     permissionsMenu.dataset.dismissMenu='';
     permissionsSummary.append(composerIcon(icons.shield,14),permissionName,composerIcon(icons.chevron,11));
     const permissionOptions=make('div',null,'chat-model-options'),permissionRows=make('div',null,'chat-menu-rows');
-    const permissionsCopy={auto:'Let Chat inspect the selected project. Approve file edits before applying.',
+    const permissionsCopy={auto:'Create new game files in Chat automatically. Review changes to existing files.',
       review:'Ask before using a project or online search.',read:'Inspect project files without proposing edits.',chat:'Use Chat and creative tools without a project.'};
     mode.hidden=true;
     for(const option of mode.options){
@@ -2212,7 +2272,7 @@
         }
         const makeGame=!regenerate&&/\b(?:make|build|create|develop|code|write|generate|implement)\b.{0,90}\bgame\b/i.test(draftAtSend)
           && !/\b(?:how (?:do|can|would) (?:i|you)|teach me|explain how)\b/i.test(draftAtSend);
-        if(makeGame&&submittedCreative==='auto'&&['auto','review'].includes(submittedMode)&&!selectedProject){
+        if(makeGame&&submittedCreative==='auto'&&['auto','review'].includes(submittedMode)&&!selectedProject&&!submittedModel.startsWith('openai-local:')){
           const created=await pywebview.api.chat_create_game_project(kind);
           selectedProject=created.project;
         }

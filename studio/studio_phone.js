@@ -138,7 +138,7 @@ const drawerRoutes=[
 ];
 const studioModes={
  'studio-image':['Image Studio','Generate an image on your paired PC.',['image']],
- 'studio-voice':['Voice Studio','Generate speech using an installed voice model on your PC.',['voice']],
+ 'studio-voice':['Voice Studio','Create speech from text or a script, use an authorized voice reference, or transcribe a recording on your PC.',['voice','transcription']],
  'studio-music':['Music Studio','Generate music using an installed model on your PC.',['music']],
  'studio-video':['Video Studio','Generate video using an installed model on your PC.',['video']],
  'studio-3d':['3D Studio','Generate an object from text or an image, or view your current session’s 3D files.',['text-to-3d','image-to-3d']]
@@ -241,6 +241,7 @@ function showLogin() {
     sessionEpoch++;
     previousMessages='';previousWorkflow='';previousTasks=null;shownDownloads='';
     for(const id of ['messages','tasks-list','downloads-list','models-list','workflow-result','tool-options','gallery-outputs','phone-world-outputs','phone-image-edit-output'])by(id).replaceChildren();
+    by('phone-transcript-text').value='';by('phone-transcript-result').hidden=true;
     for(const id of ['message','prompt'])by(id).value='';by('message').dispatchEvent(new Event('input',{bubbles:true}));
     voiceTicket='';referenceReady=false;optionsRequest++;
     activeView='chat';by('phone-image-edit-form').reset();
@@ -285,11 +286,15 @@ function toggleTools(open){
 }
 function toggleTasks(open){showView(open?'tasks':'chat');}
 function optionAllowed(value){
+    if(value==='transcription')return phoneCaps?.file_transcription===true;
     return !phoneCaps||!Array.isArray(phoneCaps.generation)||phoneCaps.generation.includes(value);
 }
 function setStudioAction(action){
     const world=action==='world', select=by('action');
     by('job').hidden=world;by('phone-world-panel').hidden=!world;
+    by('phone-studio-prompt-field').hidden=action==='transcription';
+    by('phone-transcript-result').hidden=action!=='transcription'||!by('phone-transcript-text').value;
+    by('run').textContent=action==='transcription'?'Transcribe recording':'Create';
     for(const tab of by('phone-studio-tabs').querySelectorAll('button')){
         if(tab.dataset.mode===action)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
     }
@@ -309,11 +314,11 @@ function openStudio(route){
     const select=by('action'),tabs=by('phone-studio-tabs');
     const available=(mode?.[2]||[]).filter(optionAllowed);
     by('phone-action-field').hidden=!!mode;
-    tabs.hidden=route!=='studio-3d';
-    const buttons=route==='studio-3d'?[...available,'world'].map(value=>{
-        const btn=element('button',{'text-to-3d':'Text to 3D','image-to-3d':'Image to 3D','world':'World Studio'}[value]);
+    tabs.hidden=!['studio-3d','studio-voice'].includes(route);
+    const buttons=(route==='studio-3d'?[...available,'world']:route==='studio-voice'?available:[]).map(value=>{
+        const btn=element('button',{'text-to-3d':'Text to 3D','image-to-3d':'Image to 3D','world':'World Studio','voice':'Generate speech','transcription':'Transcription'}[value]);
         btn.type='button';btn.dataset.mode=value;btn.onclick=()=>setStudioAction(value);return btn;
-    }):[];
+    });
     tabs.replaceChildren(...buttons);
     const first=mode?(available[0]||(route==='studio-3d'?'world':null)):select.value;
     if(mode&&!first){by('job').hidden=true;by('phone-world-panel').hidden=true;notice('tool-status','This studio is not enabled on your paired PC.');}
@@ -1027,6 +1032,7 @@ async function connect() {
         if(Array.isArray(caps.generation)){
             const allowed=new Set(caps.generation);
             if(caps.installed_workflows===true)allowed.add('workflow');
+            if(caps.file_transcription===true)allowed.add('transcription');
             for(const option of by('action').options){option.hidden=!allowed.has(option.value);option.disabled=option.hidden;}
             if(by('action').selectedOptions[0]?.disabled)
                 by('action').value=[...by('action').options].find(option=>!option.disabled)?.value||'';
@@ -1356,15 +1362,22 @@ function bindGeneratedPhoneImages(input){
         bindPhoneBackdropDismiss(dialog);dialog.showModal();search.oninput=render;render();
     });
 }
-function fileField(label, name, accept, required) {
-    const row = element('label', label);
-    const input = element('input');
-    input.type = 'file';
-    input.name = name;
-    input.accept = accept;
-    input.required = required;
+const recordingAccept='.wav,.mp3,.flac,.ogg,.m4a,.aac,.opus,.mp4,.mov,.m4v,.webm,.mkv,audio/*,video/*';
+function fileField(label, name, accept, required, limit=95_000_000) {
+    const row=element('div',null,'phone-upload-field'),caption=element('label',label),input=element('input');
+    input.type='file';input.name=name;input.accept=accept;input.required=required;
+    input.id='phone-upload-'+name.replace(/[^a-z0-9_-]/gi,'-');caption.htmlFor=input.id;
     if(accept==='image/*')bindGeneratedPhoneImages(input);
-    row.append(input);
+    const note=element('small','Choose a supported file from your phone. Up to '+(limit<1e6?Math.round(limit/1000)+' KB':Math.round(limit/1e6)+' MB')+'.','note');
+    const status=element('p',null,'note');status.setAttribute('role','status');
+    const clear=element('button','Remove file');clear.type='button';clear.hidden=true;
+    input.addEventListener('change',()=>{
+        const file=input.files[0];clear.hidden=!file;
+        input.setCustomValidity(file&&(!file.size||file.size>limit)?'Choose a nonempty file up to '+(limit<1e6?Math.round(limit/1000)+' KB':Math.round(limit/1e6)+' MB')+'.':'');
+        status.textContent=file?file.name+' ('+(file.size/1e6).toFixed(2)+' MB)':'';
+    });
+    clear.onclick=()=>{input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));};
+    row.append(caption,input,note,status,clear);
     return row;
 }
 
@@ -1381,8 +1394,27 @@ async function loadOptions() {
         if (version !== optionsRequest) return;
         if (action === 'image' || action === 'text-to-3d') holder.append(select('Image model','image',options.image,action));
         if (action === 'image-to-3d' || action === 'text-to-3d') holder.append(select('3D model','mesh',options.mesh,action));
-        if (['video','voice','music','workflow'].includes(action)) holder.append(select(({voice:'Voice model',music:'Music model',video:'Video model'})[action]||'Installed workflow','media',options.media,action==='workflow'?undefined:action));
-        if(action==='image-to-3d')holder.append(fileField('Reference image','reference','image/*',true));
+        if (['video','voice','music','workflow','transcription'].includes(action)) holder.append(select(({voice:'Voice model',music:'Music model',video:'Video model',transcription:'Transcription model'})[action]||'Installed workflow','media',options.media,['workflow','transcription'].includes(action)?undefined:action));
+        if(action==='image-to-3d')holder.append(fileField('Reference image','reference','image/*',true,12_000_000));
+        if(action==='voice'){
+            const script=fileField('Import text script (optional)','script','.txt,text/plain',false,16000);
+            script.querySelector('input').addEventListener('change',async event=>{
+                const input=event.currentTarget,file=input.files[0],epoch=sessionEpoch,requestVersion=optionsRequest;
+                if(!file||!input.checkValidity())return;
+                try{
+                    if(!/\.txt$/i.test(file.name))throw Error('Choose a UTF-8 .txt file.');
+                    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+                    if(!connected||epoch!==sessionEpoch||requestVersion!==optionsRequest||!input.isConnected||input.files[0]!==file)return;
+                    if(!text.trim()||text.length>2000||text.includes('\0'))throw Error('Choose a UTF-8 script of up to 2,000 characters.');
+                    by('prompt').value=text;notice('tool-status','Script loaded. Edit the text before generating.');
+                }catch(error){if(input.isConnected&&epoch===sessionEpoch)notice('tool-status',error.message);}
+            });
+            holder.append(script);
+        }
+        if(action==='transcription'){
+            holder.append(fileField('Audio or video recording','recording',recordingAccept,true,12_000_000));
+            holder.append(element('p','Transcribes the first 30 seconds using a compatible installed model. No new model is downloaded.','note'));
+        }
         const dynamic = element('div');
         holder.append(dynamic);
         const media = holder.querySelector('[name=media]');
@@ -1398,15 +1430,17 @@ async function loadOptions() {
                 voiceTicket = '';
                 referenceReady = false;
                 const model = options.media.find(row=>row.id === chosen);
-                if (model?.reference_required) {
-                    const field = rememberField('voice:'+chosen,()=>fileField('Reference recording','voice','audio/*,video/*',true));
-                    field.querySelector('input').onchange = () => { voiceTicket = ''; referenceReady = false; };
-                    dynamic.append(field);
+                if (model?.reference_required||model?.reference_allowed) {
+                    const field=rememberField('voice:'+chosen,()=>fileField(model.reference_required?'Reference recording':'Reference recording (optional)','voice',recordingAccept,model.reference_required===true,12_000_000));
+                    field.querySelector('input').onchange=()=>{voiceTicket='';referenceReady=false;};
+                    const consent=element('label'),checkbox=element('input');
+                    checkbox.type='checkbox';checkbox.name='voicePermission';consent.append(checkbox,document.createTextNode(' I have permission to use this voice recording.'));
+                    dynamic.append(field,consent);
                 }
             }
             if(action==='video'&&chosen){
                 const model=options.media.find(row=>row.id===chosen);
-                if(model?.reference_allowed!==false)dynamic.append(rememberField('video:'+chosen,()=>fileField('Reference image','reference','image/*',model?.reference_required===true)));
+                if(model?.reference_allowed!==false)dynamic.append(rememberField('video:'+chosen,()=>fileField('Reference image','reference','image/*',model?.reference_required===true,12_000_000)));
             }
             if (action === 'workflow' && chosen) {
                 const fields = await request('/api/fields?model='+encodeURIComponent(chosen));
@@ -1439,14 +1473,18 @@ async function readFile(file) {
 }
 
 async function prepareVoice(file) {
+    const epoch=sessionEpoch,version=optionsRequest;
+    const valid=()=>connected&&epoch===sessionEpoch&&version===optionsRequest;
     if (file.size > 12_000_000) throw Error('Choose a reference under 12 MB.');
     if (!voiceTicket) {
         notice('tool-status','Uploading reference and transcribing on the PC…');
-        const reply = await request('/api/voice-reference',{file:await readFile(file)});
+        const reply = await request('/api/voice-reference',{file:await readFile(file),authorized:true});
+        if(!valid())throw Error('The phone session or studio changed. Choose the reference again.');
         voiceTicket = reply.result.ticket;
     }
     while (!referenceReady) {
         const reference = await request('/api/voice-reference?ticket='+encodeURIComponent(voiceTicket));
+        if(!valid())throw Error('The phone session or studio changed. Choose the reference again.');
         if (!reference.running && !reference.ready) {
             voiceTicket = '';
             throw Error(reference.message || 'The recording could not be transcribed.');
@@ -2193,6 +2231,8 @@ by('job').onsubmit = async event => {
     event.preventDefault();
     if (awaiting) return;
     const data = {action:by('action').value,prompt:by('prompt').value.trim(),files:{}};
+    const epoch=sessionEpoch,version=optionsRequest;
+    const valid=()=>connected&&epoch===sessionEpoch&&version===optionsRequest;
     awaiting = true;notePhoneWork();
     by('run').disabled = true;
     const holder = by('tool-options');
@@ -2201,22 +2241,47 @@ by('job').onsubmit = async event => {
         let total = 0;
         for (const field of holder.querySelectorAll('input[type=file]')) {
             const file = field.files[0];
-            if (field.disabled) continue;
+            if (field.disabled||field.name==='script') continue;
             if (!file) {if(field.required)throw Error('Add the required '+(field.name==='voice'?'reference recording':field.name==='reference'?'reference image':'workflow input')+' first.');continue;}
             total += file.size;
             if (total > 95_000_000) throw Error('Keep the total upload under 95 MB.');
-            if (field.name === 'voice') data.voice_ticket = await prepareVoice(file);
+            if (field.name === 'voice') {
+                if(!holder.querySelector('[name=voicePermission]')?.checked)throw Error('Confirm you have permission to use this voice recording.');
+                data.voice_authorized=true;data.voice_ticket=await prepareVoice(file);
+            }
+            else if(field.name==='recording'){
+                if(file.size>12_000_000)throw Error('Choose a recording under 12 MB.');
+                notice('tool-status','Uploading recording to your PC.');
+                const reply=await request('/api/transcription',{file:await readFile(file),model:data.media});
+                const ticket=reply.result.ticket;
+                for(let wait=0;wait<600&&valid();wait++){
+                    const status=await request('/api/transcription?ticket='+encodeURIComponent(ticket));
+                    if(!valid())return;
+                    if(status.running){notice('tool-status','Transcribing recording on your PC.');await new Promise(resolve=>setTimeout(resolve,1250));continue;}
+                    if(!status.ready||!status.text)throw Error(status.message||'The recording could not be transcribed.');
+                    by('phone-transcript-text').value=status.text;by('phone-transcript-result').hidden=false;
+                    notice('tool-status','Transcription finished. Save your transcript or copy the text.');return;
+                }
+                if(valid())throw Error('Transcription is taking longer than expected. Check Tasks on your PC.');
+                return;
+            }
             else if (field.name === 'reference') {
                 if (file.size > 12_000_000) throw Error('Choose a reference under 12 MB.');
                 data.reference = await readFile(file);
             }
             else data.files[field.name.slice('workflow:'.length)] = await readFile(file);
         }
+        if(!valid())return;
         const reply = await request('/api/generate',data);
         notice('tool-status',typeof reply.result === 'string' ? reply.result : 'Sent to your PC.');
         if (data.action !== 'workflow' && reply.result === 'Added to Tasks.') toggleTools(false);
-    } catch (error) { notice('tool-status',error.message); }
-    finally { awaiting = false; by('run').disabled = false; void refresh(); }
+    } catch (error) { if(valid())notice('tool-status',error.message); }
+    finally {awaiting=false;if(valid())by('run').disabled=false;void refresh();}
+};
+by('phone-transcript-save').onclick=()=>{
+    const text=by('phone-transcript-text').value;if(!text)return;
+    const address=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    const link=element('a');link.href=address;link.download='transcript.txt';link.click();setTimeout(()=>URL.revokeObjectURL(address),1000);
 };
 void connect().catch(()=>showLogin());
 void pairingOptions();

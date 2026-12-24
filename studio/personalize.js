@@ -959,7 +959,7 @@
  }
 
  const resetSettingsDescriptions={
-  general:'Resets close behavior, tray and elevation preferences, and generation notifications. It does not change Windows notification permissions.',
+  general:'Resets close behavior, tray and elevation preferences, the live task panel, and generation notifications. It does not change Windows notification permissions.',
   appearance:'Resets the active look, wallpaper choice and app icon. Saved looks and wallpaper files stay on your PC.',
   performance:'Resets GPU routing, RAM and VRAM limits, and fan preferences. Running jobs and engines are not restarted.',
   models:'Resets simultaneous downloads and the default Hi3D choice. Models, paths, queued downloads, and per-workflow choices stay unchanged.',
@@ -1516,6 +1516,24 @@
 
    const {values,defaults,fan_status,administrator,phone_startup_status}=await pywebview.api.app_settings();
    window.mountStudioExperienceSettings?.(groups.general,values);
+   const liveTaskCard=e('div',null,'card'),liveTaskRow=e('label',null,'preference-row'),liveTaskBox=e('input'),liveTaskStatus=e('p','','note');
+   liveTaskCard.id='studio-general-live-task-panel';
+   liveTaskBox.type='checkbox';liveTaskBox.setAttribute('role','switch');liveTaskBox.setAttribute('aria-label','Show live task progress panel');
+   liveTaskStatus.setAttribute('role','status');
+   let liveTaskSaved=values.show_live_task_panel===true;
+   liveTaskBox.checked=liveTaskSaved;
+   liveTaskRow.append(e('span','Show live task progress panel'),liveTaskBox);
+   liveTaskCard.append(e('h3','Live task progress'),liveTaskRow,e('p','Show progress and download stats above the workspace. Hiding or collapsing this panel does not stop tasks. Tasks always remain available in the top-right Tasks menu.','note'),liveTaskStatus);
+   groups.general.insertBefore(liveTaskCard,notifications);
+   window.studioSetLiveTaskPanel?.(liveTaskSaved);
+   liveTaskBox.onchange=async()=>{
+    liveTaskBox.disabled=true;
+    try{const saved=await pywebview.api.save_app_settings({show_live_task_panel:liveTaskBox.checked});liveTaskSaved=saved?.show_live_task_panel===true;liveTaskBox.checked=liveTaskSaved;window.studioSetLiveTaskPanel?.(liveTaskSaved);liveTaskStatus.textContent='Saved.'}
+    catch(error){liveTaskBox.checked=liveTaskSaved;liveTaskStatus.textContent=String(error)}
+    finally{liveTaskBox.disabled=false}
+   };
+   registerReset('show_live_task_panel',value=>{liveTaskSaved=value===true;liveTaskBox.checked=liveTaskSaved;window.studioSetLiveTaskPanel?.(liveTaskSaved);liveTaskStatus.textContent=''});
+
    // Native settings (not browser-local) persist through installer updates.
    function startupToggle(key,label,details,host){
     const row=e('label',null,'preference-row'),box=e('input'),note=e('p',details,'note'),result=e('p','','note');

@@ -398,9 +398,19 @@ class Chat:
                 return self.snapshot()
             if not self.active:
                 self.active=self.new_conversation()
-            folder=self.app/'Chat Projects'/self.active
-            folder.mkdir(parents=True,exist_ok=True)
-            (folder/'.creative-chat-project').write_text(self.active,encoding='utf-8')
+            if not re.fullmatch(r'[0-9a-f]{32}',self.active):raise ValueError('Invalid conversation ID.')
+            root=self.app.resolve()/'Chat'
+            folder=root/self.active
+            if (os.path.lexists(root) and is_link(root)) or (os.path.lexists(folder) and is_link(folder)) or not folder.resolve().is_relative_to(self.app.resolve()):
+                raise ValueError('Choose an original Chat folder, not a linked folder.')
+            root.mkdir(exist_ok=True)
+            folder.mkdir(exist_ok=True)
+            marker=folder/'.creative-chat-project'
+            if os.path.lexists(marker):
+                if is_link(marker) or marker.read_text(encoding='utf-8')!=self.active:raise ValueError('This Chat folder belongs to another project.')
+            else:
+                if any(folder.iterdir()):raise ValueError('A nonempty Chat folder already exists.')
+                with marker.open('x',encoding='utf-8') as stream:stream.write(self.active)
             return self.choose_project(folder)
 
     def move_chat_project(self, destination):
@@ -423,7 +433,8 @@ class Chat:
         if not self.active or not self.project or self.project.root.name!=self.active:
             return False
         original=self.app/'Chat Projects'/self.active
-        if self.project.root==original.resolve():
+        current=self.app/'Chat'/self.active
+        if self.project.root in (original.resolve(),current.resolve()):
             return True
         marker=self.project.root/'.creative-chat-project'
         try:
@@ -463,7 +474,7 @@ class Chat:
                 raise ValueError('Export one file at a time for this receipt.')
             return self.project.root,[(file['path'],self._project_receipt_file(file)) for file in files]
 
-    def _apply_project(self, ticket):
+    def _apply_project(self, ticket, record=True):
         import hashlib
         pending=self.project.pending
         files=[]
@@ -479,9 +490,11 @@ class Chat:
             try:self._project_receipt_file(file)
             except (OSError,ValueError):file['artifact_verified']=False
             else:file['artifact_verified']=True
-        self._record_project_changes({'files':files,'undone':False,'status':'applied','project_ref':self._project_receipt_root()},
-                                     owner=(self.state.get('proposal') or {}).get('message_index'))
-        self.state.update(proposal=None,undo=True,message='Project files saved.')
+        receipt={'files':files,'undone':False,'status':'applied','project_ref':self._project_receipt_root()}
+        if record:
+            self._record_project_changes(receipt,owner=(self.state.get('proposal') or {}).get('message_index'))
+            self.state.update(proposal=None,undo=True,message='Project files saved.')
+        return receipt
 
     def project_view(self, action, argument=''):
         with self.lock:
@@ -748,7 +761,7 @@ class Chat:
                 if suffix:
                     project_history[-1]={**project_history[-1],'content':project_history[-1]['content']+suffix}
                 answer, activity, proposal=self._project_answer(
-                    project,mode,project_history,'creative-prompt' if model=='llm' else model[7:],effort,usage)
+                    project,mode,project_history,'creative-prompt' if model=='llm' else model[7:],effort,usage,**({'create_files':True} if create_game else {}))
                 with self.lock:
                     if self.event.is_set():
                         project.pending=None
@@ -759,6 +772,17 @@ class Chat:
                     if profile:reply['response_profile']=ASSISTANT_PROFILE
                     if auto_role:reply['auto_route']=auto_role
                     if usage.metrics():reply['usage']=usage.metrics()
+                    if proposal and create_game and project.pending and self._owns_chat_project() and all(old is None for old,_,_ in project.pending[1].values()):
+                        try:
+                            receipt=self._apply_project(proposal['ticket'],record=False)
+                        except (OSError,ValueError) as error:
+                            reply['content']='The game files are prepared, but could not be saved automatically. Review the proposed files. '+str(error)[:180]
+                        else:
+                            reply['project_changes']=receipt
+                            verified=sum(bool(file.get('artifact_verified')) for file in receipt['files'])
+                            reply['content']=f'Created {verified} verified game file(s) in your Chat project. Use Open project folder to find them. The game has not been run or play-tested.' if verified else 'Project files were saved, but their export verification failed. Review them in your project folder.'
+                            proposal=None
+                            state['undo']=True
                     if proposal:
                         reply['project_proposal']={'files':proposal['files'],'status':'proposed'}
                     self.history.append(ident,reply,replace_answer=replace_answer)
@@ -1106,7 +1130,7 @@ class Chat:
         except (ValueError,RuntimeError,requests.RequestException) as error:
             return '\nImage review unavailable. Report this limitation: '+str(error)[:250]
 
-    def _project_answer(self, project, mode, history, model='creative-prompt', effort=0, usage=None):
+    def _project_answer(self, project, mode, history, model='creative-prompt', effort=0, usage=None, create_files=False):
         import requests
         self.start_engine(11435)
         question=history[-1]['content']
@@ -1243,7 +1267,7 @@ class Chat:
 
             try:
                 return project_turn(project,mode,question,ask,report,self.event,
-                                    step_limit=(7,5,7,9,11,13)[effort])
+                                    step_limit=(7,5,7,9,11,13)[effort],**({'create_files':True} if create_files else {}))
             finally:
                 try:
                     if model=='creative-prompt':session.post(OLLAMA+'generate',json={'model':model,'keep_alive':0},timeout=(2,3))

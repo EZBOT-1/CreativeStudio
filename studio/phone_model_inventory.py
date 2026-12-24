@@ -99,6 +99,8 @@ def choice(row):
     if not ident:return None
     choice={'id':ident,'name':label(row.get('name')),**quantization_metadata(row),**effort_metadata(row)}
     if row.get('reference_required') is True:choice['reference_required']=True
+    if 'clone' in row.get('voice_tasks',[]):choice['reference_allowed']=True
+    if row.get('supports_delivery') is True:choice['supports_delivery']=True
     group=row.get('group')
     if group in ('Fastest','Balanced','High quality'):choice['group']=group
     return choice

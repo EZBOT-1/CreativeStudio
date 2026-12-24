@@ -855,6 +855,11 @@ class PhoneServer:
         from phone_model_inventory import select_options
         if action=='chat':return {'model':self.available_chat_models()}
         if action=='vision':return {'model':self.available_vision_models()}
+        if action=='transcription':
+            getter=getattr(self.api,'chat_generation_choices',None)
+            rows=getter('transcription').get('media',[]) if callable(getter) else []
+            from phone_model_inventory import choice
+            return {'media':[item for row in rows if row.get('id') in {'whisper-tiny-en','faster-whisper-turbo'} and (item:=choice(row))]}
         if action == 'image-edit':
             return {'image':self.image_edit_models(catalog_rows)}
         if action == 'workflow':
@@ -993,15 +998,41 @@ class PhoneServer:
     def upload(self, entry, expected):
         if not isinstance(entry, dict):
             raise ValueError('Choose a file from your phone.')
-        name = str(entry['name']).replace('\\','/').rsplit('/',1)[-1][:200]
-        groups={'image':{'.png','.jpg','.jpeg','.webp','.gif','.bmp'},'audio':{'.wav','.mp3','.flac','.ogg','.m4a'}}
+        if set(entry)!={'name','data'} or not all(isinstance(entry[key],str) for key in entry):
+            raise ValueError('Choose a file from your phone.')
+        name=entry['name'].replace('\\','/').rsplit('/',1)[-1][:200]
+        groups={'image':{'.png','.jpg','.jpeg','.webp','.gif','.bmp'},'recording':{'.wav','.mp3','.flac','.ogg','.m4a','.aac','.opus','.mp4','.mov','.m4v','.webm','.mkv'}}
         suffix=Path(name).suffix.lower()
-        prefix, separator, payload = entry['data'].partition(',')
-        if suffix not in groups[expected] or not prefix.lower().startswith('data:'+expected+'/'):
+        prefix,separator,payload=entry['data'].partition(',')
+        # Some iOS Files providers return octet-stream for real media. The
+        # selected suffix maps to a fixed local decoder; never accept URLs or paths.
+        mime=prefix.lower()
+        eligible=mime.startswith('data:image/') if expected=='image' else (mime.startswith(('data:audio/','data:video/')) or mime in {'data:application/octet-stream;base64','data:;base64'})
+        if suffix not in groups.get(expected,set()) or not eligible or not separator or not mime.endswith(';base64'):
             raise ValueError('Choose a supported '+expected+' file for this phone action.')
-        if not separator or not prefix.startswith('data:'):
-            raise ValueError('Choose a valid image or recording.')
-        return self.api.chat_add_attachment(name, payload, KIND)['id']
+        if not payload or len(payload)>16_000_000:raise ValueError('Choose a file under 12 MB.')
+        return self.api.chat_add_attachment(name,payload,KIND)['id']
+
+    def recording_reference(self,data,transcription=False):
+        allowed={'file','model'} if transcription else {'file','authorized'}
+        if set(data)!=allowed:raise ValueError('Choose a supported recording.')
+        if not transcription and data.get('authorized') is not True:raise ValueError('Confirm permission to use this voice recording.')
+        preferred=data.get('model') if transcription else None
+        ready={row['id'] for row in self.options('transcription')['media']}
+        if not ready:raise ValueError('Install a compatible transcription model on your PC first.')
+        if transcription and preferred not in ready:raise ValueError('Choose an installed transcription model.')
+        if not preferred:preferred='faster-whisper-turbo' if 'faster-whisper-turbo' in ready else 'whisper-tiny-en'
+        ident=self.upload(data['file'],'recording')
+        try:
+            result=self.api.chat_use_voice_attachment(ident,KIND,preferred=preferred,local_only=True)
+            self.phone_transcription_ticket=(self.session,result.get('ticket')) if transcription else None
+            return result
+        finally:self.api.chat_remove_attachment(ident,KIND)
+
+    def recording_transcript(self,ticket):
+        if not ticket or getattr(self,'phone_transcription_ticket',None)!=(self.session,ticket):
+            raise ValueError('This recording does not belong to the current phone session.')
+        return self.api.chat_voice_reference_status(ticket,KIND,include_text=True)
 
     def generate(self, data, *, preparation_only=False):
         action = data['action']
@@ -1044,6 +1075,12 @@ class PhoneServer:
             if not isinstance(model,str) or model not in ids:
                 raise ValueError('Choose an installed compatible model for this phone action.')
             picked[key]=model
+        if action=='voice':
+            selected=next(row for row in choices['media'] if row['id']==picked['media'])
+            if selected.get('reference_required') and not data.get('voice_ticket'):
+                raise ValueError('Choose an authorized reference recording.')
+            if data.get('voice_ticket') and (data.get('voice_authorized') is not True or not (selected.get('reference_allowed') or selected.get('reference_required'))):
+                raise ValueError('Choose a model that supports reference recordings and confirm permission.')
         if action=='video':
             selected=next(row for row in choices['media'] if row['id']==picked['media'])
             if selected.get('reference_required') and not data.get('reference'):
@@ -1426,11 +1463,9 @@ class PhoneServer:
                     tracker.active_model='';tracker.cancel_requested=False;tracker.note=''
             return outcome
         if path == '/api/voice-reference':
-            ident = self.upload(data['file'],'audio')
-            try:
-                return self.api.chat_use_voice_attachment(ident, KIND)
-            finally:
-                self.api.chat_remove_attachment(ident, KIND)
+            return self.recording_reference(data)
+        if path == '/api/transcription':
+            return self.recording_reference(data,transcription=True)
         raise ValueError('Unknown phone action.')
 
     def handler(self):
@@ -1567,7 +1602,7 @@ class PhoneServer:
                                 return self.json(401,AUTH_REQUIRED)
                             return self.json(200,companion.task_summary())
                     if url.path == '/api/capabilities':
-                        return self.json(200,{'chat':True,'chat_effort':True,'model_inventory':True,'generation':sorted(ACTIONS),'installed_workflows':True,
+                        return self.json(200,{'chat':True,'chat_effort':True,'model_inventory':True,'generation':sorted(ACTIONS),'installed_workflows':True,'file_transcription':True,
                             'job_summary':'redacted','cancel':'phone jobs only','media':'ticketed phone outputs',
                             'phone_history':'separate','administration':False,'model_pref_scope':companion.model_pref_scope(),
                             'image_edit':companion.image_edit_actions(),**companion.direct_availability()})
@@ -1588,6 +1623,10 @@ class PhoneServer:
                         return self.json(200,companion.template_api.template_fields(value('model'),builtin_only=True))
                     if url.path == '/api/voice-reference':
                         return self.json(200,companion.api.chat_voice_reference_status(value('ticket'),KIND))
+                    if url.path == '/api/transcription':
+                        with companion.lock:
+                            if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                            return self.json(200,companion.recording_transcript(value('ticket')))
                     if url.path.startswith('/file/'):
                         with companion.lock:
                             if not self.authorized():
@@ -1616,7 +1655,7 @@ class PhoneServer:
                     if self.path not in {'/api/pair','/api/resume','/api/request-device','/api/claim-device'} and not self.authorized():
                         return self.json(401,AUTH_REQUIRED)
                     limits={'/api/pair':512,'/api/resume':512,'/api/request-device':128,'/api/claim-device':128,'/api/forget':512,'/api/chat':33_000_000,'/api/new':1024,'/api/phone-chat-open':1024,'/api/phone-chat-new':1024,'/api/cancel':1024,
-                            '/api/generate':140_000_000,'/api/voice-reference':140_000_000,
+                            '/api/generate':140_000_000,'/api/voice-reference':16_100_000,'/api/transcription':16_100_000,
                             '/api/image-edit':PHONE_IMAGE_JSON_LIMIT,
                             '/api/dictate':3_000_000,
                             '/api/direct/start':26_000,'/api/direct/cancel':512}

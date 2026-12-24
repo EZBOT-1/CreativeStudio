@@ -37,8 +37,8 @@ SECTIONS = {
         ('High Quality', ('musicgen-large', 'ace-step-1-5')),
     )),
     'chat': ('Chat', (
-        ('Fast', ('ollama:qwen3:1.7b', 'ollama:qwen3.5:2b', 'ollama:qwen3:0.6b', 'qwen3-0-6b')),
-        ('Balanced', ('ollama:qwen3:4b', 'qwen3-4b', 'ollama:qwen3.5:4b', 'qwen3-8b')),
+        ('Fast', ('qwen3-4b', 'ollama:qwen3:1.7b', 'ollama:qwen3.5:2b', 'ollama:qwen3:0.6b', 'qwen3-0-6b')),
+        ('Balanced', ('ollama:qwen3.5:4b', 'ollama:qwen3:8b', 'qwen3-8b', 'ollama:qwen2.5-coder:7b')),
         ('High Quality', ('ollama:qwen3.5:9b', 'ollama:qwen3:14b', 'ollama:qwen3:8b', 'qwen3-14b')),
     )),
     'video': ('Video', (
@@ -106,8 +106,12 @@ class Recommendations:
                 pool[entry['id']] = {'id': entry['id'], 'name': entry['name'], 'installed': bool(entry['installed']),
                                      'bytes': entry.get('download_bytes') or 0, 'installable': not reason,
                                      'fit': reason or ('Estimated hardware fit' if entry.get('gpu_fit') else 'Estimated CPU offload')}
-            if section == 'chat' and self.ollama is not None:
-                pool.update((row['id'], dict(row)) for row in self.ollama._recommended_ollama_choices())
+            if section == 'chat':
+                if self.ollama is not None:
+                    pool.update((row['id'], dict(row)) for row in self.ollama._recommended_ollama_choices())
+                if 'qwen3-4b' in pool:
+                    from chat_model_registry import ASSISTANT_NAME, ASSISTANT_BYTES
+                    pool['qwen3-4b'].update(name=ASSISTANT_NAME+' (Qwen3 4B)',bytes=ASSISTANT_BYTES)
             chosen = []
             used = set()
             for tier, candidates in tiers:

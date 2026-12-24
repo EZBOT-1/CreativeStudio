@@ -1,0 +1,7 @@
+Creative Studio 0.9.271
+
+The optional Live task progress panel is off by default; enable it in Settings > General. A compact arrow expands or collapses the running progress details without stopping tasks. Downloads display reported downloaded/total/remaining bytes and transfer speed when available.
+
+If an approved Muse Glimmer download fails with EOF due to empty interrupted-download metadata, Creative Studio preserves the damaged partial in an Interrupted Downloads backup and retries the incomplete pinned layer; completed weights and other downloads stay unchanged.
+
+The paired phone workspace now accepts supported Voice Studio reference audio and text-script uploads, with clone consent, file-type and size validation, and a local transcription workflow with downloadable transcript. Supported media inputs stay visible and clearly labeled; existing pairing and session authorization are preserved.

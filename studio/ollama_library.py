@@ -321,6 +321,71 @@ def pull(base, tag, event, report):
             report({'status':f'Reconnecting to resume after {status}'})
 
 
+def preserve_empty_muse_resume(store,tag,event):
+    # A forced shutdown can leave empty Ollama range metadata; Ollama replies EOF.
+    # Only publisher-pinned Muse layers can be repaired here, and nothing is deleted.
+    import stat,uuid
+    prefix='hf.co/'+MUSE_REPO+':'
+    if not tag.startswith(prefix) or tag[len(prefix):] not in MUSE_VARIANTS:return []
+    size,weight,_,projector,projector_size=MUSE_VARIANTS[tag[len(prefix):]]
+    expected={weight:size,(projector or MUSE_PROJECTOR.removeprefix('sha256:')):projector_size}
+    root=Path(store).absolute()
+    def original(path):
+        try:
+            st=path.lstat()
+            return not stat.S_ISLNK(st.st_mode) and not (getattr(st,'st_file_attributes',0)&getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0)) and path.resolve(strict=True)==path
+        except OSError:return False
+    if not root.is_dir() or not original(root):return []
+    blobs=root/'blobs'
+    if not blobs.is_dir() or not original(blobs):return []
+    selected={}
+    for digest,expected_size in expected.items():
+        if not re.fullmatch(r'[0-9a-f]{64}',digest):continue
+        final=blobs/('sha256-'+digest);partial=blobs/(final.name+'-partial')
+        if os.path.lexists(final) or not partial.is_file() or not original(partial) or partial.stat().st_size!=expected_size:continue
+        markers=list(blobs.glob(partial.name+'-*'))
+        if not markers or len(markers)>256 or any(not re.fullmatch(re.escape(partial.name)+r'-\d+',m.name) or not m.is_file() or not original(m) or m.stat().st_size!=0 for m in markers):continue
+        selected[digest]=[(p,p.stat().st_size,p.stat().st_mtime_ns) for p in [partial,*markers]]
+    if not selected:return []
+    # Never disturb a layer if another downloader starts touching it.
+    if event.wait(2):raise Cancelled()
+    for digest,files in list(selected.items()):
+        if os.path.lexists(blobs/('sha256-'+digest)) or any(not original(p) or p.stat().st_size!=n or p.stat().st_mtime_ns!=t for p,n,t in files):selected.pop(digest)
+    if not selected:return []
+    backup=root/'Interrupted Downloads'
+    if os.path.lexists(backup) and (not backup.is_dir() or not original(backup)):raise ValueError('Interrupted-download backup location is redirected.')
+    backup.mkdir(exist_ok=True)
+    if not original(backup):raise ValueError('Interrupted-download backup location is redirected.')
+    preserved=[]
+    for digest,files in selected.items():
+        destination=backup/('Muse-'+digest[:12]+'-'+uuid.uuid4().hex[:12])
+        destination.mkdir();assert original(destination)
+        moved=[]
+        try:
+            for p,n,t in files:
+                if event.is_set():raise Cancelled()
+                if not original(p) or p.stat().st_size!=n or p.stat().st_mtime_ns!=t:raise RuntimeError('A model transfer changed during recovery. Retry after it stops.')
+                dest=destination/p.name
+                if os.path.lexists(dest):raise RuntimeError('Recovery destination already exists.')
+                p.rename(dest);moved.append((p,dest))
+        except Exception:
+            for p,dest in reversed(moved):
+                if not os.path.lexists(p):dest.rename(p)
+            raise
+        preserved.append('sha256:'+digest)
+    return preserved
+
+
+def pull_with_resume_repair(base,tag,event,report,store):
+    try:return pull(base,tag,event,report)
+    except RuntimeError as error:
+        if str(error).strip().casefold()!='eof':raise
+        repaired=preserve_empty_muse_resume(store,tag,event)
+        if not repaired:raise
+        report({'status':'Recovered corrupted resume metadata; retrying the unfinished layer.','repaired_digests':repaired})
+        return pull(base,tag,event,report)
+
+
 def answer_matches(answer,capability):
     text=answer.strip().casefold().replace('**','').replace('`','')
     if capability=='code completion':

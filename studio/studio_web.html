@@ -121,13 +121,13 @@
 <label id="phone-action-field">Tool<select id="action">
 <option value="image">Generate an image</option><option value="text-to-3d">Text to 3D</option><option value="image-to-3d">Image to 3D</option>
 <option value="video">Generate a video</option><option value="music">Generate music</option><option value="voice">Generate speech</option>
-<option value="workflow">Installed workflows</option>
+<option value="transcription">Transcribe recording</option><option value="workflow">Installed workflows</option>
 </select></label>
 <div id="tool-options"></div>
-<label>Prompt<textarea id="prompt" rows="3" maxlength="2000" placeholder="Describe what you want to make"></textarea></label>
+<label id="phone-studio-prompt-field">Prompt<textarea id="prompt" rows="3" maxlength="2000" placeholder="Describe what you want to make"></textarea></label>
 <div class="actions"><button id="run" class="primary">Create</button><button id="cancel-workflow" type="button" hidden>Stop workflow</button><button id="phone-creative-stop" type="button" hidden>Cancel phone job</button></div>
 </form>
-<p id="tool-status" role="status" hidden></p>
+<p id="tool-status" role="status" hidden></p><section id="phone-transcript-result" hidden><h3>Transcript</h3><textarea id="phone-transcript-text" aria-label="Transcript" readonly rows="6"></textarea><div class="actions"><button id="phone-transcript-save" type="button">Save transcript (.txt)</button></div></section>
 <div id="workflow-result"></div><section id="phone-world-panel" hidden><p>Browse 3D files generated in this phone session. World generation, environment editing and game-engine export are available on the PC.</p><div id="phone-world-outputs"></div></section>
 </section>
 <section id="chat-view" class="chat">

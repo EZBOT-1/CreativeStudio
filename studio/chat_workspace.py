@@ -124,7 +124,7 @@ class Project:
         self.checkpoint = None
 
 
-def project_turn(project, mode, question, ask, report, event, step_limit=7):
+def project_turn(project, mode, question, ask, report, event, step_limit=7, create_files=False):
     """Collect project evidence and prepare exact edits for explicit review."""
     from uuid import uuid4
 
@@ -148,6 +148,8 @@ def project_turn(project, mode, question, ask, report, event, step_limit=7):
                    'Include an answer explaining the proposal.')
     else:
         prompt += 'This task is read-only. Do not use propose.'
+    if create_files and mode=='review':
+        prompt+=' The user requested actual game files, not a code tutorial. For a new game, use propose with complete runnable source files in the existing project root. Prefer a small playable HTML/CSS/JavaScript game if no engine was requested. Keep the answer concise, describing the files instead of displaying code. Do not execute generated code.'
     direct=[]
     for path in paths:
         if path.casefold() not in question.casefold() and Path(path).name.casefold() not in question.casefold():
@@ -171,9 +173,11 @@ def project_turn(project, mode, question, ask, report, event, step_limit=7):
         if event.is_set():
             raise Cancelled()
         name = action.get('action')
-        if name == 'answer' and isinstance(action.get('answer'), str) and action['answer'].strip():
+        if name == 'answer' and isinstance(action.get('answer'), str) and action['answer'].strip() and not create_files:
             return action['answer'], actions, proposal
         try:
+            if name == 'answer' and create_files:
+                raise ValueError('Create the actual project files using propose, not a text-only answer.')
             if name == 'list':
                 report('Finding matching project files', actions)
                 query = str(action.get('query', '')).casefold()[:120]

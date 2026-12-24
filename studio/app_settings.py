@@ -7,6 +7,7 @@ FAN_CURVE_LIMITS={'fan_hotspot_start':(45,94),'fan_hotspot_end':(46,95),
 DEFAULTS.update(fan_hotspot_start=75,fan_hotspot_end=90,fan_base_percent=60,fan_max_percent=90)
 DEFAULTS['chat_memory_gb']=1.0
 DEFAULTS['minimize_to_tray']=False
+DEFAULTS['show_live_task_panel']=False
 DEFAULTS['close_behavior']='ask'
 DEFAULTS['startup_to_tray']=False
 DEFAULTS['auto_start_local_phone']=False
@@ -49,7 +50,7 @@ def validate(values):
         elif key=='gpu_tab_routes':
             if not isinstance(value,dict) or any(tab not in GPU_TABS or mode not in ('auto','gpu1','gpu2','both') for tab,mode in value.items()):
                 raise ValueError('Choose Auto, GPU 1, GPU 2, or Both for a supported tab.')
-        elif key in {'gpu_fan_boost','run_as_administrator','ram_offload','cleanup_backends','automatic_repairs','minimize_to_tray','startup_to_tray','auto_start_local_phone','auto_start_internet_phone','use_multiple_gpus'}:
+        elif key in {'gpu_fan_boost','run_as_administrator','ram_offload','cleanup_backends','automatic_repairs','minimize_to_tray','startup_to_tray','auto_start_local_phone','auto_start_internet_phone','use_multiple_gpus','show_live_task_panel'}:
             if not isinstance(value,bool):raise ValueError('Choose on or off for '+key)
         else:
             if isinstance(value,bool) or not isinstance(value,(float,int)):raise ValueError('Enter a number for '+key)

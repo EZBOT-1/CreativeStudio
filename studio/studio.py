@@ -12521,6 +12521,10 @@ class Api(TrainingStudioApi):
 
 
         choices=[]
+        from chat_model_registry import ASSISTANT_TAG,ASSISTANT_NAME,ASSISTANT_BYTES
+        if ASSISTANT_TAG in installed:
+            choices.append({'id':'qwen3-4b','name':ASSISTANT_NAME+' (Qwen3 4B)','installed':True,
+                            'bytes':ASSISTANT_BYTES,'installable':False,'fit':'Available on the local Ollama backend'})
 
 
 
@@ -13529,7 +13533,7 @@ class Api(TrainingStudioApi):
 
 
 
-        from ollama_library import backend_stamp, pull, test_temporary, verify
+        from ollama_library import backend_stamp, pull_with_resume_repair, test_temporary, verify
 
 
 
@@ -13567,7 +13571,10 @@ class Api(TrainingStudioApi):
 
             if is_download:
 
-
+                if update.get('repaired_digests'):
+                    for digest in update['repaired_digests']:layers.pop(digest,None)
+                    state.update(message=update['status'],eta=None,transfer_bytes_per_second=None)
+                    return
 
                 if total and update.get('digest'):
 
@@ -13790,7 +13797,7 @@ class Api(TrainingStudioApi):
 
 
 
-                        pull(OLLAMA,row['tag'],event,progress)
+                        pull_with_resume_repair(OLLAMA,row['tag'],event,progress,store)
 
 
 
@@ -21748,7 +21755,7 @@ class Api(TrainingStudioApi):
 
 
 
-    def chat_use_voice_attachment(self, ident, kind='chat', preferred=None, conversation=None):
+    def chat_use_voice_attachment(self, ident, kind='chat', preferred=None, conversation=None, local_only=False):
 
 
 
@@ -21788,7 +21795,7 @@ class Api(TrainingStudioApi):
 
 
 
-            return self._prepare_chat_voice_reference(service,service.active,row,preferred)
+            return self._prepare_chat_voice_reference(service,service.active,row,preferred,local_only=local_only)
 
 
 
@@ -21796,7 +21803,7 @@ class Api(TrainingStudioApi):
 
 
 
-    def _prepare_chat_voice_reference(self,service,conversation,clip,preferred):
+    def _prepare_chat_voice_reference(self,service,conversation,clip,preferred,local_only=False):
 
 
 
@@ -21836,11 +21843,15 @@ class Api(TrainingStudioApi):
 
 
 
+            if local_only and model!=preferred:raise ValueError('The selected local transcription model is not ready.')
+            if local_only and model=='whisper-tiny-en':
+                from transcribe_worker import installed
+                if not installed(root) or not voice_python().is_file():raise ValueError('Install Whisper Tiny English and its runtime on your PC first.')
             ticket=uuid.uuid4().hex
 
 
 
-            reference=service.voice_reference=self._start_reference_transcription((ticket,clip,model),chat=True)
+            reference=service.voice_reference=self._start_reference_transcription((ticket,clip,model),chat=True,local_only=local_only)
 
 
 
@@ -21872,7 +21883,7 @@ class Api(TrainingStudioApi):
 
 
 
-    def chat_voice_reference_status(self,ticket,kind='chat'):
+    def chat_voice_reference_status(self,ticket,kind='chat',include_text=False):
 
 
 
@@ -21892,7 +21903,8 @@ class Api(TrainingStudioApi):
 
 
 
-                    'ready':not reference['running'] and bool(reference['text']),'message':reference['message']}
+                    'ready':not reference['running'] and bool(reference['text']),'message':reference['message'],
+                    **({'text':reference['text'][:20000]} if include_text is True and not reference['running'] else {})}
 
 
 
@@ -21960,7 +21972,7 @@ class Api(TrainingStudioApi):
 
 
 
-    def _start_reference_transcription(self, request, *, chat=False):
+    def _start_reference_transcription(self, request, *, chat=False, local_only=False):
 
 
 
@@ -22032,11 +22044,11 @@ class Api(TrainingStudioApi):
 
 
 
-            command=[voice_python(),APP_DIR/'transcribe_worker.py',root]
+            command=[voice_python(),APP_DIR/'transcribe_worker.py',*(['--local'] if local_only else []),root]
 
 
 
-            state['message']='Transcribing locally with Whisper Tiny English… First use downloads the model.'
+            state['message']='Transcribing locally with Whisper Tiny English.' if local_only else 'Transcribing locally with Whisper Tiny English. First use downloads the model.'
 
 
 

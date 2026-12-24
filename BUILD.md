@@ -1,6 +1,6 @@
 # Source review and build notes
 
-This source snapshot is for inspection of the actual v0.9.268 application. It intentionally leaves out large binaries, checkpoints, external source archives and selected separately licensed assets. It is **not** a complete build-from-scratch dependency distribution; do not claim a byte-identical published installer can be rebuilt from this directory alone.
+This source snapshot is for inspection of the actual v0.9.271 application. It intentionally leaves out large binaries, checkpoints, external source archives and selected separately licensed assets. It is **not** a complete build-from-scratch dependency distribution; do not claim a byte-identical published installer can be rebuilt from this directory alone.
 
 ## Desktop Python environment
 
@@ -38,7 +38,7 @@ The original Inno script includes Microsoft WebView2 and Visual C++ redistributa
 
 ## Optional native helpers and external dependencies
 
-- Direct download helper: `native/phone-direct/{main.go,go.mod,go.sum}`. The adjacent historical release helper binary and independent rebuild had the same hash as the exact v0.9.268 frozen binary. The binary is not included here. Build using Go 1.27.5 x64 Windows and pinned module dependencies; see `go.mod` and `go.sum`, and `studio/assets/phone-direct/licenses/`. A newly built helper is not automatically accepted until its actual tested identity matches the pin in `studio/rtc_pion_pin.py`; no clean-room rebuild is claimed. The source references the helper path `studio/assets/phone-direct/CreativeStudioDirectTransfer.exe`.
+- Direct download helper: `native/phone-direct/{main.go,go.mod,go.sum}`. The adjacent historical release helper binary and independent rebuild had the same hash as the exact v0.9.271 frozen binary. The binary is not included here. Build using Go 1.27.5 x64 Windows and pinned module dependencies; see `go.mod` and `go.sum`, and `studio/assets/phone-direct/licenses/`. A newly built helper is not automatically accepted until its actual tested identity matches the pin in `studio/rtc_pion_pin.py`; no clean-room rebuild is claimed. The source references the helper path `studio/assets/phone-direct/CreativeStudioDirectTransfer.exe`.
 - CPU temperature probe: `studio/assets/cpu-sensors/CpuTemperatureProbe.cs` is first-party C# source. Obtain LibreHardwareMonitor 0.9.6 and its compatible dependencies separately from [upstream](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6); no DLLs or compiled probe were bundled in this source snapshot.
 - ZONOS3 Mini: the pinned upstream revision, compiler/build provenance and notices are in `studio/assets/zonos3-ggml/runtime-manifest.json` and `notices/`. See [upstream source revision](https://github.com/Zyphra/ZONOS3-Mini/tree/77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74). The output CLI is not included; optional features require a separately prepared and checked runtime.
 - Draco decoding: third-party decoder JavaScript and notices are retained, but `draco_decoder.wasm` is not. Restore the matching version separately from three.js package provenance (`studio/assets/three/version.json`) under its license for WASM decoding.

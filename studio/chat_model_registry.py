@@ -8,12 +8,14 @@ from ollama_library import MUSE_KEY, BONSAI_KEY, QWEN4_TAG, catalog_snapshot, es
 ASSISTANT_PROFILE = 'studio:assistant'
 ASSISTANT_TAG = 'creative-prompt:latest'
 ASSISTANT_NAME = 'Creative Studio AI'
+ASSISTANT_CATALOG_ID = 'qwen3-4b'
+ASSISTANT_BYTES = 2497280256
 ASSISTANT_DESCRIPTION = 'Built-in text assistant profile. Uses base Qwen3 4B Q4_K_M with Creative Studio guidance; not fine-tuned.'
 def assistant_present(app):
     from pathlib import Path
     from model_storage import assistant_weights
     app=Path(app)
-    try:return assistant_weights(app.parent,app).stat().st_size==2497280256
+    try:return assistant_weights(app.parent,app).stat().st_size==ASSISTANT_BYTES
     except OSError:return False
 
 
@@ -148,17 +150,21 @@ def selector_rows(app, hardware, installed, reachable, tested=None, sizes=None, 
         label='Qwen3 4B · Built-in' if name=='creative-prompt:latest' else name
         rows.append({'id': 'ollama:' + name, 'name': label, 'status': 'Installed',
                      'bytes': model_bytes, 'fit': fit,**(controls.get(name) or local_controls({},name))})
-    if ASSISTANT_TAG in installed or assistant_present(app):
-        rows.append({'key':ASSISTANT_PROFILE,'id':ASSISTANT_PROFILE,'name':ASSISTANT_NAME,
-                     'description':ASSISTANT_DESCRIPTION,'profile':True,
-                     'status':'Available on local backend' if ASSISTANT_TAG in installed else 'Base model on disk; backend not verified',
-                     'fit':'Text only. Uses the built-in local backend and existing approval checks.',
-                     **(controls.get(ASSISTANT_TAG) or local_controls({},ASSISTANT_TAG))})
+    assistant_ready=ASSISTANT_TAG in installed or assistant_present(app)
+    assistant_fit=estimate_fit({'bytes':ASSISTANT_BYTES},hardware)
+    rows.append({'key':ASSISTANT_PROFILE,'id':ASSISTANT_PROFILE if assistant_ready else None,
+                 'name':ASSISTANT_NAME,'description':ASSISTANT_DESCRIPTION,'profile':True,'catalog_id':ASSISTANT_CATALOG_ID,
+                 'bytes':ASSISTANT_BYTES,'installable':not assistant_ready and assistant_fit['compatible'],
+                 'backend_setup_required':not backend,'backend_checking':not reachable and bool(backend),
+                 'status':'Available on local backend' if ASSISTANT_TAG in installed else 'Base model on disk; backend not verified' if assistant_ready else 'Not installed',
+                 'fit':assistant_fit['fit'],
+                 **((controls.get(ASSISTANT_TAG) or local_controls({},ASSISTANT_TAG)) if assistant_ready else {})})
     promoted=sum(row.get('featured',False) for row in rows)
     for row in rows:
         if promoted>=len(FEATURED):break
         if row.get('key') in replacements and not row.get('featured'):
             row['featured']=True
             promoted+=1
-    return sorted(rows,key=lambda row:(not row.get('featured'),
+    return sorted(rows,key=lambda row:(not row.get('profile'),not row.get('featured'),
                 0 if row.get('featured') else -row.get('bytes',0)))
+

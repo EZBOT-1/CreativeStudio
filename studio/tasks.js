@@ -16,8 +16,31 @@
  const monitor=e('section',null,'studio-live-jobs');
  monitor.hidden=true;monitor.setAttribute('aria-label','Live tool progress');
  const monitorTitle=e('div',null,'studio-live-jobs-title'),monitorLabel=e('strong','Running tasks'),monitorList=e('div',null,'studio-live-jobs-list');
- const openMonitor=e('button','View Tasks');openMonitor.onclick=()=>window.studioNavigate?.('tasks');
- monitorTitle.append(monitorLabel,openMonitor);monitor.append(monitorTitle,monitorList);header.after(monitor);
+ const toggleMonitor=e('button',null,'studio-live-jobs-toggle');toggleMonitor.type='button';
+ monitorList.id='studio-live-task-details';toggleMonitor.setAttribute('aria-controls',monitorList.id);
+ let monitorEnabled=false,monitorCollapsed=false,monitorPreferenceStamp=0;
+ try{monitorCollapsed=localStorage.getItem('studio-live-jobs-collapsed')==='true'}catch{}
+ function syncMonitor(){
+  monitorList.hidden=monitorCollapsed;
+  toggleMonitor.replaceChildren(document.createTextNode(monitorCollapsed?'\u25BE':'\u25B4'));
+  toggleMonitor.setAttribute('aria-label',monitorCollapsed?'Expand live task progress':'Collapse live task progress');
+  toggleMonitor.setAttribute('aria-expanded',String(!monitorCollapsed));
+  toggleMonitor.title=monitorCollapsed?'Expand progress':'Collapse progress';
+ }
+ toggleMonitor.onclick=()=>{
+  monitorCollapsed=!monitorCollapsed;
+  try{localStorage.setItem('studio-live-jobs-collapsed',String(monitorCollapsed))}catch{}
+  syncMonitor();
+ };
+ monitorTitle.append(monitorLabel,toggleMonitor);monitor.append(monitorTitle,monitorList);header.after(monitor);syncMonitor();
+ window.studioSetLiveTaskPanel=enabled=>{monitorPreferenceStamp++;monitorEnabled=enabled===true;renderMonitor(snapshot)};
+ async function loadLiveTaskPanel(){
+  const stamp=monitorPreferenceStamp;
+  try{
+   const settings=await pywebview.api.app_settings();
+   if(stamp===monitorPreferenceStamp)window.studioSetLiveTaskPanel(settings?.values?.show_live_task_panel===true);
+  }catch{}
+ }
  const monitorRows=new Map(),recentTerminal=new Map(),observedActive=new Set();
  function renderMonitor(live){
   const now=Date.now()/1000;
@@ -29,7 +52,7 @@
   }
   for(const [id,value] of recentTerminal)if(now>value.until)recentTerminal.delete(id);
   const visible=[...pending,...[...recentTerminal.values()].map(item=>item.row)];
-  monitor.hidden=!visible.length||page.dataset.kind==='tasks';
+  monitor.hidden=!monitorEnabled||!visible.length||page.dataset.kind==='tasks';
   monitorLabel.textContent=pending.length?'Live tool progress ('+pending.length+')':'Recent task result';
   for(const [id,node] of monitorRows)if(!visible.some(row=>runKey(row)===id)){node.root.remove();monitorRows.delete(id)}
   if(monitor.hidden)return;
@@ -51,7 +74,8 @@
    update(view.badge,status+(isActive&&amount!=null?' · '+Math.round(amount)+'%'+(!loading&&studioProgressPercent(row.percent)==null?' of stage':''):''));
    update(view.stage,phase&&phase!==message?phase+' · '+message:message);
    const time=studioGenerationState({...row,running:row.status==='running',queued:row.status==='queued'});
-   update(view.facts,[time.elapsed?'Elapsed '+time.elapsed:'',isActive?time.remaining:''].filter(Boolean).join(' · '));
+   const transfer=downloadFacts(row,isActive,phase);
+   update(view.facts,[...transfer,time.elapsed?'Elapsed '+time.elapsed:'',isActive?time.remaining:''].filter(Boolean).join(' · '));
    view.bar.hidden=!isActive;studioSetProgress(view.bar,isActive?amount:null,!!row.paused||!isActive);
    studioLoadingText(view.stage,isActive&&amount==null&&!row.paused);
    view.root.dataset.status=row.status;
@@ -130,6 +154,20 @@
 
  const duration=seconds=>Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
  const size=bytes=>(bytes>=1e9?(bytes/1e9).toFixed(2)+' GB':(bytes/1e6).toFixed(1)+' MB');
+ function downloadFacts(row,isActive,phase){
+  const done=row.downloaded_bytes,total=row.total_download_bytes,rate=row.transfer_bytes_per_second;
+  const valid=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+  if(!valid(done)&&!valid(total))return [];
+  const facts=[];
+  if(valid(done))facts.push(size(done)+' downloaded');
+  if(valid(total)&&total>0){
+   facts.push(size(total)+' total');
+   if(valid(done))facts.push(size(Math.max(0,total-done))+' remaining');
+  }
+  const transferring=isActive&&!row.paused&&!/finishing|verifying|writing|validating|complete/i.test((phase||'')+' '+(row.message||''));
+  if(transferring&&valid(rate)&&rate>0&&(!valid(total)||!valid(done)||done<total))facts.push((rate/1e6).toFixed(1)+' MB/s');
+  return facts;
+ }
  const active=row=>['running','queued'].includes(row.status);
  function progressTrack(label,percent,paused=false){
   const bar=e('progress');bar.max=100;bar.setAttribute('aria-label',label);
@@ -357,7 +395,7 @@
  document.addEventListener('visibilitychange',syncMcpMotion);syncMcpMotion();
  details.ontoggle=()=>{if(details.open){repaint(panel);update()}};
  window.mountStudioTasks=root=>{slot=root;repaint(root);update()};
- const resumeOnReady=()=>setTimeout(restoreOllama,1200);
+ const resumeOnReady=()=>{void loadLiveTaskPanel();setTimeout(restoreOllama,1200)};
  if(window.pywebview?.api)resumeOnReady();else window.addEventListener('pywebviewready',resumeOnReady,{once:true});
  setInterval(update,1000);
 })();

@@ -5,7 +5,7 @@ import json,os,stat,tempfile
 from app_settings import ADVANCED_APPEARANCE_KEYS
 
 PREFERENCES={
-    'general':('close_behavior','minimize_to_tray','startup_to_tray','run_as_administrator'),
+    'general':('close_behavior','minimize_to_tray','startup_to_tray','run_as_administrator','show_live_task_panel'),
     'performance':('gpu_fan_boost','ram_offload','ram_percent','gpu_reserve_gb','fan_hotspot_start',
                    'fan_hotspot_end','fan_base_percent','fan_max_percent','use_multiple_gpus',
                    'gpu_device_order','gpu_tab_routes'),
