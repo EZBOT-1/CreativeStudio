@@ -1557,7 +1557,7 @@
         lightbox.classList.add('chat-lightbox');
         const editModel=studioModelEditButton(null,asset.url);editModel.onclick=()=>{lightbox.close();window.openModelEditorFor(null,asset.url)};
         lightbox.append(studioViewer(asset.url),editModel,close);
-        lightbox.onclick=event=>{if(event.target===lightbox)lightbox.close()};
+        
         lightbox.showModal();
       };
       return open;

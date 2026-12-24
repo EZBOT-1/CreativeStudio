@@ -2,16 +2,17 @@
 
 import base64
 import io
+import re
 from pathlib import Path
 import time
 import uuid
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 
 def open_edit_image(data):
-    if len(data) > 35_000_000:
-        raise ValueError('Choose an image smaller than 35 MB.')
+    if len(data) > 100_000_000:
+        raise ValueError('Choose an image smaller than 100 MB.')
     with Image.open(io.BytesIO(data)) as image:
         if image.width * image.height > 30_000_000:
             raise ValueError('Choose an image under 30 megapixels.')
@@ -20,9 +21,41 @@ def open_edit_image(data):
 
 def edit_png(data):
     prefix = 'data:image/png;base64,'
-    if not isinstance(data, str) or not data.startswith(prefix) or len(data) > 47_000_000:
+    if not isinstance(data, str) or not data.startswith(prefix) or len(data) > 140_000_000:
         raise ValueError('Could not read the edited PNG preview.')
     return open_edit_image(base64.b64decode(data[len(prefix):], validate=True))
+
+
+def reference_edit_instruction(prompt, *, action='edit', selected=False):
+    """Scope appearance-only requests to the existing subject, not the canvas."""
+    text=prompt.strip()
+    lower=text.lower()
+    material=bool(re.search(r'\b(?:solid colou?r|single colou?r|one colou?r|uniform colou?r|matte|no reflections?|without reflections?|remove reflections?|reduce reflections?|recolou?r|(?:change|make|paint) (?:the |its )?(?:colou?r|paint|finish|material))\b',lower))
+    geometry_or_scene=bool(re.search(r'\b(?:replace|new background|change (?:the )?background|remove (?:the )?background|add (?:a |an |the )?|different (?:shape|angle|camera)|change (?:the )?(?:shape|pose|angle)|rotate|move|crop|solid colou?r background|entire (?:image|canvas)|fill (?:the )?(?:canvas|image))\b',lower))
+    preserve=action=='edit' and material and not geometry_or_scene
+    prefix='Edit the supplied reference image. Keep all features that are not explicitly requested to change. '
+    if preserve:
+        prefix+='Modify the existing subject surface color or material only. Preserve the same silhouette, geometry, proportions, camera angle, distinctive parts, edge detail and background. Use soft diffuse shading to retain three-dimensional form; do not turn the subject or the entire image into a flat color swatch. '
+        if re.search(r'\b(?:solid colou?r|single colou?r|one colou?r|uniform colou?r|matte|no reflections?|without reflections?)\b',lower):
+            prefix+='Apply a consistent matte finish to the existing painted surfaces, keeping the recognizable details and separate parts intact. '
+    if selected:prefix+='Limit the adjustment to the selected region. '
+    return prefix+text,preserve
+
+
+def check_preserved_edit(original, edited, selection=None):
+    """Reject a collapsed color swatch when an appearance edit must retain detail."""
+    size=(128,128)
+    base=original.convert('RGBA').resize(size,Image.Resampling.LANCZOS)
+    result=edited.convert('RGB').resize(size,Image.Resampling.LANCZOS)
+    mask=base.getchannel('A').point(lambda a:255 if a>200 else 0)
+    if selection is not None:
+        from PIL import ImageChops
+        mask=ImageChops.multiply(mask,selection.resize(size,Image.Resampling.BILINEAR).point(lambda a:255 if a>200 else 0))
+    if not mask.getbbox() or mask.histogram()[255]<128:return
+    before=max(ImageStat.Stat(base.convert('RGB'),mask).stddev)
+    after=max(ImageStat.Stat(result,mask).stddev)
+    if before>=12 and after<max(3.5,before*.055):
+        raise ValueError('The model returned a nearly solid color instead of preserving the subject. The original is unchanged. Try a clearer instruction or a different editing model.')
 
 
 def square_edit_input(original, selection, size, folder, filename, *, mark=False):
@@ -42,9 +75,12 @@ def square_edit_input(original, selection, size, folder, filename, *, mark=False
     return box
 
 
-def composite_selected(original, edited, selection, box, size):
-    changed = edited.resize((size, size), Image.Resampling.LANCZOS).crop(box)
+def composite_selected(original, edited, selection, box, size, preserve=False):
+    changed = edited.convert('RGBA').resize((size, size), Image.Resampling.LANCZOS).crop(box)
     changed = changed.resize(original.size, Image.Resampling.LANCZOS)
+    if preserve:
+        check_preserved_edit(original,changed,selection)
+        changed.putalpha(original.getchannel('A'))
     return Image.composite(changed, original, selection.resize(original.size, Image.Resampling.BILINEAR))
 
 
@@ -114,7 +150,7 @@ def sd_reference(graph, reference, resolution, masked=False):
     graph.pop('4',None)
 
 
-def flux_reference(graph, reference, resolution):
+def flux_reference(graph, reference, resolution, *, preserve=False, schema=None):
     guider=next(node['inputs'] for node in graph.values() if node['class_type']=='CFGGuider')
     vae=next(key for key,node in graph.items() if node['class_type']=='VAELoader')
     latent=reference_nodes(graph,reference,resolution,[vae,0])
@@ -122,3 +158,12 @@ def flux_reference(graph, reference, resolution):
         key='studio-edit-'+channel
         graph[key]={'class_type':'ReferenceLatent','inputs':{'conditioning':guider[channel],'latent':latent}}
         guider[channel]=[key,0]
+
+    if preserve and schema is not None and 'SplitSigmasDenoise' in schema:
+        # Start from the source latent rather than an empty canvas. The low-sigma
+        # portion of the existing model schedule keeps the source geometry.
+        samplers=[node['inputs'] for node in graph.values() if node['class_type']=='SamplerCustomAdvanced']
+        if len(samplers)==1:
+            sampler=samplers[0]
+            graph['studio-edit-preserve-sigmas']={'class_type':'SplitSigmasDenoise','inputs':{'sigmas':sampler['sigmas'],'denoise':0.72}}
+            sampler.update(latent_image=latent,sigmas=['studio-edit-preserve-sigmas',1])

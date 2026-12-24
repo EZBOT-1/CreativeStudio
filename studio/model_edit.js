@@ -156,7 +156,7 @@ window.openModelEditor=async function(){
  }
  choose.onclick=sourceAction(()=>pywebview.api.model_edit_open(null,null,true));
  browseImage.dataset.imageLibrary='true';browseImage.ondrop=event=>imageSlot.ondrop(event);
- browseImage.onclick=sourceAction(()=>pywebview.api.model_edit_reference('choose'));
+ browseImage.onclick=sourceAction(()=>pywebview.api.model_edit_reference('choose'));browseImage.studioGeneratedSelect=async(row)=>{await pywebview.api.model_edit_reference('recent',row.url);await poll()};
  clearModel.onclick=sourceAction(()=>pywebview.api.model_edit_clear());
  clearImage.onclick=sourceAction(()=>pywebview.api.model_edit_reference('clear'));
  function readFile(file,limit){
@@ -179,7 +179,7 @@ window.openModelEditor=async function(){
     const meshes=files.filter(file=>/\.(glb|obj|stl|ply|fbx|3mf)$/i.test(file.name));
     const images=files.filter(file=>!meshes.includes(file));
     if(meshes.length>1||images.length>1||!files.length)throw Error('Drop one model, one image, or one of each.');
-    if(images.length)await pywebview.api.model_edit_reference('drop',images[0].name,await readFile(images[0],30e6));
+    if(images.length)await pywebview.api.model_edit_reference('drop',images[0].name,await readFile(images[0],100e6));
     if(meshes.length)await pywebview.api.model_edit_drop(meshes[0].name,await readFile(meshes[0],100e6));
    })();
   };

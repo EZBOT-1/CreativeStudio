@@ -37,7 +37,15 @@
     toolbar.append(edit,remove,background,mark,resize);
     if(workspaceMode){background.remove();if(workspaceMode==='brush'){resize.remove();format.hidden=true;}}
     format.append(applySize);
-    editor.append(tools,stage,model,prompt,toolbar,format,note);
+    const resultPane=workspaceMode?make('section',null,'studio-background-pane'):null;
+    if(resultPane){
+      resultPane.append(make('h3','Result'),make('p','Your edited image will appear here.','note'));
+      const pair=make('div',null,'studio-background-comparison');
+      const original=make('section',null,'studio-background-pane');
+      original.append(make('h3','Original / editing surface'),stage);
+      pair.append(original,resultPane);
+      editor.append(tools,pair,model,prompt,toolbar,format,note);
+    }else editor.append(tools,stage,model,prompt,toolbar,format,note);
     const progress=studioInlineProgress(note,'Image editor');
     progress(true);
     let tool=workspaceMode==='brush'?'brush':'select',ready=false,running=false,hasMask=false,hasInk=false,comment=null,drag=null;
@@ -151,10 +159,36 @@
           if(!fields.every(field=>field.reportValidity())){note.textContent='Enter valid pixel dimensions.';return}
           [options.width,options.height]=fields.map(field=>field.valueAsNumber);
         }
-        const message=await pywebview.api.chat_image_action(source,action,options,kind,conversation);
-        note.textContent=message;
-        if(message==='Added to Tasks.')queued?.();
-      }catch(error){note.textContent=error.message||String(error)}
+        if(resultPane){
+          options.return_background_job=true;
+          const status=make('p','Preparing image processing...','note'),bar=make('progress');
+          status.setAttribute('role','status');bar.max=100;bar.setAttribute('aria-label','Image processing progress');
+          resultPane.replaceChildren(make('h3','Result'),bar,status);
+          const response=await pywebview.api.chat_image_action(source,action,options,kind,conversation);
+          if(!response?.job_id)throw Error(typeof response==='string'?response:'Image processing did not start.');
+          while(editor.isConnected){
+            const row=await pywebview.api.background_removal_job(response.job_id);
+            if(!editor.isConnected)return;
+            status.textContent=row.message||'Processing image...';note.textContent=status.textContent;
+            if(typeof row.percent==='number')bar.value=Math.max(0,Math.min(100,row.percent));else bar.removeAttribute('value');
+            if(row.status==='finished'&&row.result){
+              const address=row.result.url.split('/').map(encodeURIComponent).join('/'),output=make('img');
+              output.src=address;output.alt=row.result.name;output.className='studio-background-transparent';
+              const controls=make('div',null,'studio-output-save'),fmt=studioImageFormatSelect(),report=make('span',null,'note');
+              report.setAttribute('role','status');
+              controls.append(studioSaveButton(address,row.result.name,error=>report.textContent=error,null,fmt),fmt);
+              resultPane.replaceChildren(make('h3','Result'),output,controls,report);
+              document.dispatchEvent(new Event('studiorecentchanged'));break;
+            }
+            if(!['queued','running'].includes(row.status)){bar.remove();if(row.status==='finished')throw Error('Processing finished without a saved image.');break}
+            await new Promise(resolve=>setTimeout(resolve,850));
+          }
+        }else{
+          const message=await pywebview.api.chat_image_action(source,action,options,kind,conversation);
+          note.textContent=message;
+          if(message==='Added to Tasks.')queued?.();
+        }
+      }catch(error){note.textContent=error.message||String(error);if(resultPane)resultPane.replaceChildren(make('h3','Result'),make('p',note.textContent,'note'))}
       finally{running=false;progress(false);enable()}
     }
     edit.onclick=()=>submit('edit');remove.onclick=()=>submit('remove');

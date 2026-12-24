@@ -1628,6 +1628,8 @@ dialog.image-source-dialog{width:min(740px,92vw);padding:20px;overscroll-behavio
 .image-source-grid button{min-width:0;display:grid;gap:6px;padding:6px;height:auto}
 .image-source-grid img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--panel);border-radius:calc(8px * var(--studio-round-scale,1))}
 .image-source-grid span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.image-source-grid button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
+.image-source-dialog > button:last-child{margin-top:10px}
 
 
 /* Keep model pickers independent of wide-screen toolbar rules. */
@@ -2382,3 +2384,33 @@ main>#page[data-kind=chat] .chat-card .chat-timeline{inset-inline-start:6px}
 .workflow-model-inventory-row>div:first-child{flex:1 1 220px;min-width:0}
 .workflow-model-inventory-row p,.workflow-dependency-plan p{margin:4px 0}
 .workflow-model-inventory-row .actions{margin:0;flex-wrap:wrap}
+/* Consistent image export and background-removal previews */
+.studio-image-export-dialog{width:min(420px,calc(100vw - 32px));max-width:100%}
+.studio-image-export-dialog select{width:100%;margin:8px 0}
+.studio-background-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.studio-background-pane{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;border:1px solid var(--line);border-radius:calc(12px * var(--studio-round-scale,1));background:var(--raised);padding:12px}
+.studio-background-pane img{width:100%;height:clamp(180px,42vh,440px);object-fit:contain;border-radius:6px}
+.studio-background-pane progress{width:90%;margin-top:40px}
+.studio-background-pane h3{margin:0;font-size:1rem}
+.studio-background-transparent{background-color:#b5b5b5;background-image:conic-gradient(#e2e2e2 25%,transparent 0 50%,#e2e2e2 0 75%,transparent 0);background-size:20px 20px}
+@media(max-width:740px){.studio-background-comparison{grid-template-columns:1fr}}
+.studio-background-pane .chat-image-editor-stage img{height:auto;width:auto;max-height:42vh}
+
+
+/* Keep the header's task popover above all workspace canvases and previews. */
+main>header{position:relative;z-index:1000}
+#page{position:relative;z-index:0;isolation:isolate}
+.tasks-panel{background:var(--panel);isolation:isolate}
+.studio-live-jobs{flex:0 0 auto;min-width:0;max-height:min(31vh,230px);overflow:auto;margin:0;padding:8px clamp(10px,2vw,24px);background:var(--panel);border-block-end:1px solid var(--line);position:relative;z-index:1}
+.studio-live-jobs[hidden]{display:none}
+.studio-live-jobs-title,.studio-live-job-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.studio-live-jobs-title>strong{font-size:.86rem}
+.studio-live-jobs-title>button{font-size:.75rem;padding:4px 9px;min-height:26px}
+.studio-live-jobs-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:8px;margin-top:5px}
+.studio-live-job{min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:var(--studio-radius,10px);background:var(--raised)}
+.studio-live-job-head>strong{font-size:.8rem;overflow-wrap:anywhere}
+.studio-live-job-head>span{color:var(--accent);font-size:.75rem;font-weight:650;white-space:nowrap}
+.studio-live-job-stage{font-size:.8rem;overflow-wrap:anywhere;color:var(--text);margin:4px 0 5px}
+.studio-live-job>small{display:block;color:var(--muted);font-size:.72rem;margin-top:4px;font-variant-numeric:tabular-nums}
+.studio-live-job[data-status=failed] .studio-live-job-head>span{color:#ff7777}
+@media(prefers-reduced-motion:reduce){.studio-live-job .studio-progress-sweep,.studio-live-job .chat-waiting-text{animation:none!important}}

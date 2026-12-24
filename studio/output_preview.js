@@ -37,7 +37,11 @@
   const title=e('h2',item.name),close=e('button','Close'),content=e('div',null,'studio-output-preview-content');
   title.title=title.textContent;close.type='button';close.onclick=()=>modal.close();head.append(title,close);modal.append(head,content);
   modal.setAttribute('aria-label',item.kind+' preview');
-  modal.onclick=event=>{if(event.target===modal){const box=modal.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)modal.close()}};
+  if(item.kind==='Image'){
+   const save=e('button','Save image');save.type='button';save.onclick=()=>studioImageExportDialog(item.url,save);
+   head.insertBefore(save,close);
+  }
+  
   modal.onclose=()=>{modal.remove();if(button.isConnected)button.focus({preventScroll:true})};
   document.body.append(modal);modal.showModal();
   const loading=e('p','Loading preview…','note');
@@ -179,7 +183,7 @@
    preview=pair;
   }
   card.append(previewTrigger(item,preview,details));
-  const format=item.kind==='3D model'?modelFormatSelect(null,true):null;
+  const format=item.kind==='3D model'?modelFormatSelect(null,true):item.kind==='Image'?studioImageFormatSelect():null;
   const save=studioSaveButton(url(item.url),item.name,error=>{note.hidden=false;note.textContent=error},null,format);
   if(format){
    const group=e('div',null,'studio-output-save');
@@ -236,6 +240,37 @@
    host.append(studioMeshVariants(other));
   }catch(error){console.warn('Could not load related 3D outputs',error)}
  };
+ window.studioImageFormatSelect=()=>{
+  const format=e('select');format.dataset.imageFormat='true';format.setAttribute('aria-label','Image export format');
+  for(const [value,label] of [['png','PNG'],['jpg','JPEG'],['webp','WebP']]){
+   const option=e('option',label);option.value=value;format.append(option);
+  }
+  format.value='png';format.title='PNG and WebP preserve transparency. JPEG uses a white background.';
+  return format;
+ };
+ window.studioImageExportDialog=(address,trigger)=>{
+  const dialog=e('dialog',null,'studio-dialog studio-image-export-dialog'),heading=e('h2','Save image as');
+  const format=studioImageFormatSelect(),note=e('p','PNG preserves image quality and transparency.','note');
+  const actions=e('div',null,'actions'),cancel=e('button','Cancel'),save=e('button','Save image','primary'),report=e('p',null,'note');
+  dialog.setAttribute('aria-label','Choose image format');report.setAttribute('role','status');
+  for(const button of [save,cancel])button.type='button';
+  format.onchange=()=>{note.textContent=format.value==='jpg'?'JPEG is compressed. Transparent areas become white.':format.value==='webp'?'Lossless WebP preserves transparency.':'PNG preserves image quality and transparency.'};
+  cancel.onclick=()=>dialog.close();
+  save.onclick=async()=>{
+   save.disabled=cancel.disabled=format.disabled=true;
+   report.textContent='Choosing a destination...';
+   try{
+    const path=await pywebview.api.save_generated_image(url(address),format.value);
+    if(!path){report.textContent='Save canceled.';return}
+    dialog.close();
+   }catch(error){report.textContent=String(error)}
+   finally{save.disabled=cancel.disabled=format.disabled=false}
+  };
+  dialog.addEventListener('cancel',event=>{if(save.disabled)event.preventDefault()});
+  dialog.addEventListener('click',event=>{if(event.target===dialog&&!save.disabled){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close()}});
+  dialog.onclose=()=>{dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true})};
+  actions.append(cancel,save);dialog.append(heading,format,note,actions,report);document.body.append(dialog);dialog.showModal();format.focus();
+  };
  window.studioSaveButton=(address,name,report,icon=null,format=null)=>{
   const button=e('button',icon?null:'Save','studio-save-asset');
   button.type='button';button.title='Save '+name;button.setAttribute('aria-label',button.title);
@@ -244,7 +279,7 @@
    button.disabled=true;
    if(format)format.disabled=true;
    try{
-    const path=format?await pywebview.api.save_generated_model(address,format.value):
+    const path=format?(format.dataset.imageFormat?await pywebview.api.save_generated_image(address,format.value):await pywebview.api.save_generated_model(address,format.value)):
      await pywebview.api.save_generated_asset(address);
     if(!path)return;
     button.title='Saved to '+path;

@@ -12,6 +12,52 @@
  details.addEventListener('toggle',()=>{if(details.open)positionPanel()});
  new ResizeObserver(()=>{if(details.open)positionPanel()}).observe(header);
  document.addEventListener('pointerdown',event=>{if(details.open&&!event.composedPath().includes(details))details.open=false},true);
+ // A small live monitor stays in the workspace, even when the Tasks drawer is closed.
+ const monitor=e('section',null,'studio-live-jobs');
+ monitor.hidden=true;monitor.setAttribute('aria-label','Live tool progress');
+ const monitorTitle=e('div',null,'studio-live-jobs-title'),monitorLabel=e('strong','Running tasks'),monitorList=e('div',null,'studio-live-jobs-list');
+ const openMonitor=e('button','View Tasks');openMonitor.onclick=()=>window.studioNavigate?.('tasks');
+ monitorTitle.append(monitorLabel,openMonitor);monitor.append(monitorTitle,monitorList);header.after(monitor);
+ const monitorRows=new Map(),recentTerminal=new Map(),observedActive=new Set();
+ function renderMonitor(live){
+  const now=Date.now()/1000;
+  const pending=live.filter(active);
+  for(const row of pending){const id=runKey(row);observedActive.add(id);recentTerminal.delete(id)}
+  for(const row of live){
+   const id=runKey(row);
+   if(!active(row)&&observedActive.has(id)){observedActive.delete(id);recentTerminal.set(id,{row,until:now+10})}
+  }
+  for(const [id,value] of recentTerminal)if(now>value.until)recentTerminal.delete(id);
+  const visible=[...pending,...[...recentTerminal.values()].map(item=>item.row)];
+  monitor.hidden=!visible.length||page.dataset.kind==='tasks';
+  monitorLabel.textContent=pending.length?'Live tool progress ('+pending.length+')':'Recent task result';
+  for(const [id,node] of monitorRows)if(!visible.some(row=>runKey(row)===id)){node.root.remove();monitorRows.delete(id)}
+  if(monitor.hidden)return;
+  for(const row of visible){
+   const id=runKey(row);let view=monitorRows.get(id);
+   if(!view){
+    const root=e('article',null,'studio-live-job'),head=e('div',null,'studio-live-job-head'),name=e('strong'),badge=e('span'),stage=e('div',null,'studio-live-job-stage'),facts=e('small'),bar=e('progress');
+    bar.max=100;bar.setAttribute('aria-label','Task progress');const track=studioProgressTrack(bar,5);
+    head.append(name,badge);root.append(head,stage,track,facts);monitorList.append(root);
+    view={root,name,badge,stage,facts,bar};monitorRows.set(id,view);
+   }
+   const isActive=active(row),loading=isActive?window.studioModelLoading?.(row,row.stage):null;
+   const amount=loading?loading.percent:studioProgressPercent(row.percent)??studioProgressPercent(row.stage_percent);
+   const phase=row.stage||row.generation_stage||'';
+   const message=loading?.detail||row.message||phase||'Waiting for the backend';
+   const status=row.paused&&isActive?'Paused':row.status==='running'?'Running':row.status==='queued'?'Queued':row.status==='finished'?'Finished':row.status==='failed'?'Failed':row.status==='canceled'?'Canceled':row.status;
+   const update=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+   update(view.name,row.title||'Local task');
+   update(view.badge,status+(isActive&&amount!=null?' · '+Math.round(amount)+'%'+(!loading&&studioProgressPercent(row.percent)==null?' of stage':''):''));
+   update(view.stage,phase&&phase!==message?phase+' · '+message:message);
+   const time=studioGenerationState({...row,running:row.status==='running',queued:row.status==='queued'});
+   update(view.facts,[time.elapsed?'Elapsed '+time.elapsed:'',isActive?time.remaining:''].filter(Boolean).join(' · '));
+   view.bar.hidden=!isActive;studioSetProgress(view.bar,isActive?amount:null,!!row.paused||!isActive);
+   studioLoadingText(view.stage,isActive&&amount==null&&!row.paused);
+   view.root.dataset.status=row.status;
+  }
+ }
+ new MutationObserver(()=>renderMonitor(snapshot)).observe(page,{attributes:true,attributeFilter:['data-kind']});
  const previous=new Map();
  const resumeKey='studio-active-ollama-download-v1';
  let resuming=false,resumeProblem='';
@@ -288,6 +334,7 @@
    rows=[...running,...history];
    rowsByRun=new Map(rows.map(row=>[runKey(row),row]));snapshot=live;
    document.dispatchEvent(new CustomEvent('studiotasksnapshot',{detail:snapshot}));
+   monitor.removeAttribute('data-stale');renderMonitor(snapshot);
    const job=running.find(row=>row.status==='running')||running[0];
    if(summary.dataset.count!==String(running.length)){
     summary.dataset.count=String(running.length);
@@ -303,7 +350,7 @@
    }
    if(details.open)updateClocks(panel);
    if(slot?.isConnected)updateClocks(slot);
-  }catch(error){if(details.open)panel.textContent='Task list unavailable. '+error}
+  }catch(error){if(details.open)panel.textContent='Task list unavailable. '+error;if(!monitor.hidden){monitor.dataset.stale='true';monitorLabel.textContent='Live status unavailable — last reported progress'}}
   finally{busy=false}
  }
  const syncMcpMotion=()=>document.documentElement.classList.toggle('mcp-motion-paused',document.hidden);

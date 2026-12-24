@@ -90,8 +90,42 @@
 
  let checking=false, modelUpdates=null, releaseReady=null, releaseCheckFailed=false;
  let releaseCheckInFlight=null, lastModelScan=0, openUpdateReview=null, unresolvedSources=0;
- const visibleUpdates=()=>[...(releaseReady===false?[releaseNotice]:[]),...(modelUpdates||[])];
+ let appReport=null,appCheckInFlight=null;
+ let appSettingsView=null;
+ const visibleUpdates=()=>[...(appReport?.release?[appReport.release]:[]),...(releaseReady===false?[releaseNotice]:[]),...(modelUpdates||[])];
+ function refreshAppRelease(force=false){
+   if(appCheckInFlight)return appCheckInFlight;
+   appCheckInFlight=Promise.resolve().then(()=>pywebview.api.app_release_update(force)).then(report=>{
+     if(!['available','current','no_release','offline','unknown_version'].includes(report?.status))throw new Error('Invalid app release status.');
+     appReport=report;syncUpdateViews();
+   }).catch(()=>{appReport={status:'offline',current:appReport?.current,release:appReport?.release};syncUpdateViews()}).finally(()=>{appCheckInFlight=null});
+   return appCheckInFlight;
+ }
+ window.studioMountAppReleaseSettings=()=>{
+   const card=e('section',null,'card'),heading=e('h3','Application updates'),actions=e('div',null,'actions');
+   card.id='studio-general-app-updates';
+   const check=e('button','Check for Updates','primary'),open=e('button','Open GitHub release'),state=e('p','Check GitHub for the latest CreativeStudio version.','note');
+   check.type=open.type='button';open.hidden=true;state.setAttribute('role','status');state.setAttribute('aria-live','polite');
+   let busy=false,opening=false;
+   function paint(){
+     if(!card.isConnected)return;
+     const r=appReport,release=r?.release;
+     open.hidden=!release;open.disabled=busy||opening;
+     check.disabled=busy;check.textContent=busy?'Checking for updates...':'Check for Updates';
+     if(busy){state.textContent='Checking the official GitHub releases...';return}
+     if(!r)state.textContent='Check GitHub for the latest CreativeStudio version.';
+     else if(r.status==='available')state.textContent='CreativeStudio '+r.release.version+(r.release.prerelease?' (beta)':'')+' is available. Installed: '+r.current+'.';
+     else if(r.status==='current')state.textContent='CreativeStudio '+r.current+' is up to date.';
+     else if(r.status==='offline')state.textContent='Could not reach GitHub.'+(release?' Last known update: '+release.version+'.':' Try again later.');
+     else if(r.status==='unknown_version')state.textContent='Installed app version could not be read.';
+     else state.textContent='No compatible Windows installer is available on GitHub.';
+   }
+   check.onclick=async()=>{if(busy)return;busy=true;paint();try{await refreshAppRelease(true)}finally{busy=false;paint()}};
+   open.onclick=async()=>{const tag=appReport?.release?.revision;if(!tag||opening)return;opening=true;open.disabled=true;try{state.textContent=await pywebview.api.app_release_open(tag)}catch(error){state.textContent=String(error)}finally{opening=false;open.disabled=busy}};
+   actions.append(check,open);card.append(heading,actions,state);appSettingsView={card,paint};queueMicrotask(paint);return card;
+ };
  function syncUpdateViews(){
+   if(appSettingsView?.card.isConnected)appSettingsView.paint();else appSettingsView=null;
    showUpdateCount();
    if(openUpdateReview?.modal.open)openUpdateReview.paint(visibleUpdates());
    const toast=document.getElementById('studio-update-notice');
@@ -220,7 +254,7 @@
 
 
 
- alerts.type='button';alerts.title='Model update notifications';
+ alerts.type='button';alerts.title='App and model update notifications';
 
 
 
@@ -268,7 +302,7 @@
 
 
 
-   alerts.setAttribute('aria-label','Model update notifications'+(count?' ('+count+' available)':''));
+   alerts.setAttribute('aria-label','App and model update notifications'+(count?' ('+count+' available)':''));
 
 
 
@@ -549,7 +583,7 @@
 
 
  function review(items){
-    const d=dialog('Model updates');
+    const d=dialog('CreativeStudio updates');
     d.modal.addEventListener('close',()=>{if(openUpdateReview?.modal===d.modal)openUpdateReview=null});
 
 
@@ -569,11 +603,13 @@
      list.replaceChildren();
      if(releaseCheckFailed)list.append(e('p','Direct3D-V3 1.1 setup status could not be verified. Check again or open its setup from 3D Editing.','note'));
      if(unresolvedSources)list.append(e('p','Some publishers or local revisions could not be verified. Last known unresolved alerts remain until their exact installed revision can be checked.','note'));
+     const appStatus=e('p',!appReport?'Checking GitHub for app updates…':appReport.status==='offline'?'Could not reach GitHub. Last known release information is shown if available.':appReport.status==='unknown_version'?'Installed app version could not be read.':appReport.status==='no_release'?'No compatible Windows installer could be found on GitHub.':appReport.status==='current'?'CreativeStudio '+appReport.current+' is up to date.':'CreativeStudio '+appReport.current+' → '+appReport.release.version+' available on GitHub.','note');
+     list.append(e('h3','Application'),appStatus);
      const available=rows.filter(row=>!row.release_url);
 
 
 
-     list.append(e('p',available.length?available.length+' detected update'+(available.length===1?'':'s')+'.':'No updates reported for models Creative Studio can check.','note'));
+     const modelHeading=e('h3','Models');list.append(modelHeading,e('p',available.length?available.length+' detected model update'+(available.length===1?'':'s')+'.':'No updates reported for models Creative Studio can check.','note'));
 
 
 
@@ -585,6 +621,11 @@
 
 
 
+      if(row.kind==='app'){
+       const details=e('div');details.append(e('b','CreativeStudio '+row.version+(row.prerelease?' (beta)':'')),e('p',row.asset_name+' • '+gb(row.bytes)+(row.sha256?' • GitHub SHA-256 available':''),'note'));
+       go.textContent='Open GitHub release';go.onclick=async()=>{go.disabled=true;try{feedback.textContent=await pywebview.api.app_release_open(row.revision)}catch(error){feedback.textContent=String(error)}finally{go.disabled=false}};
+       line.append(details,go,feedback);list.insertBefore(line,modelHeading);list.insertBefore(e('p','Download the Windows installer from GitHub to update. Nothing is installed automatically.','note'),modelHeading);continue;
+      }
       if(row.release_url){
 
 
@@ -691,7 +732,7 @@
 
 
 
-     try{await scanModelUpdates(); if(!d.modal.open)return;paint(visibleUpdates());status.textContent='Checked just now. Pinned or untracked workflows may require manual updates.'}
+     try{await Promise.all([scanModelUpdates(),refreshAppRelease(true)]); if(!d.modal.open)return;paint(visibleUpdates());status.textContent='Checked just now. Pinned or untracked workflows may require manual updates.'}
 
 
 
@@ -710,6 +751,7 @@
     openUpdateReview={modal:d.modal,paint};
     paint(items);refresh.onclick=refreshList;
     void refreshDirectRelease();
+    void refreshAppRelease();
     if(modelUpdates===null||Date.now()-lastModelScan>30000)void refreshList();
 
 
@@ -820,7 +862,7 @@
 
 
 
-   await Promise.all([scanModelUpdates(),refreshDirectRelease()]);
+   await Promise.allSettled([scanModelUpdates(),refreshDirectRelease(),refreshAppRelease(manual===true)]);
    const items=popupUpdates();showUpdateCount();
 
 
@@ -841,11 +883,11 @@
 
 
 
-   notice.setAttribute('aria-label','Model update available');
+   notice.setAttribute('aria-label','Update available');
 
 
 
-   const copy=e('p',items.length===1?'A model update is ready.':items.length+' model updates are ready.','note');
+   const copy=e('p',items.some(row=>row.kind==='app')?'A new CreativeStudio version is available on GitHub.':items.length===1?'A model update is ready.':items.length+' model updates are ready.','note');
 
 
 
@@ -2254,6 +2296,18 @@
   }
 
 
+
+  if(row.krea_reference_only){
+   body.append(e('p',row.description),e('p',row.status,'note'),e('p',row.limitations),e('p',row.verification_note,'note'),e('p',row.commercial,'note'));
+   for(const weight of row.files||[]){
+    const item=e('details');item.append(e('summary',weight.name+' - '+gb(weight.size)),e('p',weight.publisher_vram,'note'),e('p','SHA-256: '+weight.sha256,'note'));
+    body.append(item);
+   }
+   for(const [label,url] of [['Official Krea model card',row.publisher_url],['Read Krea 2 Community License',row.license_url],['Pinned Comfy-Org model files and checksums',row.source_url],['Official Turbo workflow (review only)',row.workflow_repository]]){
+    if(url){const link=e('a',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer';body.append(link,e('br'));}
+   }
+   return;
+  }
 
   if(row.reference_only){
 
@@ -4804,11 +4858,11 @@
 
 
 
-   const storage=model.reference_only?'Weights not bundled':model.download_bytes==null?null:(model.refinement?'About ':'')+gb(model.download_bytes)+' model files';
+   const storage=model.krea_reference_only?gb(model.publisher_download_bytes)+' (listed bundle; no weights bundled)':model.reference_only?'Weights not bundled':model.download_bytes==null?null:(model.refinement?'About ':'')+gb(model.download_bytes)+' model files';
 
 
 
-   const memory=model.reference_only?'Publisher VRAM in details':model.vram_requirement?.gb==null?model.vram_requirement?.label:
+   const memory=model.krea_reference_only?'VRAM unmeasured':model.reference_only?'Publisher VRAM in details':model.vram_requirement?.gb==null?model.vram_requirement?.label:
 
 
 

@@ -40,7 +40,7 @@ class Templates:
         if (settings or {}).get('reference_input'):
             if entry['id'] not in {'pixel-image-klein-fp8','pixel-image-klein-gguf'}:raise ValueError('This workflow does not accept a reference image.')
             from image_edit import flux_reference
-            flux_reference(graph,settings['reference_input'],settings['width'])
+            flux_reference(graph,settings['reference_input'],settings['width'],preserve=settings.get('reference_preserve_structure') is True,schema=schema)
         if 'pixal3d_multi_views' in entry['template'] and uploaded:
             from PIL import Image
             name=next(iter(uploaded.values()));path=self.root/'ComfyUI_windows_portable/ComfyUI/input'/name
@@ -177,6 +177,14 @@ class Templates:
                     reference=next((base/'input'/v for v in uploaded.values() if Path(v).suffix.lower() in {'.png','.jpg','.jpeg','.webp'}),None)
                     if color_source is not None:reference=Path(color_source)
                     title=subject_name(reference,title)
+                if entry['category']=='Images' and (settings or {}).get('reference_preserve_structure') is True:
+                    from image_edit import check_preserved_edit
+                    from PIL import Image
+                    reference_file=Path(settings.get('reference_input',''))
+                    if reference_file.name!=str(reference_file) or not reference_file.name.startswith('studio-edit-'):
+                        raise ValueError('Missing validated edit reference.')
+                    with Image.open(base/'input'/reference_file.name) as original,Image.open(source) as edited:
+                        check_preserved_edit(original,edited)
                 result=self.namer(source,title,'videos' if entry['category']=='Video' else 'images' if entry['category']=='Images' else 'models')
                 if splat_workflow and splat_source:
                     splat_result=self.namer(splat_source,title,'models') if mesh_result else result

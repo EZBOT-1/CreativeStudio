@@ -524,6 +524,9 @@ class Catalog:
 
                          installed=False,download_bytes=0,recommended=False,speed=None,quality=None)
 
+            if e.get('krea_reference_only'):
+                e.update(status='External setup required - review Krea license',backend='External ComfyUI - reference only',compatibility='Publisher files verified; no tested Krea-specific content filters or inference',publisher_download_bytes=e.get('publisher_download_bytes'),vram_requirement={'gb':None,'label':'Unmeasured VRAM','kind':'Unknown','note':'Model bundle storage does not predict runtime VRAM.'},hardware_ineligible=False,hardware_blocked=False,hardware_warning=False,hardware_reason='',cpu_offload_eligible=False,needs_offload=False,gpu_fit=False,fit_note='Inference and VRAM are not verified',recommendation_reason=None,estimated_speed=None,estimated_quality=None)
+
             if e.get('voice_reference_only'):
                 e.update(backend='Publisher runtime reference only',status='Reference only - no verified local runtime',compatibility=e.get('limitations','Local compatibility remains unverified.'),publisher_download_bytes=e.get('publisher_download_bytes'))
 

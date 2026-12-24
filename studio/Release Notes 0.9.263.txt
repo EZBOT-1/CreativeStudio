@@ -1,0 +1,5 @@
+CreativeStudio 0.9.263
+- Settings > General now has a Check for Updates button at the top.
+- Check GitHub at startup and every four hours; see app updates in notifications.
+- Open the official GitHub release for a manual installer download; no automatic installation.
+- Includes all 0.9.261 and previous improvements.

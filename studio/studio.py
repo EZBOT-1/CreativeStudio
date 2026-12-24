@@ -1118,7 +1118,12 @@ def name_asset(source, description,kind='models'):
 
 
 
-    destination=APP_DIR/'generated'/kind/uuid.uuid4().hex/filename(description,Path(source).suffix)
+    convert=kind=='images' and Path(source).suffix.lower() in {'.jpg','.jpeg','.webp'}
+    destination=APP_DIR/'generated'/kind/uuid.uuid4().hex/filename(description,'.png' if convert else Path(source).suffix)
+    if convert:
+        from image_export import export_image
+        export_image(source,'png',destination.parent,destination.name,lambda *_:str(destination))
+        return destination
 
 
 
@@ -1670,11 +1675,11 @@ class Api(TrainingStudioApi):
 
 
 
-                if source.stat().st_size>30_000_000:
+                if source.stat().st_size>100_000_000:
 
 
 
-                    raise ValueError('Choose a reference image smaller than 30 MB.')
+                    raise ValueError('Choose a reference image smaller than 100 MB.')
 
 
 
@@ -1690,11 +1695,11 @@ class Api(TrainingStudioApi):
 
 
 
-                if not isinstance(data,str) or len(data)>40_001_000 or not data.startswith('data:') or ',' not in data:
+                if not isinstance(data,str) or len(data)>140_000_000 or not data.startswith('data:') or ',' not in data:
 
 
 
-                    raise ValueError('Choose a reference image smaller than 30 MB.')
+                    raise ValueError('Choose a reference image smaller than 100 MB.')
 
 
 
@@ -3772,7 +3777,9 @@ class Api(TrainingStudioApi):
 
 
 
-        path,_=normalize(Path(selected[0]).read_bytes(),APP_DIR/'generated/inputs',Path(selected[0]).name)
+        source=Path(selected[0])
+        if source.stat().st_size>100_000_000:raise ValueError('Choose an image smaller than 100 MB.')
+        path,_=normalize(source.read_bytes(),APP_DIR/'generated/inputs',source.name,preview_max=256)
 
 
 
@@ -4656,7 +4663,9 @@ class Api(TrainingStudioApi):
 
 
 
-        if field['kind']=='image':path,_=normalize(path.read_bytes(),APP_DIR/'generated/inputs',path.name)
+        if field['kind']=='image':
+            if path.stat().st_size>100_000_000:raise ValueError('Choose an image smaller than 100 MB.')
+            path,_=normalize(path.read_bytes(),APP_DIR/'generated/inputs',path.name,preview_max=256)
 
 
 
@@ -4762,6 +4771,34 @@ class Api(TrainingStudioApi):
 
     def template_start(self,ident,prompt='',settings=None):return self._templates().start(ident,prompt,settings,keep_inputs=True)
 
+    def image_upscale_start(self):
+        with gpu_tasks.condition:
+            before={row['id'] for row in gpu_tasks.records}
+            message=self.template_start('media-real-esrgan','',{})
+            record=next((row for row in reversed(gpu_tasks.records) if row['id'] not in before and row['key']=='templates'),None)
+            if record is None:return message
+            record['studio_image_operation']=True
+            record['studio_image_ready']=True
+            return {'job_id':record['id']}
+
+    def background_removal_job(self,job_id):
+        from dashboard_outputs import output_kind
+        with gpu_tasks.condition:
+            record=next((row for row in gpu_tasks.records if row['id']==job_id and row.get('studio_image_operation')),None)
+            if record is None:return {'status':'failed','message':'This image task is no longer available. Check Tasks or Recent outputs.'}
+            state=record['state'];status=record['status'];message=state.get('message','')
+            if status=='finished' and not record.get('studio_image_ready'):
+                return {'status':'running','message':'Finishing image...'}
+            if record.get('studio_image_error'):
+                return {'status':'failed','message':record['studio_image_error']}
+            response={'status':status,'message':message,'percent':state.get('overall_percent')}
+            if status=='finished' and state.get('result'):
+                path=Path(state['result']).resolve()
+                if path.is_relative_to(APP_DIR.resolve()/'generated') and path.is_file() and output_kind(path)=='Image':
+                    response['result']={'name':path.name,'url':path.relative_to(APP_DIR.resolve()).as_posix()}
+            return response
+
+
 
 
     def image_edit_reference(self,name=None,data=None):
@@ -4792,7 +4829,7 @@ class Api(TrainingStudioApi):
 
 
 
-            if path.stat().st_size>30_000_000:raise ValueError('Choose an image smaller than 30 MB.')
+            if path.stat().st_size>100_000_000:raise ValueError('Choose an image smaller than 100 MB.')
 
 
 
@@ -4804,7 +4841,7 @@ class Api(TrainingStudioApi):
 
 
 
-            if not isinstance(data,str) or len(data)>42_000_000:raise ValueError('Choose an image smaller than 30 MB.')
+            if not isinstance(data,str) or len(data)>140_000_000:raise ValueError('Choose an image smaller than 100 MB.')
 
 
 
@@ -5048,7 +5085,7 @@ class Api(TrainingStudioApi):
 
 
 
-        from image_edit import composite_selected,edit_png,open_edit_image,square_edit_input
+        from image_edit import composite_selected,edit_png,open_edit_image,square_edit_input,reference_edit_instruction
 
 
 
@@ -5100,11 +5137,11 @@ class Api(TrainingStudioApi):
 
 
 
-                if not isinstance(data,str) or not data.startswith('data:image/png;base64,') or len(data)>40_000_022:
+                if not isinstance(data,str) or not data.startswith('data:image/png;base64,') or len(data)>140_000_000:
 
 
 
-                    raise ValueError('Choose a PNG image smaller than 30 MB.')
+                    raise ValueError('Choose a PNG image smaller than 100 MB.')
 
 
 
@@ -5280,7 +5317,7 @@ class Api(TrainingStudioApi):
 
 
 
-                    request=prompt.strip()
+                    request,preserve=reference_edit_instruction(prompt,action=action,selected=mask is not None)
 
 
 
@@ -5300,7 +5337,7 @@ class Api(TrainingStudioApi):
 
 
 
-                            output=composite_selected(original,result.convert('RGBA'),selection,box,size)
+                            output=composite_selected(original,result.convert('RGBA'),selection,box,size,preserve=preserve)
 
 
 
@@ -5316,7 +5353,7 @@ class Api(TrainingStudioApi):
 
 
 
-                    start=lambda:self._image_edit(choice,request,target,{'resolution':size,'reference_mask':native and mask is not None})
+                    start=lambda:self._image_edit(choice,request,target,{'resolution':size,'reference_mask':native and mask is not None,'reference_preserve_structure':preserve})
 
 
 
@@ -5492,6 +5529,8 @@ class Api(TrainingStudioApi):
 
 
 
+                track=bool(options.get('return_background_job'))
+                if track:record['studio_image_operation']=True
                 def complete_image_edit():
 
 
@@ -5525,6 +5564,8 @@ class Api(TrainingStudioApi):
 
 
                         record['state']['message']='Image post-processing failed: '+str(error)
+                        record['studio_image_error']=record['state']['message']
+                        record['state']['result']=None;record['state']['url']=None;record['status']='failed'
 
 
 
@@ -5536,7 +5577,11 @@ class Api(TrainingStudioApi):
 
 
 
-                threading.Thread(target=complete_image_edit,daemon=True).start()
+                def tracked_complete():
+                    try:complete_image_edit()
+                    finally:record['studio_image_ready']=True
+                threading.Thread(target=tracked_complete,daemon=True).start()
+                if track:return {'job_id':record['id']}
 
 
 
@@ -8311,6 +8356,19 @@ class Api(TrainingStudioApi):
         return str(target)
 
 
+
+    def _save_image_as(self,source,fmt):
+        from image_export import export_image
+        return export_image(source,fmt,downloads(),export_name(source),lambda folder,name,types:
+            webview.windows[0].create_file_dialog(webview.FileDialog.SAVE,directory=folder,save_filename=name,file_types=types))
+
+    def save_generated_image(self,address,fmt='png'):
+        return self._save_image_as(self._generated_asset(address),fmt)
+
+    def save_result_image(self,section='image',fmt='png'):
+        source=section_states.get(section,section_states['assistant']).get('result')
+        if not source:return None
+        return self._save_image_as(source,fmt)
 
     def save_generated_model(self,address,fmt='glb'):
 
@@ -11669,11 +11727,11 @@ class Api(TrainingStudioApi):
 
 
 
-        if source.stat().st_size > 30_000_000:
+        if source.stat().st_size > 100_000_000:
 
 
 
-            raise ValueError('Choose a reference image smaller than 30 MB.')
+            raise ValueError('Choose a reference image smaller than 100 MB.')
 
 
 
@@ -12032,6 +12090,31 @@ class Api(TrainingStudioApi):
 
 
 
+    def template_generated_image(self,ident,key,asset):
+        from dashboard_outputs import generated_image_source
+        from image_inputs import normalize
+        field=next((f for f in self._templates().fields(ident) if f['id']==key),None)
+        if not field or field['kind']!='image':raise ValueError('Choose an image input.')
+        source=generated_image_source(APP_DIR,asset)
+        path,_=normalize(source.read_bytes(),APP_DIR/'generated/inputs',source.name,preview_max=256)
+        result=self._templates().upload(ident,key,path);result['name']=source.name;return result
+
+    def pixel_generated_image(self,view,asset,layout='auto'):
+        from dashboard_outputs import generated_image_source
+        from image_inputs import normalize
+        source=generated_image_source(APP_DIR,asset)
+        path,_=normalize(source.read_bytes(),APP_DIR/'generated/inputs',source.name,preview_max=256)
+        return self._pixel_accept(view,path,source.name,layout)
+
+    def generated_image_thumbnail(self,asset):
+        from dashboard_outputs import generated_image_source
+        from multiview_inputs import preview
+        source=generated_image_source(APP_DIR,asset)
+        from PIL import Image
+        with Image.open(source) as image:
+            if image.width*image.height>64_000_000 or max(image.size)>16384:raise ValueError('This image exceeds the preview dimensions.')
+        return preview(source,256)['url']
+
     def generated_image_file(self,asset):
 
 
@@ -12044,11 +12127,12 @@ class Api(TrainingStudioApi):
 
 
 
-        p=asset_path(APP_DIR,asset,'Image')
+        from dashboard_outputs import generated_image_source
+        p=generated_image_source(APP_DIR,asset)
 
 
 
-        if p.stat().st_size>30_000_000:raise ValueError('Choose an image smaller than 30 MB.')
+        if p.stat().st_size>100_000_000:raise ValueError('Choose an image smaller than 100 MB.')
 
 
 
@@ -12104,11 +12188,11 @@ class Api(TrainingStudioApi):
 
 
 
-        if path.stat().st_size>30_000_000:raise ValueError('Choose an image smaller than 30 MB.')
+        if path.stat().st_size>100_000_000:raise ValueError('Choose an image smaller than 100 MB.')
 
 
 
-        result=self._accept_mesh_image(path.read_bytes(),path.name,'front','single')
+        result=self._accept_mesh_image(path.read_bytes(),path.name,'front','single',preview_max=512)
 
 
 
@@ -12815,6 +12899,14 @@ class Api(TrainingStudioApi):
         return list(self.ollama_catalog_rows.values())
 
 
+
+    def app_release_update(self,force=False):
+        from app_release_updates import check
+        return check(APP_DIR,force is True)
+
+    def app_release_open(self,tag):
+        from app_release_updates import open_release
+        return open_release(APP_DIR,tag)
 
     def model_updates(self,detailed=False):
 
@@ -18657,11 +18749,50 @@ class Api(TrainingStudioApi):
 
 
 
-        return self._accept_mesh_image(Path(selected[0]).read_bytes(),Path(selected[0]).name,view,layout)
+        source=Path(selected[0])
+        if source.stat().st_size>100_000_000:raise ValueError('Choose an image smaller than 100 MB.')
+        return self._accept_mesh_image(source.read_bytes(),source.name,view,layout,preview_max=512)
 
 
 
-    def _accept_mesh_image(self,content,name,view,layout='auto'):
+    def prepare_generated_mesh_image(self,asset,view='front',layout='auto'):
+        # Prepare and validate without replacing the current reference. The UI
+        # commits only if its image picker is still open after preparation.
+        from dashboard_outputs import generated_image_source
+        from image_inputs import normalize
+        from multiview_inputs import split_views,preview
+        import time
+        if view not in {'front','back','left','right'}:raise ValueError('Unknown view')
+        source=generated_image_source(APP_DIR,asset)
+        path,result=normalize(source.read_bytes(),APP_DIR/'generated/inputs',source.name,preview_max=512)
+        parts=split_views(path,APP_DIR/'generated/inputs',layout) if view=='front' else None
+        if parts:
+            result={'views':{v:preview(p,512) for v,p in parts.items()},'message':'Four views prepared. Check the angle labels before generating. Sheet order: front, left, back, right.'}
+        token=uuid.uuid4().hex
+        pending=getattr(self,'_prepared_mesh_images',{});self._prepared_mesh_images=pending
+        now=time.monotonic()
+        for old,record in list(pending.items()):
+            if now-record[0]>60:pending.pop(old,None)
+        while len(pending)>=8:pending.pop(next(iter(pending)),None)
+        pending[token]=(now,view,source.name,path,parts,result)
+        return {'token':token}
+
+    def commit_generated_mesh_image(self,token):
+        import time
+        record=getattr(self,'_prepared_mesh_images',{}).pop(token,None)
+        if not record or time.monotonic()-record[0]>60:raise ValueError('Choose the generated image again.')
+        _,view,name,path,parts,result=record
+        if view=='front':self.mesh_description=Path(name).stem
+        if not hasattr(self,'mesh_views'):self.mesh_views={}
+        if parts:self.mesh_views={v:str(p) for v,p in parts.items()}
+        else:self.mesh_views[view]=str(path)
+        self.mesh_image=self.mesh_views.get('front')
+        return result
+
+    def choose_generated_mesh_image(self,asset,view='front',layout='auto'):
+        return self.commit_generated_mesh_image(self.prepare_generated_mesh_image(asset,view,layout)['token'])
+
+    def _accept_mesh_image(self,content,name,view,layout='auto',preview_max=None):
 
 
 
@@ -18673,11 +18804,12 @@ class Api(TrainingStudioApi):
 
 
 
-        if view=='front':self.mesh_description=Path(name).stem
+        if view=='front' and not preview_max:self.mesh_description=Path(name).stem
 
 
 
-        path,result=normalize(content,APP_DIR/'generated/inputs',name)
+        path,result=normalize(content,APP_DIR/'generated/inputs',name,preview_max=preview_max)
+        if view=='front' and preview_max:self.mesh_description=Path(name).stem
 
 
 
@@ -18701,7 +18833,7 @@ class Api(TrainingStudioApi):
 
 
 
-            return {'views':{v:preview(p) for v,p in parts.items()},'message':'Four views prepared. Check the angle labels before generating. Sheet order: front, left, back, right.'}
+            return {'views':{v:preview(p,preview_max) for v,p in parts.items()},'message':'Four views prepared. Check the angle labels before generating. Sheet order: front, left, back, right.'}
 
 
 
@@ -18717,11 +18849,11 @@ class Api(TrainingStudioApi):
 
 
 
-        if not isinstance(data_url,str) or len(data_url)>42_000_000 or ',' not in data_url:raise ValueError('Choose an image smaller than 30 MB.')
+        if not isinstance(data_url,str) or len(data_url)>140_000_000 or ',' not in data_url:raise ValueError('Choose an image smaller than 100 MB.')
 
 
 
-        return self._accept_mesh_image(base64.b64decode(data_url.split(',',1)[1],validate=True),name,view,layout)
+        return self._accept_mesh_image(base64.b64decode(data_url.split(',',1)[1],validate=True),name,view,layout,preview_max=512)
 
 
 
@@ -20501,11 +20633,11 @@ class Api(TrainingStudioApi):
 
 
 
-        if not isinstance(data_url,str) or len(data_url)>41_000_000 or ',' not in data_url:
+        if not isinstance(data_url,str) or len(data_url)>140_000_000 or ',' not in data_url:
 
 
 
-            raise ValueError('Choose an image smaller than 30 MB.')
+            raise ValueError('Choose an image smaller than 100 MB.')
 
 
 

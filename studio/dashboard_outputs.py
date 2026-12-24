@@ -49,6 +49,22 @@ def asset_path(app, asset, kind='3D model'):
     return path
 
 
+def generated_image_source(app, asset):
+    """Accept only visible output images, not cached inputs or arbitrary paths."""
+    root=Path(app).resolve()
+    if not isinstance(asset,str) or not asset.startswith('generated/') or '\\' in asset:
+        raise ValueError('Choose a generated image from Creative Studio.')
+    parts=asset.split('/')
+    if any(part in {'','.','..'} for part in parts):
+        raise ValueError('Choose a generated image from Creative Studio.')
+    path=asset_path(root,asset,'Image')
+    if path.relative_to(root).as_posix()!=asset or any(p.casefold() in {'inputs','temp','references','cache','backgrounds'} for p in parts[1:-1]) or path.name.casefold() in {'source.png','input.png','mask.png'}:
+        raise ValueError('Choose a generated output image, not an input file.')
+    if not path.stat().st_size or path.stat().st_size>100_000_000:
+        raise ValueError('Choose an image smaller than 100 MB.')
+    return path
+
+
 def group_mesh_variants(root, rows):
     meshes = {row['url']: row for row in rows if row['kind'] in ('3D model','Gaussian splat')}
     by_stem = defaultdict(list)

@@ -1,3 +1,0 @@
-CreativeStudio 0.9.257
-GameAsset-Tex 4B setup now reviews and automatically installs the pinned compatible Triton and CPython dependencies into an isolated runtime without changing shared Python. The setup shows package sizes, licenses and exact hashes. Missing or unsupported runtimes remain not ready. Restart only an idle CreativeStudio-managed image engine to activate. A successful textured GLB export is validated before marking generation verified.
-Includes previous 0.9.256 improvements.

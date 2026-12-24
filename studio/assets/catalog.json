@@ -14279,5 +14279,170 @@
     "verification_note": "Pinned official model and tokenizer files; real offline CPU preset speech and authorized synthetic-reference clone through native adapter.",
     "last_modified": "2026-11-28T05:54:57.000Z",
     "voice_file_manifest": true
+  },
+  {
+    "category": "Images",
+    "repo": "Comfy-Org/Krea-2",
+    "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+    "source_verified": true,
+    "license": "other",
+    "license_name": "krea-2-community-license",
+    "license_url": "https://www.krea.ai/krea-2-licensing",
+    "reference_only": true,
+    "krea_reference_only": true,
+    "source_url": "https://huggingface.co/Comfy-Org/Krea-2/tree/588feaf955b08b9ac4723eeb751752ab045dba71",
+    "checksum_url": "https://huggingface.co/Comfy-Org/Krea-2/tree/588feaf955b08b9ac4723eeb751752ab045dba71",
+    "commercial": "Krea 2 Community License: commercial use only below USD 1 million combined annual company revenue; otherwise enterprise license required. Review content filtering, acceptable use, attribution and recipient agreement requirements.",
+    "tags": [
+      "text-to-image",
+      "local-model",
+      "reference-only"
+    ],
+    "limitations": "External setup and license review required. CreativeStudio has not verified Krea-specific content-filter measures or local inference. No in-app installer, automatic routing, or model weights are enabled.",
+    "advantages": "Publisher-released checkpoint variants and exact verified file metadata; downloads available from official sources, not bundled.",
+    "id": "krea-2-raw",
+    "name": "Krea 2 Raw",
+    "publisher_url": "https://huggingface.co/krea/Krea-2-Raw",
+    "description": "Base model for creative control and training.",
+    "best_for": "LoRA training and aesthetic flexibility",
+    "files": [
+      {
+        "name": "diffusion_models/krea2_raw_bf16.safetensors",
+        "size": 26283332608,
+        "sha256": "f99bb0ff8e362b77342bc4994e0c50906fe7ef7074864b181b7d48d2fa6d03d7",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "diffusion_models/krea2_raw_fp8_scaled.safetensors",
+        "size": 13141730784,
+        "sha256": "48cd5d6c100297968349b41a8e77c6591d1dac18a215807f5f25f59e5c54cd61",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "diffusion_models/krea2_raw_int8_convrot.safetensors",
+        "size": 13492686496,
+        "sha256": "5585a4a38c4bcfb6fde2d480a4aa6edf7f665721ebde56d30662c35a45f5fa5c",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+        "size": 5242467968,
+        "sha256": "54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094",
+        "publisher_vram": "Shared encoder choice or VAE; not measured."
+      },
+      {
+        "name": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+        "size": 4858559240,
+        "sha256": "32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c",
+        "publisher_vram": "Shared encoder choice or VAE; not measured."
+      },
+      {
+        "name": "text_encoders/qwen3vl_4b_bf16.safetensors",
+        "size": 8875719384,
+        "sha256": "36f3ff447ef59201722e8f9ce6020c9819fdcfba6aa2608c4e09b1c0ce114e34",
+        "publisher_vram": "Shared encoder choice or VAE; not measured."
+      },
+      {
+        "name": "vae/qwen_image_vae.safetensors",
+        "size": 253806246,
+        "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+        "publisher_vram": "Shared encoder choice or VAE; not measured."
+      }
+    ],
+    "publisher_download_bytes": 18638004998,
+    "publisher_download_label": "FP8 + FP8 encoder + VAE",
+    "verification_note": "Choose one diffusion checkpoint, one text encoder and the VAE. Raw FP8 scaled + FP8 encoder + VAE: 18.64 GB; BF16 + BF16 encoder + VAE: 35.41 GB. On a 16 GB GPU expect offloading for these bundles; neither fit nor speed is verified. No independently reviewed Raw ComfyUI workflow; do not substitute weights into Turbo."
+  },
+  {
+    "category": "Images",
+    "repo": "Comfy-Org/Krea-2",
+    "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+    "source_verified": true,
+    "license": "other",
+    "license_name": "krea-2-community-license",
+    "license_url": "https://www.krea.ai/krea-2-licensing",
+    "reference_only": true,
+    "krea_reference_only": true,
+    "source_url": "https://huggingface.co/Comfy-Org/Krea-2/tree/588feaf955b08b9ac4723eeb751752ab045dba71",
+    "checksum_url": "https://huggingface.co/Comfy-Org/Krea-2/tree/588feaf955b08b9ac4723eeb751752ab045dba71",
+    "commercial": "Krea 2 Community License: commercial use only below USD 1 million combined annual company revenue; otherwise enterprise license required. Review content filtering, acceptable use, attribution and recipient agreement requirements.",
+    "tags": [
+      "text-to-image",
+      "local-model",
+      "reference-only"
+    ],
+    "limitations": "External setup and license review required. CreativeStudio has not verified Krea-specific content-filter measures or local inference. No in-app installer, automatic routing, or model weights are enabled.",
+    "advantages": "Publisher-released checkpoint variants and exact verified file metadata; downloads available from official sources, not bundled.",
+    "id": "krea-2-turbo",
+    "name": "Krea 2 Turbo",
+    "publisher_url": "https://huggingface.co/krea/Krea-2-Turbo",
+    "description": "Fast distilled text-to-image model.",
+    "best_for": "Fast text-to-image generation",
+    "files": [
+      {
+        "name": "diffusion_models/krea2_turbo_bf16.safetensors",
+        "size": 26283332608,
+        "sha256": "78bbf8f4165eda19cea3cb06c78089221932a39e2eed8af9da741f942c47ffb3",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "diffusion_models/krea2_turbo_fp8.safetensors",
+        "size": 12900096996,
+        "sha256": "2d3523507c59df965e5d4ec9a1b9b4591297a50c058915c36fb29d124d30f64e",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "diffusion_models/krea2_turbo_fp8_scaled.safetensors",
+        "size": 13141730784,
+        "sha256": "eb4dd8c612cfd10f64f25b057e6e6bbcb5737c94a7372177e456dbf7579502f1",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "diffusion_models/krea2_turbo_int8_convrot.safetensors",
+        "size": 13492686496,
+        "sha256": "8e4eeda70dd5037ab1ba2bef6b417f9f901e26093117cf397f741fc1fdaaf3f1",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "diffusion_models/krea2_turbo_mxfp8.safetensors",
+        "size": 13532318080,
+        "sha256": "4c09131a442c3a01e95f934b43c76c1e691b9f683694a7b68d6fc707d5ecfce3",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "diffusion_models/krea2_turbo_nvfp4.safetensors",
+        "size": 7673668448,
+        "sha256": "61527003b2d537055494d01bc8efe51d6e86e64192ba23e3721a5647231fe394",
+        "publisher_vram": "Not measured. Checkpoint storage is not runtime VRAM."
+      },
+      {
+        "name": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+        "size": 5242467968,
+        "sha256": "54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094",
+        "publisher_vram": "Shared encoder choice or VAE; not measured."
+      },
+      {
+        "name": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+        "size": 4858559240,
+        "sha256": "32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c",
+        "publisher_vram": "Shared encoder choice or VAE; not measured."
+      },
+      {
+        "name": "text_encoders/qwen3vl_4b_bf16.safetensors",
+        "size": 8875719384,
+        "sha256": "36f3ff447ef59201722e8f9ce6020c9819fdcfba6aa2608c4e09b1c0ce114e34",
+        "publisher_vram": "Shared encoder choice or VAE; not measured."
+      },
+      {
+        "name": "vae/qwen_image_vae.safetensors",
+        "size": 253806246,
+        "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+        "publisher_vram": "Shared encoder choice or VAE; not measured."
+      }
+    ],
+    "publisher_download_bytes": 13169942662,
+    "publisher_download_label": "NVFP4 + FP8 encoder + VAE",
+    "workflow_repository": "https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/templates/image_krea2_turbo_t2i.json",
+    "verification_note": "Choose one diffusion checkpoint, one text encoder and the VAE. Official Turbo FP8 scaled template uses Krea2 CLIP, 8 steps at CFG 1 and FP8-scaled encoder + VAE: 18.64 GB (optional example style LoRA adds 0.47 GB). NVFP4 checkpoint with that encoder + VAE: 13.17 GB, a possible lower-memory option; not a tested workflow or a VRAM estimate. Both require runtime validation and applicable content filtering."
   }
 ]

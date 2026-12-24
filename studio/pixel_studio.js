@@ -81,11 +81,12 @@
     try{showReference(await pywebview.api.pixel_upload('front','single'))}
     catch(error){status.textContent=String(error)}
    };
+   reference.studioGeneratedSelect=async(row,active)=>{const result=await pywebview.api.pixel_generated_image('front',row.url,'single');if(active())showReference(result)};
    reference.ondragover=event=>event.preventDefault();
    reference.ondrop=event=>{
     event.preventDefault();
     const file=event.dataTransfer.files[0];if(!file)return;
-    if(file.size>30e6){status.textContent='Choose an image under 30 MB.';return}
+    if(file.size>100e6){status.textContent='Choose an image under 100 MB.';return}
     const reader=new FileReader();
     reader.onload=async()=>{
      try{showReference(await pywebview.api.pixel_drop('front',file.name,reader.result,'single'))}

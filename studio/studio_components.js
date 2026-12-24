@@ -95,52 +95,95 @@
  }).observe(document.body,{childList:true,subtree:true});
 })();
 
-// Preserve each tool's existing file validation and preview through its drop handler.
+// Reuse the same generated-image picker for every explicitly image-only input.
+function studioImageDeadline(promise,ms=30000){
+ let timeout;
+ return Promise.race([promise,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('This image is taking too long. Close this window, then try again or browse for a file.')),ms)})]).finally(()=>clearTimeout(timeout));
+}
 document.addEventListener('click',async event=>{
  const trigger=event.target.closest('[data-image-library="true"]');
- if(!trigger||trigger.disabled||!trigger.ondrop)return;
+ if(!trigger||trigger.disabled||(!trigger.ondrop&&!trigger.studioGeneratedSelect))return;
  event.preventDefault();event.stopImmediatePropagation();
  const dialog=document.createElement('dialog');
  dialog.className='studio-dialog image-source-dialog';
- dialog.innerHTML='<div class="image-source-head"><h2>Choose an image</h2><button type="button" aria-label="Close">×</button></div><button type="button" class="primary">Browse files…</button><h3>Generated images</h3><input type="search" aria-label="Filter generated images" placeholder="Search by file name"><p role="status" class="note">Loading images…</p><div class="image-source-grid"></div>';
+ dialog.innerHTML='<div class="image-source-head"><h2>Choose an image</h2><button type="button" aria-label="Close">x</button></div><button type="button" class="primary">Browse files.</button><h3>Generated images</h3><input type="search" aria-label="Filter generated images" placeholder="Search by file name"><p role="status" class="note">Loading images.</p><div class="image-source-grid"></div>';
  const [close,browse]=dialog.querySelectorAll('button');
  const grid=dialog.querySelector('.image-source-grid'),status=dialog.querySelector('p'),search=dialog.querySelector('input');
+ const active=()=>dialog.open&&trigger.isConnected&&!trigger.disabled;
+ let pending=false,controller,thumbObserver,revision=0;
+ const thumbQueue=[],thumbCache=new Map();let thumbRunning=0;
+ const thumbPump=()=>{
+  while(dialog.open&&thumbRunning<3&&thumbQueue.length){
+   const {image,row}=thumbQueue.shift();if(!image.isConnected)continue;
+   if(thumbCache.has(row.url)){image.src=thumbCache.get(row.url);continue;}
+   thumbRunning++;
+   studioImageDeadline(pywebview.api.generated_image_thumbnail(row.url),10000)
+    .then(url=>{if(dialog.open&&typeof url==='string'&&url.startsWith('data:image/png;base64,')){thumbCache.set(row.url,url);if(image.isConnected)image.src=url}})
+    .catch(()=>{if(image.isConnected)image.alt='Preview unavailable'})
+    .finally(()=>{thumbRunning--;thumbPump()});
+  }
+ };
+ if(typeof pywebview.api.generated_image_thumbnail==='function'&&typeof IntersectionObserver==='function'){
+  thumbObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){thumbObserver.unobserve(entry.target);const row=entry.target.imageSourceRow;thumbQueue.push({image:entry.target,row})}thumbPump()},{root:grid,rootMargin:'160px'});
+ }
+ const selected=new Map(),multiple=trigger.dataset.imageLibraryMultiple==='true';
+ const footer=document.createElement('button');footer.type='button';footer.className='primary';footer.textContent='Use selected images';footer.hidden=!multiple;footer.disabled=true;dialog.append(footer);
  close.onclick=()=>dialog.close();
- browse.onclick=()=>{dialog.close();trigger.onclick()};
- dialog.onclose=()=>dialog.remove();
+ browse.onclick=()=>{dialog.close();trigger.onclick?.()};
+ dialog.onclose=()=>{revision++;controller?.abort();thumbObserver?.disconnect();thumbQueue.splice(0);dialog.remove()};
  document.body.append(dialog);dialog.showModal();
- let pending=false;
+ async function choose(rows){
+  if(pending)return;
+  pending=browse.disabled=footer.disabled=true;status.textContent='Preparing image'+(rows.length>1?'s':'')+'.';
+  controller=new AbortController();const ticket=++revision;const stillActive=()=>active()&&ticket===revision;
+  try{
+   if(trigger.studioGeneratedSelect){
+    await studioImageDeadline(Promise.resolve(trigger.studioGeneratedSelect(multiple?rows:rows[0],stillActive)));
+   }else{
+    const dt=new DataTransfer();
+    for(const row of rows){
+     // The desktop already serves these local generated output URLs to the thumbnails.
+     // Fetch a File directly, skipping the large base64 round-trip through pywebview.
+     if(row.size>100_000_000)throw Error('Choose an image smaller than 100 MB.');
+     const response=await studioImageDeadline(fetch(row.url.split('/').map(encodeURIComponent).join('/'),{signal:controller.signal}));
+     if(!response.ok)throw Error('The generated image is no longer available.');
+     const blob=await studioImageDeadline(response.blob());
+     if(blob.size>100_000_000)throw Error('Choose an image smaller than 100 MB.');
+     const ext=row.name.split('.').pop().toLowerCase();
+     dt.items.add(new File([blob],row.name,{type:'image/'+(ext==='jpg'?'jpeg':ext)}));
+    }
+    if(stillActive())trigger.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,cancelable:true}));
+   }
+   if(dialog.open)dialog.close();
+  }catch(error){revision++;if(dialog.open)status.textContent=String(error);controller.abort()}
+  finally{pending=browse.disabled=false;footer.disabled=!selected.size}
+ }
  try{
-  const rows=await pywebview.api.dashboard_outputs('Image');
+  const rows=await studioImageDeadline(pywebview.api.dashboard_outputs('Image'),15000);
   if(!dialog.open)return;
   function show(){
-   grid.replaceChildren();
+   thumbObserver?.disconnect();thumbQueue.splice(0);grid.replaceChildren();
    const query=search.value.toLowerCase().trim();
    const matches=rows.filter(row=>row.name.toLowerCase().includes(query));
    status.textContent=matches.length?'':rows.length?'No matching images.':'Images you create in Creative Studio will appear here.';
    for(const row of matches){
     const tile=document.createElement('button'),image=document.createElement('img'),name=document.createElement('span');
     tile.type='button';tile.title=name.textContent=row.name;image.alt='';image.loading='lazy';image.decoding='async';
-    image.src=row.url.split('/').map(encodeURIComponent).join('/');
+    if(!thumbObserver)image.src=row.url.split('/').map(encodeURIComponent).join('/');
+    if(thumbCache.has(row.url))image.src=thumbCache.get(row.url);
     tile.append(image,name);grid.append(tile);
-    tile.onclick=async()=>{
+    if(thumbObserver&&!thumbCache.has(row.url)){image.imageSourceRow=row;thumbObserver.observe(image)}
+    if(multiple)tile.setAttribute('aria-pressed',String(selected.has(row.url)));
+    tile.onclick=()=>{
      if(pending)return;
-     pending=browse.disabled=true;status.textContent='Opening image…';
-     try{
-      const file=await pywebview.api.generated_image_file(row.url);
-      if(!dialog.open||!trigger.isConnected||trigger.disabled)return;
-      const bytes=Uint8Array.from(atob(file.bytes),c=>c.charCodeAt(0));
-      const ext=file.name.split('.').pop().toLowerCase(),type='image/'+(ext==='jpg'?'jpeg':ext);
-      const dataTransfer=new DataTransfer();
-      dataTransfer.items.add(new File([bytes],file.name,{type}));
-      trigger.dispatchEvent(new DragEvent('drop',{dataTransfer,cancelable:true}));
-      dialog.close();
-     }catch(error){status.textContent=String(error)}
-     finally{pending=browse.disabled=false}
+     if(!multiple){void choose([row]);return}
+     if(selected.has(row.url))selected.delete(row.url);else if(selected.size<4)selected.set(row.url,row);else{status.textContent='Choose up to four images.';return}
+     tile.setAttribute('aria-pressed',String(selected.has(row.url)));footer.disabled=!selected.size;
+     status.textContent=selected.size?selected.size+' selected.':'';
     };
    }
   }
+  footer.onclick=()=>void choose([...selected.values()]);
   search.oninput=show;show();
- }catch(error){status.textContent='Could not load generated images. '+String(error)}
+ }catch(error){if(dialog.open)status.textContent='Could not load generated images. '+String(error)}
 },true);
-

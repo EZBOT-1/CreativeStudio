@@ -643,3 +643,5 @@ body>.phone-reply-more-menu button{display:block;width:100%;flex:none;min-height
 .phone-quant-detail{font-size:.76rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
 .phone-quant-use{min-height:44px;font-size:.83rem}
 #phone-model-quant-holder[hidden]{display:none}
+
+.phone-generated-images{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 30px);overflow:auto;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:inherit}.phone-generated-images::backdrop{background:var(--phone-dim)}.phone-generated-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.phone-generated-images input{width:100%;box-sizing:border-box}.phone-generated-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;max-height:45dvh;overflow:auto;margin-top:12px}.phone-generated-grid button{display:grid;min-width:0;gap:6px;padding:6px}.phone-generated-grid img{width:100%;aspect-ratio:1;object-fit:contain}.phone-generated-grid span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

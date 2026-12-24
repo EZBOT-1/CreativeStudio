@@ -213,6 +213,7 @@ async function request(route, data) {
 }
 
 function showLogin() {
+    document.querySelector('dialog.phone-generated-images[open]')?.close();
     closePhoneReplyPopup();
     phoneChatNavigationEpoch++;phoneChatNavigationBusy=false;phoneActiveChat=null;phoneUnsavedDrafts.clear();
     // A different/expired pairing cannot inherit the old user's queue.
@@ -1302,6 +1303,59 @@ function select(label, name, choices, action) {
     return wrapper;
 }
 
+// Only artifacts already approved for this authenticated phone chat/session
+// can appear here. Never query the desktop's filesystem or output inventory.
+function bindGeneratedPhoneImages(input){
+    let allowNative=false;
+    input.addEventListener('click',event=>{
+        if(allowNative||!connected)return;
+        event.preventDefault();
+        const existing=document.querySelector('dialog.phone-generated-images[open]');
+        if(existing)return;
+        const dialog=element('dialog',null,'phone-generated-images');
+        const header=element('div',null,'phone-generated-head');
+        const close=element('button','Close'),browse=element('button','Browse files');
+        close.type=browse.type='button';header.append(element('h2','Choose an image'),close);
+        const search=element('input'),status=element('p',null,'note'),grid=element('div',null,'phone-generated-grid');
+        search.type='search';search.placeholder='Search images';search.setAttribute('aria-label','Filter generated images');status.setAttribute('role','status');
+        let controller=new AbortController(),busy=false;
+        const scope=phoneActiveChat;
+        const active=()=>dialog.open&&input.isConnected&&connected&&phoneActiveChat===scope;
+        const rows=approvedArtifacts(latestPhoneState||{}).filter(row=>row.kind==='Image'&&typeof row.name==='string'&&/^\/file\/[a-zA-Z0-9_-]+$/.test(row.url));
+        function render(){
+            grid.replaceChildren();
+            const query=search.value.trim().toLowerCase(),matches=rows.filter(row=>row.name.toLowerCase().includes(query));
+            status.textContent=matches.length?'':rows.length?'No matching images.':'No generated images from this phone session yet.';
+            for(const row of matches){
+                const tile=element('button'),img=element('img'),name=element('span',row.name);
+                tile.type='button';tile.title=row.name;img.src=row.url;img.alt='';img.loading='lazy';tile.append(img,name);grid.append(tile);
+                tile.onclick=async()=>{
+                    if(busy)return;
+                    busy=browse.disabled=true;status.textContent='Opening image.';controller=new AbortController();
+                    const timer=setTimeout(()=>controller.abort(),30000);
+                    try{
+                        if(!Number.isFinite(row.size)||row.size>95_000_000)throw Error('Choose an image smaller than 95 MB.');
+                        if(input.id==='phone-image-file'&&row.size>12_000_000)throw Error('Choose an image under 12 MB.');
+                        const response=await fetch(row.url,{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+                        if(!response.ok)throw Error('This generated image is no longer available.');
+                        const blob=await response.blob();
+                        if(!active())return;
+                        if(blob.size>95_000_000||input.id==='phone-image-file'&&blob.size>12_000_000)throw Error('This image exceeds the upload limit.');
+                        const ext=row.name.split('.').pop().toLowerCase();
+                        const dt=new DataTransfer();dt.items.add(new File([blob],row.name,{type:'image/'+(ext==='jpg'?'jpeg':ext)}));input.files=dt.files;
+                        input.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();
+                    }catch(error){if(dialog.open)status.textContent=error.name==='AbortError'?'Selection timed out. Close and try again.':error.message}
+                    finally{clearTimeout(timer);busy=browse.disabled=false}
+                };
+            }
+        }
+        close.onclick=()=>dialog.close();
+        browse.onclick=()=>{dialog.close();allowNative=true;try{input.click()}finally{allowNative=false}};
+        dialog.addEventListener('close',()=>{controller.abort();dialog.remove()},{once:true});
+        dialog.append(header,browse,element('h3','Generated images'),search,status,grid);document.body.append(dialog);
+        bindPhoneBackdropDismiss(dialog);dialog.showModal();search.oninput=render;render();
+    });
+}
 function fileField(label, name, accept, required) {
     const row = element('label', label);
     const input = element('input');
@@ -1309,6 +1363,7 @@ function fileField(label, name, accept, required) {
     input.name = name;
     input.accept = accept;
     input.required = required;
+    if(accept==='image/*')bindGeneratedPhoneImages(input);
     row.append(input);
     return row;
 }
@@ -1474,6 +1529,7 @@ async function imageEditOptions(){
 }
 by('phone-image-edit-action').onchange=()=>void imageEditOptions();
 by('phone-image-model').addEventListener('change',()=>storePhoneModelPref('image-edit','image',by('phone-image-model').value));
+bindGeneratedPhoneImages(by('phone-image-file'));
 by('phone-image-edit-form').onsubmit=async event=>{
     event.preventDefault();
     const photo=by('phone-image-file').files[0], action=by('phone-image-edit-action').value,submit=by('phone-image-submit');
@@ -1610,7 +1666,7 @@ function closeTaskFlyout(){
 }
 allTasks.onclick=()=>{const route=visibleRoute||'chat';closeTaskFlyout();taskReturnRoute=route;phoneRoute('tasks');};
 function placeTaskFlyout(){const b=by('open-phone-tasks').getBoundingClientRect();taskFlyout.style.setProperty('--tasks-top',Math.round(b.bottom+7)+'px');taskFlyout.style.setProperty('--tasks-right',Math.max(8,Math.round(window.innerWidth-b.right))+'px');}
-taskFlyout.addEventListener('pointerdown',event=>{if(event.target===taskFlyout){const r=taskFlyout.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeTaskFlyout();}});
+
 taskFlyout.addEventListener('close',closeTaskFlyout);window.addEventListener('resize',()=>{if(taskFlyoutOpen())placeTaskFlyout();});
 by('open-phone-tasks').setAttribute('aria-haspopup','dialog');by('open-phone-tasks').setAttribute('aria-controls','phone-tasks-flyout');by('open-phone-tasks').setAttribute('aria-expanded','false');
 by('open-phone-tasks').onclick=()=>{
@@ -2229,12 +2285,11 @@ function bindPhoneBackdropDismiss(dialog){
     dialog.addEventListener('click',event=>{
         const dismiss=dialog.open&&release&&isBackdrop(event);
         release=false;down=null;
-        if(dismiss){event.preventDefault();event.stopPropagation();if(dialog===drawer)dismissPhoneDrawer();else dialog.close();}
+        if(dismiss){event.preventDefault();event.stopPropagation();if(dialog===drawer)dismissPhoneDrawer();else if(dialog.id==='phone-direct-dialog'&&(directUi.pending||!by('phone-direct-save').hidden))return;else if(typeof dialog.requestClose==='function')dialog.requestClose('');else if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close('');}
     });
 }
-// The transfer dialog is deliberately not included: its Close button is an
-// explicit cancellation/cleanup boundary for an active direct download.
-for(const id of ['phone-drawer','phone-chat-create-sheet','phone-model-sheet','phone-all-models-sheet','phone-studio-model-sheet']){
+// Idle transfer selection can dismiss; active or unsaved downloads require explicit Close.
+for(const id of ['phone-drawer','phone-chat-create-sheet','phone-model-sheet','phone-all-models-sheet','phone-studio-model-sheet','phone-tasks-flyout','phone-direct-dialog']){
     bindPhoneBackdropDismiss(by(id));
 }
 

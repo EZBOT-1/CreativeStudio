@@ -38,9 +38,15 @@ def split_views(path,folder,layout='auto'):
             source.crop((round(c*w/cols),round(r*h/rows),round((c+1)*w/cols),round((r+1)*h/rows))).save(part);result[view]=part
     return result
 
-def preview(path):
+def preview(path,maximum=None):
     import base64
-    return {'name':Path(path).name,'url':'data:image/png;base64,'+base64.b64encode(Path(path).read_bytes()).decode()}
+    if maximum:
+        import io
+        with Image.open(path) as source:
+            image=ImageOps.exif_transpose(source).convert('RGBA');image.thumbnail((maximum,maximum))
+            output=io.BytesIO();image.save(output,format='PNG',compress_level=1);data=output.getvalue()
+    else:data=Path(path).read_bytes()
+    return {'name':Path(path).name,'url':'data:image/png;base64,'+base64.b64encode(data).decode()}
 
 def compose(paths,folder):
     sheet=Image.new('RGB',(4096,1024),'white')

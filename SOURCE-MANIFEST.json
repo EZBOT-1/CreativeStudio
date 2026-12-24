@@ -1,21 +1,21 @@
 {
-  "version": "0.9.257",
+  "version": "0.9.263",
   "scope": "Exact retained frozen input files only; additional associated source and documentation are distinguished",
-  "frozen_input_manifest_sha256": "3198fa8e52e12550b878e707adcbe69d3bd56c775c901027a682c4c8668d5733",
-  "original_candidate_source_sha256": "4206d97f2055fb6fbefc00fae7b7a59aec7346a97fee5affd9bde87bc6e9a7e5",
+  "frozen_input_manifest_sha256": "6e464dbe8fd0bfae384d26fb5cb0d6ef864100596fe7c1209d2e4f15fd9f7776",
+  "original_candidate_source_sha256": "ed2625b4130e994269488108afcfb8972e7a1809a36d2a33de8a5652f158acf9",
   "installer": {
-    "filename": "Creative Studio Setup 0.9.257.exe",
-    "bytes": 153894042,
-    "sha256": "c4c1c4d5e4825d90e3469e33b19b7e67944afd43b27c7c66bbd47539eb311752",
+    "filename": "Creative Studio Setup 0.9.263.exe",
+    "bytes": 153974420,
+    "sha256": "1fa3f81e367d11049c1097445c89f675de41e44fd7b4e3e7697fd75458cfeb13",
     "signature": "Not digitally signed"
   },
-  "original_input_count": 618,
-  "retained_count": 579,
+  "original_input_count": 620,
+  "retained_count": 581,
   "omitted_count": 39,
   "retained": [
     {
       "path": "CreativeStudio.iss",
-      "sha256": "f8fe31dc077426bb90068f961a214784c03c911a10c41a2c53d947cee897860a",
+      "sha256": "30c33bda40e0617b9f2e2bb3d2e192f32f23cc0243a5e1e87a01b02aba5eda07",
       "bytes": 13835
     },
     {
@@ -109,9 +109,9 @@
       "bytes": 2807
     },
     {
-      "path": "studio/Release Notes 0.9.257.txt",
-      "sha256": "7e2943d188f11b28765bce81c9aec11e6280838c1937e46628f21ae5f4a0359d",
-      "bytes": 499
+      "path": "studio/Release Notes 0.9.263.txt",
+      "sha256": "a62cc1b5b7caaaf4b34642e9f13c4cc9f842b0b68b399411ba4c00b894961199",
+      "bytes": 323
     },
     {
       "path": "studio/Start-Creative-Studio.bat",
@@ -127,6 +127,11 @@
       "path": "studio/adapters.py",
       "sha256": "cee980537d09aea8a5d92f46f36c97a2382160023b12d52728111ddd50de9fde",
       "bytes": 8398
+    },
+    {
+      "path": "studio/app_release_updates.py",
+      "sha256": "112666216a319e7722e96a698a22a1edc80621e5a4dff9fc85b514c29b105347",
+      "bytes": 5474
     },
     {
       "path": "studio/app_settings.py",
@@ -210,8 +215,8 @@
     },
     {
       "path": "studio/assets/catalog.json",
-      "sha256": "06f066bdeb76f4159cb446758f438150947f0cdca2ee409976bd5269d99ac3cc",
-      "bytes": 552227
+      "sha256": "bf860c10014cb9f2bfe18dca38b531d18ce650696639ed4f21dbf3c0a5071554",
+      "bytes": 561258
     },
     {
       "path": "studio/assets/code-any-shape/LICENSE",
@@ -1500,13 +1505,13 @@
     },
     {
       "path": "studio/catalog.js",
-      "sha256": "0ff33ed2a0853490618367b8bd3a870672ccc88dc80a5d044b641a4158e25900",
-      "bytes": 121109
+      "sha256": "88a6bfd93c98923d0cdebe81f1da17e80832232239244c04abc4488b057ac383",
+      "bytes": 126573
     },
     {
       "path": "studio/catalog_service.py",
-      "sha256": "c36cb6e0b118122f8d28aba9989c51e07d26c150b4a21933d0b8b84e6b478c09",
-      "bytes": 70334
+      "sha256": "d19181cfeb5aaa435f2667a8636fa4659c63755fef88ee9d7423f59518cd6176",
+      "bytes": 71065
     },
     {
       "path": "studio/character_library.py",
@@ -1525,8 +1530,8 @@
     },
     {
       "path": "studio/chat.js",
-      "sha256": "1b6be7c017d9b52781cad26398596e9ab9c582498dcd81e919e31ea24ff5987b",
-      "bytes": 177073
+      "sha256": "4857c75e1fd0c36f15d2f5b9d412095249ecef7ed5a8e1c975e7abbd7cf3bd1f",
+      "bytes": 177003
     },
     {
       "path": "studio/chat_attachments.py",
@@ -1550,8 +1555,8 @@
     },
     {
       "path": "studio/chat_image_editor.js",
-      "sha256": "414c492852b2160a3dadb679cb7cee257d671ecff7bf6eb97dc7dcf2e5bcac83",
-      "bytes": 8787
+      "sha256": "27f1305e820ee6dac30f87d9d9ace274cf0efad212e71e691bc46ff183a8e544",
+      "bytes": 11430
     },
     {
       "path": "studio/chat_intent.py",
@@ -1660,8 +1665,8 @@
     },
     {
       "path": "studio/dashboard_outputs.py",
-      "sha256": "4ce2671b6c092b9c70efa8d3ee926dabbb7494e0ef3c92afda68ddfd927c6b14",
-      "bytes": 7238
+      "sha256": "a6b27663b9cfb2268b76becb9a91ea40eae43cb6901fcf72903d64c6384ad505",
+      "bytes": 8207
     },
     {
       "path": "studio/design_desktop.py",
@@ -1785,8 +1790,8 @@
     },
     {
       "path": "studio/flat_cutout.js",
-      "sha256": "34826d77aae0bba0dd4b84113bd9af14232ff87b6157db6ec68cf627fa9aef1f",
-      "bytes": 15552
+      "sha256": "608a9abe2d1a3647430700551b7bb09152e1ca7a0176053528d1edf4d1c956e3",
+      "bytes": 15470
     },
     {
       "path": "studio/flat_cutout.py",
@@ -1800,8 +1805,8 @@
     },
     {
       "path": "studio/free_models.py",
-      "sha256": "1aac19f8c3a52b858770b197c915ff6a6a1e87243926a7e7e3acb4ed38e38e8e",
-      "bytes": 1551
+      "sha256": "c7096d42370ff0b584d95ee0dbd3bb30322f246ea452aa4920710c2ef669b7a0",
+      "bytes": 1827
     },
     {
       "path": "studio/game_creation.js",
@@ -1860,28 +1865,33 @@
     },
     {
       "path": "studio/image_edit.py",
-      "sha256": "abce28606d14f5723fb19e584b93aa7ccc1486baea20a2577d36f0e50b747548",
-      "bytes": 6145
+      "sha256": "4d9e8d94d3df26bbaeb8e05d98b9c7d1dc5ba8eae9964b51f81f54d0af307ae6",
+      "bytes": 9714
+    },
+    {
+      "path": "studio/image_export.py",
+      "sha256": "f7529513c3b30e9667882a7d1de83f1744c70339e92c95d922ad8b312e1a6c79",
+      "bytes": 3222
     },
     {
       "path": "studio/image_inputs.py",
-      "sha256": "e4345e307ef5bd239dbf31d38dfc30e81dd0f9ed94f5c5304068ee223022d0c0",
-      "bytes": 1259
+      "sha256": "00eb5a31befc6761599ed546a295b8d30bcae9e9a3668f70a457148e2c1ffbed",
+      "bytes": 1692
     },
     {
       "path": "studio/image_studio_editing.js",
-      "sha256": "820efcc95b81fbfe141f9d407723926f9bc0616dec2faee8f4a2f72d755f69d1",
-      "bytes": 6780
+      "sha256": "f16d1ee0e602148673c92a8008e370baa149e97ecbd8154379b9e8d485b75e3c",
+      "bytes": 10176
     },
     {
       "path": "studio/image_studio_layers.js",
-      "sha256": "08fe61dc0d1895a63ca994d3c018a01785de83f8d6311072a294315811ebf9fd",
-      "bytes": 16251
+      "sha256": "8a8eca0a196729fe043a3a77e22b22905b21f343324a7cb781ffc2776cd9316e",
+      "bytes": 16495
     },
     {
       "path": "studio/image_views.js",
-      "sha256": "c08004bb7903a8688840f7a0ff61994a24c4a7cfda9d1640cd4bd5c3783248b2",
-      "bytes": 7421
+      "sha256": "97abf9cb3948f5f5050f42c864c0087d95e0cec71f6c99b72862d69d4198ff45",
+      "bytes": 7841
     },
     {
       "path": "studio/index.html",
@@ -2055,8 +2065,8 @@
     },
     {
       "path": "studio/model_edit.js",
-      "sha256": "8969e721adb9fa6e59cbbebe2f6ffeb8620a9affce86e2594f80c5805b242336",
-      "bytes": 25022
+      "sha256": "5060456c4881a3e6dfd93eb7024d211976815bf5a4f7e67e792fa408429d2226",
+      "bytes": 25143
     },
     {
       "path": "studio/model_edit.py",
@@ -2080,8 +2090,8 @@
     },
     {
       "path": "studio/multiview_inputs.py",
-      "sha256": "48b986e49eb0cc49ed62cd8ad0bfaf50c448f5161bf0b747d42ef74feca39d0e",
-      "bytes": 3890
+      "sha256": "c946f26c5c837db3660159867e6ea8dd261aefa294b99a9e0aee3cb269ba41b4",
+      "bytes": 4202
     },
     {
       "path": "studio/music_worker.py",
@@ -2145,8 +2155,8 @@
     },
     {
       "path": "studio/output_preview.js",
-      "sha256": "d6ff387d15afecdd6beb683b32d8630537eed3694baada0a22fd3114bf0d20e7",
-      "bytes": 24530
+      "sha256": "9cfe22e3345c18ab324a0c2869c4a0b98f6eede0276fa7b36e8c7c703ebe21ea",
+      "bytes": 26897
     },
     {
       "path": "studio/paint_windows.py",
@@ -2160,8 +2170,8 @@
     },
     {
       "path": "studio/personalize.js",
-      "sha256": "18d04eac381e54e67d2cade32bae7c6370c1f47fcf39263ee9cb8d7604ae4ec1",
-      "bytes": 107375
+      "sha256": "472b0c54c9ebf62523a01426f0c47ec277d79273fdd5bce0a2c1df68d6125a0c",
+      "bytes": 107501
     },
     {
       "path": "studio/phone_chat_history.py",
@@ -2240,8 +2250,8 @@
     },
     {
       "path": "studio/pixel_studio.js",
-      "sha256": "47a41abc9c400b43a1e0fb37f20d0eb7103e1fb423e4f3f32a0bd8707beac1c6",
-      "bytes": 14201
+      "sha256": "169f0aa2e951e6f254cf23f65d83167154056bdcefb6c913df7bd261e4cbf7ee",
+      "bytes": 14376
     },
     {
       "path": "studio/postprocess.js",
@@ -2310,8 +2320,8 @@
     },
     {
       "path": "studio/readable.css",
-      "sha256": "57237c8c368baf4a7449776e8bf7a85feac4282bb590609d8ebe91846fbcf82a",
-      "bytes": 217114
+      "sha256": "6067dbd5b7f97ac34f3af446c708974d2ceb5ed314dc6103683c68fd06585c81",
+      "bytes": 220059
     },
     {
       "path": "studio/recommended_models.js",
@@ -2480,18 +2490,18 @@
     },
     {
       "path": "studio/studio-version.ini",
-      "sha256": "89022c04533f0313bcce0d50c89a2e17972d33b7a4dfe7e5f638c1a2cd80ad60",
+      "sha256": "77aa2a380a36e10fe1bc18383318aad021d1a68f6670449f121bcb299fad83f4",
       "bytes": 36
     },
     {
       "path": "studio/studio.py",
-      "sha256": "91d527903cdc491a37b9e62a1d4beefa3d74c93d9f8339993c6c6d04cbde7162",
-      "bytes": 454544
+      "sha256": "853d4e3cd03805b458b86732c3802fb4218b5dfbece109be7ed7bc1e61fd7d38",
+      "bytes": 462592
     },
     {
       "path": "studio/studio_components.js",
-      "sha256": "b5ca71c6b39573159daa57150d2707b1c44e7218ff153885815c18ae357ac03c",
-      "bytes": 7651
+      "sha256": "b7541334e7eb090dced6004b336152334684484c3d626b1faa68447a72fe5361",
+      "bytes": 11206
     },
     {
       "path": "studio/studio_experience.css",
@@ -2500,8 +2510,8 @@
     },
     {
       "path": "studio/studio_experience.js",
-      "sha256": "c91757901d5b5e4ececb4ce720fa59bd1d90f529c141d2a25d9dd9212a0e792b",
-      "bytes": 6902
+      "sha256": "06abdb3cf28b4bb94681125952057b202b3e902b9cff628c37b4ffae8b44a1e9",
+      "bytes": 8790
     },
     {
       "path": "studio/studio_mcp.py",
@@ -2510,13 +2520,13 @@
     },
     {
       "path": "studio/studio_phone.css",
-      "sha256": "02e0caa7c5d0694b3e6ec3c37a9018c9d5b8be62c894159caa9c63dc61215d4f",
-      "bytes": 58943
+      "sha256": "cb3f829bb27f8899a076a847bc9de59b6f53172a1008d2fe272a490163726842",
+      "bytes": 59763
     },
     {
       "path": "studio/studio_phone.js",
-      "sha256": "6b2661c2282c84c8ba421c3fe8daedbd650bac9e674bae876aeeef4a41858320",
-      "bytes": 156331
+      "sha256": "90c306f82308f901d5f564111bd92fb68aae792c7ecf848cdec69690af24c5fa",
+      "bytes": 160653
     },
     {
       "path": "studio/studio_shell.js",
@@ -2585,8 +2595,8 @@
     },
     {
       "path": "studio/tasks.js",
-      "sha256": "f218a268b9dcc0c73822cc57a2a382d1275925410ff2f5a00f0ee58cd6ccb16b",
-      "bytes": 19682
+      "sha256": "6ba32e042ddafc4a61c2464dcb908df718c4e280d1c04b449fcef45854d64f12",
+      "bytes": 23493
     },
     {
       "path": "studio/template_graph.py",
@@ -2595,13 +2605,13 @@
     },
     {
       "path": "studio/template_service.py",
-      "sha256": "dc997acddb318e8bb6cc21fea28bbe2f9756fdc5eb17a6056a760c50e92fe56d",
-      "bytes": 19075
+      "sha256": "fa0f4fe2a40eecf4dde3b3bb473c64414e0c932f7de0c4c2ef05546efda5db2e",
+      "bytes": 19825
     },
     {
       "path": "studio/template_studio.js",
-      "sha256": "b7e606ffc6fc3b2a49e2cc00f9a094e6c5e881cce07e02e6a40c615a49da4115",
-      "bytes": 25455
+      "sha256": "a4e1e0b43b04122f592e1ccdf369088cef2150ec619425b5398df2a3d448997d",
+      "bytes": 26259
     },
     {
       "path": "studio/texture_mesh_worker.py",
@@ -2835,8 +2845,8 @@
     },
     {
       "path": "studio/workspace.js",
-      "sha256": "7fa07e636a64f611f8740bb1c7fe92f469118113ff8c168e8cd51f4c8f4877f2",
-      "bytes": 79613
+      "sha256": "b28699ca0de2b52d0362b01a16da6a6a6c8a2ba39726e2948ddee24bba365cb5",
+      "bytes": 80336
     },
     {
       "path": "studio/workspace_assets.py",

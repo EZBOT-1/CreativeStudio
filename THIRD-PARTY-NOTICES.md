@@ -23,7 +23,7 @@ License copies are scoped to the respective third-party materials. Project brand
 
 ## Omitted model/engine source archives
 
-The exact v0.9.257 packaged source archives are omitted, not silently relicensed. Their original filenames/sizes/hashes are listed in `OMITTED-FILES.csv`. The corresponding adapters remain in the application source. Some archives are separately repackaged and contain nested components; original source clones are not byte-identical replacement artifacts.
+The exact v0.9.263 packaged source archives are omitted, not silently relicensed. Their original filenames/sizes/hashes are listed in `OMITTED-FILES.csv`. The corresponding adapters remain in the application source. Some archives are separately repackaged and contain nested components; original source clones are not byte-identical replacement artifacts.
 
 | Artifact | Upstream project / observed license caveats |
 |---|---|
@@ -37,3 +37,5 @@ Nemotron's duplicated workflow JSON was omitted conservatively while its local G
 
 All retained Python/JavaScript first-party application files are intended to be inspectable; original embedded upstream notices are preserved. A local license/provenance audit is not a guarantee of clean-room authorship or legal clearance for public release. The project owner should review terms and the application license decision before publishing.
 
+
+Krea 2 Raw and Turbo are catalog references only; no Krea weights or executable inference adapter are included. See the catalog for upstream access and license terms.

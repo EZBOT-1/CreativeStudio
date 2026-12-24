@@ -34,6 +34,7 @@
    if(layers.length)throw Error('Remove all layers before replacing the base, or open a different layer project.');
    await addImage(item.name,item.url);
   }));
+  add.dataset.imageLibrary='true';add.ondrop=event=>{event.preventDefault();const f=event.dataTransfer.files[0];if(f)void whenReady(async()=>{if(f.size>12*MB)throw Error('Choose an image under 12 MB.');await addImage(f.name,await read(f))})};
   const open=button('Open layer project',()=>project.click());
   const save=button('Save layer project',saveProject);
   const renderOut=button('Export flattened PNG',exportPng);

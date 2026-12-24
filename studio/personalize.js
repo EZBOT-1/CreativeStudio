@@ -1142,6 +1142,7 @@
 
   const card=e('div',null,'card'),status=e('p','','note');groups.appearance.append(appearance);groups.performance.append(card);
 
+  if(typeof window.studioMountAppReleaseSettings==='function')groups.general.append(window.studioMountAppReleaseSettings());
   const notifications=e('section',null,'card');notifications.append(e('h3','Notifications'),completion);groups.general.append(notifications);
 
   const generalStatus=e('p','','note'),modelStatus=e('p','','note');

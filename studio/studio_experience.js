@@ -1,3 +1,37 @@
+// Consistent light dismissal for every present and future native modal.
+// Wait for a complete primary-pointer gesture on the backdrop, then use
+// cancel semantics (not an affirmative return value). Never click through
+// to the newly uncovered UI, or ignore a dialog's guarded cancel handler.
+(()=>{
+ let gesture=null,released=null;
+ const reset=()=>{gesture=null;released=null};
+ function backdrop(event){
+  const dialog=event.target;
+  if(!(dialog instanceof HTMLDialogElement)||!dialog.open||!dialog.matches(':modal'))return null;
+  const r=dialog.getBoundingClientRect();
+  return event.clientX<r.left||event.clientX>=r.right||event.clientY<r.top||event.clientY>=r.bottom?dialog:null;
+ }
+ document.addEventListener('pointerdown',event=>{
+  reset();const target=backdrop(event);
+  if(target&&event.isPrimary!==false&&event.button===0)gesture={target,id:event.pointerId};
+ },true);
+ document.addEventListener('pointerup',event=>{
+  const target=backdrop(event);
+  released=gesture&&target===gesture.target&&gesture.id===event.pointerId?target:null;gesture=null;
+ },true);
+ document.addEventListener('pointercancel',reset,true);
+ window.addEventListener('blur',reset);
+ document.addEventListener('close',event=>{if(gesture?.target===event.target||released===event.target)reset()},true);
+ document.addEventListener('click',event=>{
+  const target=backdrop(event),dismiss=target&&released===target&&event.button===0;
+  reset();if(!target)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  if(!dismiss)return;
+  // The cancel event allows active setup/transfer dialogs to remain open.
+  if(typeof target.requestClose==='function')target.requestClose('');
+  else if(target.dispatchEvent(new Event('cancel',{cancelable:true})))target.close('');
+ },true);
+})();
 (()=>{'use strict';
  let mode='advanced',initialized=false,pending=false,dialog=null,saveBusy=false;
  const root=document.documentElement,make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
@@ -64,7 +98,7 @@
   select.value=values.workspace_experience==='simple'?'simple':'advanced';
   const note=make('p','Simple hides optional technical controls while preserving your saved settings. Use Advanced settings within an eligible workspace to show them for that session.','note'),status=make('p','','note');status.setAttribute('role','status');label.append(select);
   select.onchange=async()=>{const before=mode,next=select.value;select.disabled=true;try{if(await save(next))status.textContent='Saved.';else select.value=before}catch(error){select.value=before;status.textContent=String(error)}finally{select.disabled=false}};
-  card.append(make('h3','Simple or Advanced mode'),label,note,status);host.prepend(card);
+  card.append(make('h3','Simple or Advanced mode'),label,note,status);const updates=host.querySelector(':scope > #studio-general-app-updates');if(updates)updates.after(card);else host.prepend(card);
  };
  async function init(){
   if(initialized||!window.pywebview?.api?.app_settings)return;initialized=true;

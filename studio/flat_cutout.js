@@ -68,7 +68,7 @@ window.openFlatCutout=async function(mode='cutout'){
   for(const [key,label] of choices)selected[key]=check(label,key==='3mf',list);
   const buttons=e('div',null,'actions'),all=e('button','Select everything'),save=e('button','Export selected','primary'),close=e('button','Cancel');all.onclick=()=>{for(const input of Object.values(selected))input.checked=true};close.onclick=()=>dialog.close();
   save.onclick=async()=>{try{const keys=Object.entries(selected).filter(([,input])=>input.checked).map(([key])=>key);if(!keys.length)throw Error('Choose at least one item.');save.disabled=true;const response=await pywebview.api.print_export_start(keys);status.textContent=response;dialog.close();}catch(error){message.textContent=String(error)}finally{save.disabled=false}};
-  buttons.append(all,save,close);dialog.append(list,message,buttons);dialog.onclose=()=>dialog.remove();dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});document.body.append(dialog);dialog.showModal();
+  buttons.append(all,save,close);dialog.append(list,message,buttons);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
  };
  await refreshImage();if(!lastInfo?.runtime_ready){const setup=e('button','Install mesh tools');setup.onclick=()=>reviewEngine('manual');form.append(setup);status.textContent='Install the shared Blender mesh runtime to create cutouts.'}
  let polling=false;
