@@ -1,40 +1,77 @@
-# CreativeStudio | v0.9.257 source review snapshot
+<p align="center">
+  <img src="studio/assets/app-icon.png" alt="CreativeStudio logo" width="100">
+</p>
 
-CreativeStudio is a Windows x64 workspace for running local AI and creative tools. It provides interfaces for image and video generation/editing, 3D generation and texturing, rigging, 3D printing preparation, local chat/coding assistance, voice and audio, workflow management, and optional phone connectivity. Model and runtime availability depend on the installed backends, the selected model and its license, the machine's hardware, and successful setup. Not every catalog entry is an installed, tested model.
+<h1 align="center">CreativeStudio</h1>
+<p align="center"><strong>Your all-in-one local AI creative suite.</strong></p>
+<p align="center">
+  <a href="https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.257"><strong>Download for Windows</strong></a> ·
+  <a href="#release-trailer">Watch the trailer</a> ·
+  <a href="https://github.com/EZBOT-1/CreativeStudio/issues">Share feedback</a>
+</p>
 
-## Inspect the application before running it
-
-- [Desktop entry point](studio/studio.py), [desktop interface](studio/index.html), [chat](studio/chat_service.py), [workflow definitions](studio/assets/workflows/), [model catalog](studio/assets/catalog.json), [backend setup](studio/backend_setup.py), [model downloads](studio/model_downloads.py), [phone web service](studio/studio_web.py), [local MCP server](studio/studio_mcp.py).
-- [GameAsset-Tex integration](studio/gameasset_tex.py) and [isolated Triton setup](studio/gameasset_triton.py) show the model/dependency review and download logic.
-- [Associated native phone helper source](native/phone-direct/) and [CPU temperature probe code](studio/assets/cpu-sensors/CpuTemperatureProbe.cs) are included; compiled helpers and runtime libraries are not.
-- [Build and setup notes](BUILD.md), [third-party notices](THIRD-PARTY-NOTICES.md), [source manifest](SOURCE-MANIFEST.json) and [exact omissions](OMITTED-FILES.csv).
-
-This is an inspectable source **snapshot**, not the entire installer payload, a turnkey standalone build, or a bit-for-bit reproducibility claim. Retained release-input files are copied byte-for-byte from the verified v0.9.257 source. Compiled executables, DLLs, runtime bundles, AI checkpoints, and selected assets with unresolved separate redistribution rights were excluded. The associated Go helper source and publication documentation are identified separately. Optional functionality can remain unavailable until its separately licensed assets, tools, models, and other compatible dependencies are restored. No private conversations, personal project files, API credentials, installer executables, or model downloads belong in this source tree.
-
-## Download the application
-
-The Windows installer is a separate release asset, not source code. The verified local v0.9.257 release installer had the following identity:
-
-- Filename: `Creative Studio Setup 0.9.257.exe`
-- Size: 153,894,042 bytes
-- SHA-256: `C4C1C4D5E4825D90E3469E33B19B7E67944AFD43B27C7C66BBD47539EB311752`
-- Windows digital signature: **not signed**.
-
-Check the hash of the installer obtained through a trusted release channel; the hash identifies these bytes, not a publisher signature or proof of safety. Do not bypass OS security warnings merely because a hash is published. The source archive does not establish that an arbitrary installer was built from this source.
-
-## Models and security
-
-Model setup is optional. Local inference may require several GB of model weights and runtime packages, publisher sign-in, and hardware-specific dependencies. Model catalog links and available metadata are not a license grant or an inference-test guarantee. Third-party model and code licenses apply separately. The app may run external engines and invoke tools or install third-party workflows/dependencies after review. Review the specific code and weights before installation; third-party node code is executable and neither static inspection nor a checksum guarantees safety.
-
-The v0.9.257 GameAsset-Tex setup uses pinned publisher revisions and checksums, separate dependency approval, an isolated compatible Triton/Python supplement, and avoids replacing shared ComfyUI Python. That automatic setup currently targets Windows x64 embedded CPython 3.13.14 and PyTorch 2.14.1+cu130 only. Existing backends are not replaced automatically. The app's readiness and verified-output status are distinct. Other combinations require independent validation.
-
-Phone access is optional. It requires a host computer and supported connection configuration; keep authentication enabled. Do not publish paired devices, account data, relay tokens, logs, or local service addresses. Local generation does not mean all setup and model downloads work offline.
-
-## Scope and license
-
-No blanket open-source license is granted here for the CreativeStudio application code. The project owner has not yet selected one. Third-party portions retain their own notices and terms. See [LICENSE-NOTICE.md](LICENSE-NOTICE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Model weight licenses and optional external engines have different restrictions. The presence of a source link does not establish permission to redistribute or use a model commercially.
-
+CreativeStudio brings images, 3D models, video, music, voices, AI assistants, and automated workflows together in one free Windows application. Explore what local AI can do without having to juggle a different interface for every creative task.
 
 ## Release trailer
 
 https://github.com/user-attachments/assets/f20d345a-bd94-4420-8745-55bfad8abd06
+
+## One studio. Endless possibilities.
+
+| Studio | What you can create |
+| --- | --- |
+| **Image Studio** | Generate, edit, upscale images and remove backgrounds. |
+| **3D Studio** | Create meshes from images or text, texture models, and prepare assets for 3D printing. |
+| **Rigging & Animation** | Prepare characters and bring 3D assets to life. |
+| **Video Studio** | Explore text-to-video, image-to-video and video tools. |
+| **Voice Studio** | Generate narration, explore voice models and transcribe audio. |
+| **Music Studio** | Create music and sound effects with supported models. |
+| **AI Chat & Coding** | Work with local AI assistants, project files and creative tools. |
+| **Workflow Studio** | Connect compatible models and tools into reusable creative workflows. |
+
+## Built around your hardware
+
+- **Local AI:** Run supported models on your own computer.
+- **One model library:** Discover and manage models, downloads and compatible backends.
+- **Creative control:** Choose the tools and settings that fit your project.
+- **Simple and advanced modes:** Start with the essentials or customize your workspace.
+- **Mobile connectivity:** Connect a supported phone to CreativeStudio running on your PC.
+
+## Get started
+
+**[Download CreativeStudio v0.9.257](https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.257)** — Windows x64 beta
+
+1. Open the release and download the Windows installer.
+2. Launch CreativeStudio and choose your workspace mode.
+3. Select a supported model and let CreativeStudio guide you through its setup.
+4. Start creating!
+
+Model downloads and initial setup may require an internet connection. GPU and memory requirements vary by model; an NVIDIA GPU is recommended for many intensive generation tasks. Some integrations require additional setup, and not every catalog entry has been tested.
+
+## Explore the project
+
+This repository shares the application source for v0.9.257, including the desktop interface, model management, chat, workflow tools, and backend integrations. You can explore how CreativeStudio works and review the code directly.
+
+- [Build and setup guide](BUILD.md)
+- [Application source](studio/)
+- [Model catalog](studio/assets/catalog.json)
+- [Workflow definitions](studio/assets/workflows/)
+- [Source manifest](SOURCE-MANIFEST.json) and [separate dependencies](OMITTED-FILES.csv)
+- [Third-party notices](THIRD-PARTY-NOTICES.md)
+
+The source snapshot is intended for review and development. Model weights and certain separately distributed runtime assets are not included, so rebuilding the complete installer requires restoring compatible dependencies as documented.
+
+## Help shape CreativeStudio
+
+CreativeStudio is in active beta, and community feedback makes a difference. If you try it, share what worked well, report bugs, or suggest a model or feature in [Issues](https://github.com/EZBOT-1/CreativeStudio/issues).
+
+## Release details
+
+The Windows installer is currently unsigned. Windows may display a publisher warning; review the release and verify the installer checksum before running it.
+
+- Version: v0.9.257 (Beta)
+- Installer size: 153,894,042 bytes
+- SHA-256: `C4C1C4D5E4825D90E3469E33B19B7E67944AFD43B27C7C66BBD47539EB311752`
+
+Third-party models, code and dependencies have their own applicable licenses. See the [license notice](LICENSE-NOTICE.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
+
