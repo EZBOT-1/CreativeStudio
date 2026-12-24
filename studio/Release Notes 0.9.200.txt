@@ -1,0 +1,27 @@
+Creative Studio 0.9.200
+
+World Studio opens with Build, Generate with AI, and Explore choices. AI runtime details stay under Setup, import supports reviewed GitHub and official Dust links or local JSON, and data-heavy pages preserve their readable theme surfaces. The new Dust Mesh Preview can review and save an approximate editable GLB from supported source text without ever running original Python. The retained 2B/4B/9B examples converted under disclosed omissions; not an exact CAD or printability guarantee.
+
+Models now shows verified Sandflow Dust 9B/4B/2B options. Chat and Custom Workflows review official links and can save approved model references. Safe program-only graph variants do not run the generated Python; no Dust GLB runtime or weights are bundled. TripoSR only shows installed when its runtime and pinned components are present, and validates checkpoints before loading.
+
+Chat can preview a described design and use the exact same-chat generated image for 3D. Existing Auto policy can start clear local generation with installed models. Capability-only and unclear requests do not generate.
+
+Selecting CPU in backend setup preserves the CPU package index and CPU validation. Optional multi-gigabyte tool setup starts unchecked on fresh installs; Windows prerequisites and on-demand setup remain available.
+
+World Studio documents Matrix-3D 5B, LucidDreamer and external WanGP options without treating research references as runnable. Existing WorldGen can be opened directly for guided setup; 16 GB inference is not verified.
+
+Three native HunyuanVideo 1.5 480p FP8 workflows are available for compatible ComfyUI backends with the required separately provisioned weights. Their local graphs were verified; model inference and 16 GB fit were not. FlashWorld is documented as reference only, not available to run from World Studio.
+
+MCP now reports the version actually installed instead of a fixed old release number.
+
+Chat Auto now selects an installed compatible chat, coding, game-planning, reasoning or vision model from the request and displays the actual selected model. Manual selection stays manual. Auto is not proof any model is installed.
+
+MCP jobs show the sending assistant, actual supported tool and backend where
+known. Active MCP jobs have their own restrained progress indicator that honors
+reduced-motion settings. The Chat workspace knows supported Studio tools and can
+offer real workspace navigation. Supported reviewed actions still require clear
+approval: resize, remove backgrounds with a compatible installed model, or build
+a bounded procedural world with Blender.
+
+The 0.9.199 workspace and editing upgrades are included. Model weights and optional
+external runtimes still have separate compatibility, setup and licensing checks.

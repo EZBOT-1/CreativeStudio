@@ -1,0 +1,13 @@
+Creative Studio 0.9.194
+
+Chat Auto now selects an installed compatible chat, coding, game-planning, reasoning or vision model from the request and displays the actual selected model. Manual selection stays manual. Auto is not proof any model is installed.
+
+MCP jobs show the sending assistant, actual supported tool and backend where
+known. Active MCP jobs have their own restrained progress indicator that honors
+reduced-motion settings. The Chat workspace knows supported Studio tools and can
+offer real workspace navigation. Supported reviewed actions still require clear
+approval: resize, remove backgrounds with a compatible installed model, or build
+a bounded procedural world with Blender.
+
+The 0.9.193 workspace and editing upgrades are included. Model weights and optional
+external runtimes still have separate compatibility, setup and licensing checks.

@@ -1,0 +1,188 @@
+"""Serialize app-owned generation jobs so they do not compete for VRAM."""
+import threading,time,uuid,subprocess,sys
+from pathlib import Path
+from collections import deque
+
+from contextvars import ContextVar
+mesh_continuation = ContextVar("mesh_continuation", default=None)
+
+
+def chained_task(fn, event, state, finish):
+    def run():
+        state.update(result=None,preview_model=None,kind='model',url=None)
+        fn()
+        if event.is_set():
+            return
+        result = state.get('result')
+        if not result or state.get('kind')=='splat' or Path(result).suffix.lower() not in {'.obj','.glb','.ply'}:
+            raise RuntimeError(state.get('message','')+' Direct3D requires an exported triangle mesh.')
+        if not Path(result).is_file():
+            raise RuntimeError('The starting mesh was not saved.')
+        state.update(running=True,finished_at=0,preview_model=result)
+        finish(Path(result),event)
+    return run
+
+
+# An image already owns the GPU. Capture its selected mesh adapter and
+# execute it under the same task after the adapter has finished setup.
+_image_stage=ContextVar("image_stage",default=None)
+
+def run_mesh_stage(state,event,dispatch):
+    if event.is_set():
+        from job_control import Cancelled
+        raise Cancelled()
+    stages=[]
+    start=state.get('started_at')
+    token=_image_stage.set((state,stages))
+    try:
+        message=dispatch()
+    finally:
+        _image_stage.reset(token)
+    if len(stages)!=1:raise RuntimeError(message or 'No mesh worker was started.')
+    state.update(running=True,queued=False,started_at=start,phase='converting',image_generation=False)
+    if not event.is_set():stages[0]()
+    if state.get('result'):state.update(phase='ready',choices=[])
+
+def in_image_stage(state):
+    active=_image_stage.get()
+    return active is not None and active[0] is state
+
+class GPUQueue:
+    def __init__(self):
+        self.pending=deque();self.records=[];self.condition=threading.Condition();self.active=None;self.on_complete=None
+        threading.Thread(target=self._worker,daemon=True).start()
+    def submit(self,key,title,fn,state,event,resource="gpu"):
+        continuation=mesh_continuation.get()
+        if continuation and continuation[0] is state and resource=='gpu':
+            fn=chained_task(fn,event,state,continuation[1])
+            title+=' → Direct3D V3'
+        if resource=='gpu' and in_image_stage(state):
+            _image_stage.get()[1].append(fn)
+            return None
+        from task_timing import estimate
+        state['timing_key']=state.get('profile_key') or key+':'+title
+        state.update(overall_percent=0,total_eta=None,stage_eta=None,eta=None,estimated_total_s=estimate(state['timing_key']),
+                     eta_updated_at=None,_transfer_sample=None,timing_paused_seconds=0,timing_pause_started=None,
+                     engine_waiting=False,timing_started_at=None)
+        record={'gpu_tab':state.get('gpu_tab'),'id':uuid.uuid4().hex,'key':key,'title':title,'status':'queued','state':state,'event':event,'fn':fn,'resource':resource}
+        with self.condition:
+            serialized=resource in {'gpu','local-llm','isolated-gpu'}
+            state.update(running=True,queued=True,started_at=0,finished_at=0,stage_percent=None,message='Queued — waiting for the GPU.' if serialized else 'Queued for background processing.')
+            self.records.append(record)
+            if serialized:self.pending.append(record);self.condition.notify()
+            else:threading.Thread(target=self._run,args=(record,),daemon=True).start()
+        return record['id']
+    def snapshot(self,*,visible_only=False):
+        from task_timing import snapshot
+        with self.condition:
+            records=[record for record in self.records
+                     if not visible_only or record['state'].get('task_panel_visible',True)]
+            return [{'id':r['id'],'section':r['key'],'title':r['title'],'status':r['status'],
+                     'message':r['state'].get('message',''),'percent':None if timing.get('engine_waiting') else r['state'].get('overall_percent'),
+                     'stage_percent':None if timing.get('engine_waiting') else r['state'].get('stage_percent'),'stage':r['state'].get('generation_stage') or r['state'].get('stage'),
+                     'model_download':r['state'].get('model_download',False),
+                     **{key:r['state'].get(key) for key in ('model_load_file','model_load_bytes','model_load_total_bytes','model_load_phase')},
+                     'downloaded_bytes':r['state'].get('downloaded_bytes'),'total_download_bytes':r['state'].get('total_download_bytes'),
+                     'transfer_bytes_per_second':timing.get('transfer_bytes_per_second'),
+                     'files_completed':timing.get('files_completed'),'files_total':timing.get('files_total'),
+                     'runtime_steps_completed':timing.get('runtime_steps_completed'),'runtime_steps_total':timing.get('runtime_steps_total'),
+                     'eta':timing.get('eta') or timing.get('total_eta') or timing.get('stage_eta'),
+                     'eta_scope':'file transfer' if timing.get('eta') and (timing.get('model_download') or timing.get('stage') in {'Download','Runtime download'}) else 'current stage' if timing.get('stage_eta') and not timing.get('total_eta') else None,
+                     'eta_overdue':timing.get('eta_overdue',False),'paused':r['state'].get('paused',False),
+                     'production':r['state'].get('production_plan'),'measurements':r['state'].get('production_measurements'),
+                     'result_kind':'model' if r['state'].get('preview_model') or str(r['state'].get('result','')).lower().endswith('.glb') else None,
+                     'started_at':r['state'].get('started_at',0),'finished_at':r['state'].get('finished_at',0)} for r in records[-15:] for timing in (snapshot(r['state']),)]
+    def cancel_queued(self,key):
+        with self.condition:
+            for record in list(self.pending):
+                if record['key']==key:
+                    record['event'].set();self.pending.remove(record);record['state'].update(running=False,queued=False,message='Queued task canceled.',finished_at=time.time());record['state']=dict(record['state']);record['status']='canceled';return True
+        return False
+    def clear_finished(self):
+        with self.condition:
+            before=len(self.records);self.records=[r for r in self.records if r['status'] in {'queued','running'}];return before-len(self.records)
+    def _worker(self):
+        while True:
+            with self.condition:
+                while not self.pending:self.condition.wait()
+                record=self.pending.popleft();self.active=record
+            self._run(record)
+    def _start_fan_boost(self):
+        from app_settings import load
+        if sys.platform!='win32' or not getattr(sys,'frozen',False):return None
+        app=Path(sys.executable).resolve().parent
+        if not load(app)['gpu_fan_boost']:return None
+        try:
+            logs=app/'logs';logs.mkdir(exist_ok=True)
+            with (logs/'fan-boost.log').open('ab') as log:
+                return subprocess.Popen([app/'CreativeStudio-MCP.exe','--fan-boost-worker'],
+                                        stdin=subprocess.PIPE,stdout=log,stderr=log,
+                                        creationflags=subprocess.CREATE_NO_WINDOW)
+        except OSError:
+            return None
+
+    def _run(self,record):
+        state=record['state'];event=record['event']
+        if event.is_set():state.update(running=False,queued=False,message='Queued task canceled.',finished_at=time.time());record['status']='canceled';record['state']=dict(state);return
+        record['status']='running';state.update(queued=False,started_at=time.time(),message='Starting '+record['title'].lower()+'…')
+        record_usage=None
+        try:
+            # Both local engines share one GPU. Release idle weights before
+            # switching engines or starting a voice/music/rigging worker.
+            if record.get('resource','gpu')=='gpu':
+                import requests
+                for port in (8188,8190):
+                    busy_since=None
+                    try:
+                        queue=requests.get(f'http://127.0.0.1:{port}/queue',timeout=2).json()
+                        while queue.get('queue_running') or queue.get('queue_pending'):
+                            if busy_since is None:busy_since=time.monotonic()
+                            remaining=120-(time.monotonic()-busy_since)
+                            if remaining<=0:
+                                raise TimeoutError(f'The local engine on port {port} is still running another job. Retry after that job finishes.')
+                            detail=f'Another job is using the local engine. Waiting for up to {max(1,int(remaining))} s.'
+                            state.update(engine_waiting=True,engine_wait_detail=detail,message=detail)
+                            if event.wait(1):
+                                from job_control import Cancelled
+                                raise Cancelled('Canceled while waiting for the local engine')
+                            queue=requests.get(f'http://127.0.0.1:{port}/queue',timeout=5).json()
+                        if port==8190 or record['key'] not in ('image','three','assistant'):requests.post(f'http://127.0.0.1:{port}/free',json={'unload_models':True,'free_memory':True},timeout=10)
+                    except (requests.RequestException,ValueError) as error:
+                        if busy_since is not None:
+                            raise RuntimeError(f'The local engine on port {port} stopped responding while busy. Retry once the other job finishes.') from error
+                    finally:
+                        state.pop('engine_wait_detail',None)
+            state.update(engine_waiting=False,timing_started_at=time.time())
+            if state.get('production_plan'):
+                from production_workflows import track
+                app=Path(sys.executable).resolve().parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
+                record_usage=track(app,state)
+            fan_worker = self._start_fan_boost() if record.get('resource')=='gpu' else None
+            try:
+                from gpu_distribution import gpu_tab, queue_gpu_tab
+                token=gpu_tab.set(record.get('gpu_tab') or queue_gpu_tab(record['key']))
+                try:record['fn']()
+                finally:gpu_tab.reset(token)
+            finally:
+                if fan_worker is not None:
+                    fan_worker.stdin.close()
+                    try:fan_worker.wait(timeout=5)
+                    except subprocess.TimeoutExpired:pass
+            record['status']='canceled' if event.is_set() else ('failed' if any(x in state.get('message','').lower() for x in ('failed','could not','cannot')) else 'finished')
+        except Exception as error:
+            state['message']='Task canceled.' if event.is_set() else 'Task failed: '+str(error);record['status']='canceled' if event.is_set() else 'failed'
+        finally:
+            if record_usage:
+                try:record_usage(record['status'])
+                except (OSError,ValueError):pass
+                except Exception as error:state['measurement_error']=str(error)
+            if record['status']=='finished':
+                from task_timing import record as record_duration
+                state.update(overall_percent=100,total_eta=0)
+                try:record_duration(state['timing_key'],max(0,time.time()-(state.get('timing_started_at') or state['started_at'])-state.get('timing_paused_seconds',0)))
+                except OSError:pass
+            state.update(running=False,queued=False,engine_waiting=False,finished_at=time.time());record['state']=dict(state)
+            if self.active is record:self.active=None
+            if self.on_complete:
+                try:self.on_complete()
+                except Exception:pass

@@ -1,0 +1,1300 @@
+[
+  {
+    "key": "qwen3.8:27b",
+    "tag": "qwen3.8:27b",
+    "state": "Verified",
+    "bytes": 17741872154,
+    "revision": "sha256:aaee06c39dcf2437cde036998d960e1fc1494b8191be7cc9657d01e509097813",
+    "url": "https://ollama.com/library/qwen3.8:27b"
+  },
+  {
+    "key": "qwen3.6:27b",
+    "tag": "qwen3.6:27b",
+    "state": "Verified",
+    "bytes": 17769076933,
+    "revision": "sha256:bcbdbd4bcf86f2c4a56cd1698fb31f9434f7dd99752f71b636c750aaa67a49a5",
+    "url": "https://ollama.com/library/qwen3.6:27b"
+  },
+  {
+    "key": "qwen3.6:35b",
+    "tag": "qwen3.6:35b",
+    "state": "Verified",
+    "bytes": 22621314381,
+    "revision": "sha256:a7eb95c53bcf96b4bdd008d0fab4a5dac88047d9c1a7a9ab88ed453423fbd87c",
+    "url": "https://ollama.com/library/qwen3.6:35b"
+  },
+  {
+    "key": "qwen3-coder-next:80b",
+    "tag": "qwen3-coder-next:latest",
+    "state": "Verified",
+    "bytes": 51741611823,
+    "revision": "sha256:ca06e9e4087c714d44355bf954099187890e63084b4a632b8e9956c4b9492074",
+    "url": "https://ollama.com/library/qwen3-coder-next:latest"
+  },
+  {
+    "key": "qwen3-coder:30b",
+    "tag": "qwen3-coder:30b",
+    "state": "Verified",
+    "bytes": 18556700761,
+    "revision": "sha256:06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+    "url": "https://ollama.com/library/qwen3-coder:30b"
+  },
+  {
+    "key": "qwen2.5-coder:0.5b",
+    "tag": "qwen2.5-coder:0.5b",
+    "state": "Verified",
+    "bytes": 397821516,
+    "revision": "sha256:4ff64a7f502a08b7616edb8ca0a79eb1853fc363d842b7df4b46915d11a3fb09",
+    "url": "https://ollama.com/library/qwen2.5-coder:0.5b"
+  },
+  {
+    "key": "qwen2.5-coder:1.5b",
+    "tag": "qwen2.5-coder:1.5b",
+    "state": "Verified",
+    "bytes": 986062089,
+    "revision": "sha256:d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+    "url": "https://ollama.com/library/qwen2.5-coder:1.5b"
+  },
+  {
+    "key": "qwen2.5-coder:3b",
+    "tag": "qwen2.5-coder:3b",
+    "state": "Verified",
+    "bytes": 1929912626,
+    "revision": "sha256:f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+    "url": "https://ollama.com/library/qwen2.5-coder:3b"
+  },
+  {
+    "key": "qwen2.5-coder:7b",
+    "tag": "qwen2.5-coder:7b",
+    "state": "Verified",
+    "bytes": 4683087561,
+    "revision": "sha256:dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+    "url": "https://ollama.com/library/qwen2.5-coder:7b"
+  },
+  {
+    "key": "qwen2.5-coder:14b",
+    "tag": "qwen2.5-coder:14b",
+    "state": "Verified",
+    "bytes": 8988124298,
+    "revision": "sha256:9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+    "url": "https://ollama.com/library/qwen2.5-coder:14b"
+  },
+  {
+    "key": "qwen2.5-coder:32b",
+    "tag": "qwen2.5-coder:32b",
+    "state": "Verified",
+    "bytes": 19851349898,
+    "revision": "sha256:b92d6a0bd47ee79114298de0177bf920c05a706d12633950b3936778492bef41",
+    "url": "https://ollama.com/library/qwen2.5-coder:32b"
+  },
+  {
+    "key": "devstral:24b",
+    "tag": "devstral:latest",
+    "state": "Verified",
+    "bytes": 14333928046,
+    "revision": "sha256:9bd74193e93935e9d8564d88607b220a9d341c4a36b748cffcbd9ad4f47a9ca9",
+    "url": "https://ollama.com/library/devstral:latest"
+  },
+  {
+    "key": "devstral-small-2:24b",
+    "tag": "devstral-small-2:24b",
+    "state": "Verified",
+    "bytes": 15177374099,
+    "revision": "sha256:24277f07f62db8f9cb68e9dfc679ea1818a7fbac47a50eff0a701d3f645b63c8",
+    "url": "https://ollama.com/library/devstral-small-2:24b"
+  },
+  {
+    "key": "codestral:22b",
+    "tag": "codestral:latest",
+    "state": "Verified",
+    "bytes": 12569170438,
+    "revision": "sha256:0898a8b286d56d8105587049fec69634fce83c957230fc13f0acfe03b7b11909",
+    "url": "https://ollama.com/library/codestral:latest"
+  },
+  {
+    "key": "gpt-oss:20b",
+    "tag": "gpt-oss:20b",
+    "state": "Verified",
+    "bytes": 13793441566,
+    "revision": "sha256:f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "url": "https://ollama.com/library/gpt-oss:20b"
+  },
+  {
+    "key": "glm-4.7-flash:30b",
+    "tag": "glm-4.7-flash:latest",
+    "state": "Verified",
+    "bytes": 19019270897,
+    "revision": "sha256:4475827791a269b02c8ec49b1c3bc1abb5846bacf3fae015b75d33986322d8f6",
+    "url": "https://ollama.com/library/glm-4.7-flash:latest"
+  },
+  {
+    "key": "deepseek-coder:1.3b",
+    "tag": "deepseek-coder:1.3b",
+    "state": "Verified",
+    "bytes": 776080839,
+    "revision": "sha256:3ddd2d3fc8d2b5fe039d18f859271132fd9c7960ef0be1864984442dc2a915d3",
+    "url": "https://ollama.com/library/deepseek-coder:1.3b"
+  },
+  {
+    "key": "deepseek-coder:6.7b",
+    "tag": "deepseek-coder:6.7b",
+    "state": "Verified",
+    "bytes": 3827834503,
+    "revision": "sha256:ce298d984115b93bb1b191b47fee6b39e4e9fbd5f18e651c02f9fa74e0edcd13",
+    "url": "https://ollama.com/library/deepseek-coder:6.7b"
+  },
+  {
+    "key": "deepseek-coder-v2:16b",
+    "tag": "deepseek-coder-v2:16b",
+    "state": "Verified",
+    "bytes": 8905126121,
+    "revision": "sha256:63fb193b3a9b4322a18e8c6b250ca2e70a5ff531e962dbf95ba089b2566f2fa5",
+    "url": "https://ollama.com/library/deepseek-coder-v2:16b"
+  },
+  {
+    "key": "starcoder2:3b",
+    "tag": "starcoder2:3b",
+    "state": "Verified",
+    "bytes": 1709901728,
+    "revision": "sha256:9f4ae0aff61ee24fe4b7d9714c9382b5172551fa8e95aa064452ec2e62610835",
+    "url": "https://ollama.com/library/starcoder2:3b"
+  },
+  {
+    "key": "starcoder2:7b",
+    "tag": "starcoder2:7b",
+    "state": "Verified",
+    "bytes": 4042813088,
+    "revision": "sha256:1550ab21b10d3b3a53bcb13e628f3de773d9dbabe814d2315e5c0d8b9f3ef7e6",
+    "url": "https://ollama.com/library/starcoder2:7b"
+  },
+  {
+    "key": "starcoder2:15b",
+    "tag": "starcoder2:15b",
+    "state": "Verified",
+    "bytes": 9065413313,
+    "revision": "sha256:21ae152d49e026b721a52cda94b32f95b3c9719d5eb71ea670e4fa60efde276b",
+    "url": "https://ollama.com/library/starcoder2:15b"
+  },
+  {
+    "key": "codegemma:2b",
+    "tag": "codegemma:2b",
+    "state": "Verified",
+    "bytes": 1551198417,
+    "revision": "sha256:926331004170f1c177e6185e8c7e6339bcc701cbda124ed4b235246191f38bff",
+    "url": "https://ollama.com/library/codegemma:2b"
+  },
+  {
+    "key": "codegemma:7b",
+    "tag": "codegemma:7b",
+    "state": "Verified",
+    "bytes": 5011852809,
+    "revision": "sha256:0c96700aaada572ce9bb6999d1fda9b53e9e6cef5d74fda1e066a1ba811b93f3",
+    "url": "https://ollama.com/library/codegemma:7b"
+  },
+  {
+    "key": "codellama:7b",
+    "tag": "codellama:7b",
+    "state": "Verified",
+    "bytes": 3825910662,
+    "revision": "sha256:8fdf8f752f6e80de33e82f381aba784c025982752cd1ae9377add66449d2225f",
+    "url": "https://ollama.com/library/codellama:7b"
+  },
+  {
+    "key": "codellama:13b",
+    "tag": "codellama:13b",
+    "state": "Verified",
+    "bytes": 7365960935,
+    "revision": "sha256:9f438cb9cd581fc025612d27f7c1a6669ff83a8bb0ed86c94fcf4c5440555697",
+    "url": "https://ollama.com/library/codellama:13b"
+  },
+  {
+    "key": "codellama:34b",
+    "tag": "codellama:34b",
+    "state": "Verified",
+    "bytes": 19052049085,
+    "revision": "sha256:685be00e1532e01f795e04bc59c67bc292d9b1f80b5136d4fbdebe6830402132",
+    "url": "https://ollama.com/library/codellama:34b"
+  },
+  {
+    "key": "granite-code:3b",
+    "tag": "granite-code:3b",
+    "state": "Verified",
+    "bytes": 1997354777,
+    "revision": "sha256:becc94fe18760be2de6f1c8b0a5ce3656bcf1f3a6b8a2e48519098fa214a149b",
+    "url": "https://ollama.com/library/granite-code:3b"
+  },
+  {
+    "key": "granite-code:8b",
+    "tag": "granite-code:8b",
+    "state": "Verified",
+    "bytes": 4590918937,
+    "revision": "sha256:36c3c3b9683b411ee20ba5c6c6858df83a1d7bf3b65f9fd76a073791e98a18dd",
+    "url": "https://ollama.com/library/granite-code:8b"
+  },
+  {
+    "key": "granite-code:20b",
+    "tag": "granite-code:20b",
+    "state": "Verified",
+    "bytes": 11552503819,
+    "revision": "sha256:59db7b531bb457b11d2d2c736b52a704ccb167e081ac27553c34af2d5097b638",
+    "url": "https://ollama.com/library/granite-code:20b"
+  },
+  {
+    "key": "phi4:14b",
+    "tag": "phi4:latest",
+    "state": "Verified",
+    "bytes": 9053116391,
+    "revision": "sha256:ac896e5b8b34a1f4efa7b14d7520725140d5512484457fab45d2a4ea14c69dba",
+    "url": "https://ollama.com/library/phi4:latest"
+  },
+  {
+    "key": "stable-code:3b",
+    "tag": "stable-code:3b",
+    "state": "Verified",
+    "bytes": 1608579797,
+    "revision": "sha256:37681d29a55a15f5fd157695109ad533a6e8826ef5886a6698140df849620461",
+    "url": "https://ollama.com/library/stable-code:3b"
+  },
+  {
+    "key": "replit-code:3b",
+    "tag": "replit-code:3b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "qwen3:0.6b",
+    "tag": "qwen3:0.6b",
+    "state": "Verified",
+    "bytes": 522653767,
+    "revision": "sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+    "url": "https://ollama.com/library/qwen3:0.6b"
+  },
+  {
+    "key": "qwen3:1.7b",
+    "tag": "qwen3:1.7b",
+    "state": "Verified",
+    "bytes": 1359293444,
+    "revision": "sha256:8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+    "url": "https://ollama.com/library/qwen3:1.7b"
+  },
+  {
+    "key": "qwen3:4b",
+    "tag": "qwen3:4b",
+    "state": "Verified",
+    "bytes": 2497293931,
+    "revision": "sha256:359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "url": "https://ollama.com/library/qwen3:4b"
+  },
+  {
+    "key": "qwen3:8b",
+    "tag": "qwen3:8b",
+    "state": "Verified",
+    "bytes": 5225388164,
+    "revision": "sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "url": "https://ollama.com/library/qwen3:8b"
+  },
+  {
+    "key": "qwen3:14b",
+    "tag": "qwen3:14b",
+    "state": "Verified",
+    "bytes": 9276198565,
+    "revision": "sha256:bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+    "url": "https://ollama.com/library/qwen3:14b"
+  },
+  {
+    "key": "qwen3:30b",
+    "tag": "qwen3:30b",
+    "state": "Verified",
+    "bytes": 18556699314,
+    "revision": "sha256:ad815644918f0eaab341c12b67837cc6dd4562342cdaf118f83d5d554cb37226",
+    "url": "https://ollama.com/library/qwen3:30b"
+  },
+  {
+    "key": "qwen3:32b",
+    "tag": "qwen3:32b",
+    "state": "Verified",
+    "bytes": 20201253829,
+    "revision": "sha256:030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "url": "https://ollama.com/library/qwen3:32b"
+  },
+  {
+    "key": "qwen3.5:0.8b",
+    "tag": "qwen3.5:0.8b",
+    "state": "Verified",
+    "bytes": 1322069277,
+    "revision": "sha256:de63045f29755d4721c09d54c9b45c2dadb644f4fd7d604d4cac90d96049971c",
+    "url": "https://ollama.com/library/qwen3.5:0.8b"
+  },
+  {
+    "key": "qwen3.5:2b",
+    "tag": "qwen3.5:2b",
+    "state": "Verified",
+    "bytes": 2683396812,
+    "revision": "sha256:0689d44085e06d165161a8a9a1731344278cfb5aade63a3c3dbdb48ab54b130a",
+    "url": "https://ollama.com/library/qwen3.5:2b"
+  },
+  {
+    "key": "qwen3.5:4b",
+    "tag": "qwen3.5:4b",
+    "state": "Verified",
+    "bytes": 3324173934,
+    "revision": "sha256:d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "url": "https://ollama.com/library/qwen3.5:4b"
+  },
+  {
+    "key": "qwen3.5:9b",
+    "tag": "qwen3.5:9b",
+    "state": "Verified",
+    "bytes": 6550825550,
+    "revision": "sha256:56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "url": "https://ollama.com/library/qwen3.5:9b"
+  },
+  {
+    "key": "qwen3.5:27b",
+    "tag": "qwen3.5:27b",
+    "state": "Verified",
+    "bytes": 17478556591,
+    "revision": "sha256:64ae5b1d651fb2709d5928ccb8dcfb4bb2cc9c2c8001ac34497e36a6cf905b59",
+    "url": "https://ollama.com/library/qwen3.5:27b"
+  },
+  {
+    "key": "qwen3.5:35b",
+    "tag": "qwen3.5:35b",
+    "state": "Verified",
+    "bytes": 22069592181,
+    "revision": "sha256:72aac7c28be8ff9b81c2a270eb489c88e6d822a76ec0cb7bf34d965768848567",
+    "url": "https://ollama.com/library/qwen3.5:35b"
+  },
+  {
+    "key": "qwen2.5:0.5b",
+    "tag": "qwen2.5:0.5b",
+    "state": "Verified",
+    "bytes": 397821319,
+    "revision": "sha256:a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+    "url": "https://ollama.com/library/qwen2.5:0.5b"
+  },
+  {
+    "key": "qwen2.5:1.5b",
+    "tag": "qwen2.5:1.5b",
+    "state": "Verified",
+    "bytes": 986061892,
+    "revision": "sha256:65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+    "url": "https://ollama.com/library/qwen2.5:1.5b"
+  },
+  {
+    "key": "qwen2.5:3b",
+    "tag": "qwen2.5:3b",
+    "state": "Verified",
+    "bytes": 1929912432,
+    "revision": "sha256:357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "url": "https://ollama.com/library/qwen2.5:3b"
+  },
+  {
+    "key": "qwen2.5:7b",
+    "tag": "qwen2.5:7b",
+    "state": "Verified",
+    "bytes": 4683087332,
+    "revision": "sha256:845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "url": "https://ollama.com/library/qwen2.5:7b"
+  },
+  {
+    "key": "qwen2.5:14b",
+    "tag": "qwen2.5:14b",
+    "state": "Verified",
+    "bytes": 8988124069,
+    "revision": "sha256:7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+    "url": "https://ollama.com/library/qwen2.5:14b"
+  },
+  {
+    "key": "qwen2.5:32b",
+    "tag": "qwen2.5:32b",
+    "state": "Verified",
+    "bytes": 19851349669,
+    "revision": "sha256:9f13ba1299afea09d9a956fc6a85becc99115a6d596fae201a5487a03bdc4368",
+    "url": "https://ollama.com/library/qwen2.5:32b"
+  },
+  {
+    "key": "qwen2.5:72b",
+    "tag": "qwen2.5:72b",
+    "state": "Verified",
+    "bytes": 47415724625,
+    "revision": "sha256:424bad2cc13f72f5bcd8085de63f48e7ef2ae5bf50a30be4b3ade7d3258f5796",
+    "url": "https://ollama.com/library/qwen2.5:72b"
+  },
+  {
+    "key": "llama3:8b",
+    "tag": "llama3:8b",
+    "state": "Verified",
+    "bytes": 4661224676,
+    "revision": "sha256:365c0bd3c000a25d28ddbf732fe1c6add414de7275464c4e4d1c3b5fcb5d8ad1",
+    "url": "https://ollama.com/library/llama3:8b"
+  },
+  {
+    "key": "llama3:70b",
+    "tag": "llama3:70b",
+    "state": "Verified",
+    "bytes": 39969745349,
+    "revision": "sha256:786f3184aec0e907952488b865362bdaa38180739a9881a8190d85bad8cab893",
+    "url": "https://ollama.com/library/llama3:70b"
+  },
+  {
+    "key": "llama3.1:8b",
+    "tag": "llama3.1:8b",
+    "state": "Verified",
+    "bytes": 4920753328,
+    "revision": "sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+    "url": "https://ollama.com/library/llama3.1:8b"
+  },
+  {
+    "key": "llama3.1:70b",
+    "tag": "llama3.1:70b",
+    "state": "Verified",
+    "bytes": 42520412561,
+    "revision": "sha256:711a9e8463afd8edd580debd3b5c521521ebe55ba95bb80d576f4149969e07c6",
+    "url": "https://ollama.com/library/llama3.1:70b"
+  },
+  {
+    "key": "llama3.2:1b",
+    "tag": "llama3.2:1b",
+    "state": "Verified",
+    "bytes": 1321098329,
+    "revision": "sha256:baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878",
+    "url": "https://ollama.com/library/llama3.2:1b"
+  },
+  {
+    "key": "llama3.2:3b",
+    "tag": "llama3.2:3b",
+    "state": "Verified",
+    "bytes": 2019393189,
+    "revision": "sha256:a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+    "url": "https://ollama.com/library/llama3.2:3b"
+  },
+  {
+    "key": "llama3.3:70b",
+    "tag": "llama3.3:latest",
+    "state": "Verified",
+    "bytes": 42520413916,
+    "revision": "sha256:a6eb4748fd2990ad2952b2335a95a7f952d1a06119a0aa6a2df6cd052a93a3fa",
+    "url": "https://ollama.com/library/llama3.3:latest"
+  },
+  {
+    "key": "gemma2:2b",
+    "tag": "gemma2:2b",
+    "state": "Verified",
+    "bytes": 1629518495,
+    "revision": "sha256:8ccf136fdd5298f3ffe2d69862750ea7fb56555fa4d5b18c04e3fa4d82ee09d7",
+    "url": "https://ollama.com/library/gemma2:2b"
+  },
+  {
+    "key": "gemma2:9b",
+    "tag": "gemma2:9b",
+    "state": "Verified",
+    "bytes": 5443152417,
+    "revision": "sha256:ff02c3702f322b9e075e9568332d96c0a7028002f1a5a056e0a6784320a4db0b",
+    "url": "https://ollama.com/library/gemma2:9b"
+  },
+  {
+    "key": "gemma2:27b",
+    "tag": "gemma2:27b",
+    "state": "Verified",
+    "bytes": 15628387458,
+    "revision": "sha256:53261bc9c192c1cb5fcc898dd3aa15da093f5ab6f08e17e48cf838bb1c58abfe",
+    "url": "https://ollama.com/library/gemma2:27b"
+  },
+  {
+    "key": "gemma3:1b",
+    "tag": "gemma3:1b",
+    "state": "Verified",
+    "bytes": 806067407,
+    "revision": "sha256:97558784bdc9175075a72655bf360b15da17df6b3b9e5182af9f8c0c8e58ba7c",
+    "url": "https://ollama.com/library/gemma3:1b"
+  },
+  {
+    "key": "gemma3:4b",
+    "tag": "gemma3:4b",
+    "state": "Verified",
+    "bytes": 3350272403,
+    "revision": "sha256:68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+    "url": "https://ollama.com/library/gemma3:4b"
+  },
+  {
+    "key": "gemma3:12b",
+    "tag": "gemma3:12b",
+    "state": "Verified",
+    "bytes": 8164039732,
+    "revision": "sha256:b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
+    "url": "https://ollama.com/library/gemma3:12b"
+  },
+  {
+    "key": "gemma3:27b",
+    "tag": "gemma3:27b",
+    "state": "Verified",
+    "bytes": 17413409652,
+    "revision": "sha256:6be2e2ba6843b9255820e2de2cbbe75cfdef0294ac7a531572e654d6e0eefe7d",
+    "url": "https://ollama.com/library/gemma3:27b"
+  },
+  {
+    "key": "gemma4:e2b",
+    "tag": "gemma4:e2b",
+    "state": "Verified",
+    "bytes": 4587156505,
+    "revision": "sha256:b37049369adfe3d2b653af0ab301a062ca5cbe96ace6aa0d3f2559ee9b563fc2",
+    "url": "https://ollama.com/library/gemma4:e2b"
+  },
+  {
+    "key": "gemma4:e4b",
+    "tag": "gemma4:e4b",
+    "state": "Verified",
+    "bytes": 6583656505,
+    "revision": "sha256:dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c",
+    "url": "https://ollama.com/library/gemma4:e4b"
+  },
+  {
+    "key": "gemma4:12b",
+    "tag": "gemma4:12b",
+    "state": "Verified",
+    "bytes": 8021618941,
+    "revision": "sha256:6114515d63c17436a7c0417d82820ac65ad643e2806c5a3c89cb62846436ed0b",
+    "url": "https://ollama.com/library/gemma4:12b"
+  },
+  {
+    "key": "gemma4:26b",
+    "tag": "gemma4:26b",
+    "state": "Verified",
+    "bytes": 18731025629,
+    "revision": "sha256:001e5dafc3c77684c2307ebc6ab8e336e10c9b18eca52acf547d72fc83c3ca8c",
+    "url": "https://ollama.com/library/gemma4:26b"
+  },
+  {
+    "key": "gemma4:31b",
+    "tag": "gemma4:31b",
+    "state": "Verified",
+    "bytes": 20385458234,
+    "revision": "sha256:17ba34c06c801ba22f6047bab21ced9429c6d43e0e42ecf339b0f3e5a61e8d97",
+    "url": "https://ollama.com/library/gemma4:31b"
+  },
+  {
+    "key": "deepseek-r1:1.5b",
+    "tag": "deepseek-r1:1.5b",
+    "state": "Verified",
+    "bytes": 1117322768,
+    "revision": "sha256:e0979632db5a88d1a53884cb2a941772d10ff5d055aabaa6801c4e36f3a6c2d7",
+    "url": "https://ollama.com/library/deepseek-r1:1.5b"
+  },
+  {
+    "key": "deepseek-r1:7b",
+    "tag": "deepseek-r1:7b",
+    "state": "Verified",
+    "bytes": 4683075440,
+    "revision": "sha256:755ced02ce7befdb13b7ca74e1e4d08cddba4986afdb63a480f2c93d3140383f",
+    "url": "https://ollama.com/library/deepseek-r1:7b"
+  },
+  {
+    "key": "deepseek-r1:8b",
+    "tag": "deepseek-r1:8b",
+    "state": "Verified",
+    "bytes": 5225376047,
+    "revision": "sha256:6995872bfe4c521a67b32da386cd21d5c6e819b6e0d62f79f64ec83be99f5763",
+    "url": "https://ollama.com/library/deepseek-r1:8b"
+  },
+  {
+    "key": "deepseek-r1:14b",
+    "tag": "deepseek-r1:14b",
+    "state": "Verified",
+    "bytes": 8988112209,
+    "revision": "sha256:c333b7232bdb521236694ffbb5f5a6b11cc45d98e9142c73123b670fca400b09",
+    "url": "https://ollama.com/library/deepseek-r1:14b"
+  },
+  {
+    "key": "deepseek-r1:32b",
+    "tag": "deepseek-r1:32b",
+    "state": "Verified",
+    "bytes": 19851337809,
+    "revision": "sha256:edba8017331d15236e57480eb45406c0d721db77a4cdcf234df500fc2ad3960c",
+    "url": "https://ollama.com/library/deepseek-r1:32b"
+  },
+  {
+    "key": "deepseek-r1:70b",
+    "tag": "deepseek-r1:70b",
+    "state": "Verified",
+    "bytes": 42520397873,
+    "revision": "sha256:d37b54d01a76512a5adbaa9da4ee1c00833bf2dfefb0d4cc54351ba529e0f4da",
+    "url": "https://ollama.com/library/deepseek-r1:70b"
+  },
+  {
+    "key": "deepseek-v2:16b",
+    "tag": "deepseek-v2:16b",
+    "state": "Verified",
+    "bytes": 8905124229,
+    "revision": "sha256:7c8c332f2df7ac4d657f3514d757d969b84ac6d3fec5b0c02bc8491bd0dc5ea1",
+    "url": "https://ollama.com/library/deepseek-v2:16b"
+  },
+  {
+    "key": "phi3:3.8b",
+    "tag": "phi3:3.8b",
+    "state": "Verified",
+    "bytes": 2176178913,
+    "revision": "sha256:4f222292793889a9a40a020799cfd28d53f3e01af25d48e06c5e708610fc47e9",
+    "url": "https://ollama.com/library/phi3:3.8b"
+  },
+  {
+    "key": "phi3:14b",
+    "tag": "phi3:14b",
+    "state": "Verified",
+    "bytes": 7897127458,
+    "revision": "sha256:cf611a26b048362dce8f39ef9bb1c9c33c06b70408fe88eb2286253c707d7471",
+    "url": "https://ollama.com/library/phi3:14b"
+  },
+  {
+    "key": "phi3.5:3.8b",
+    "tag": "phi3.5:3.8b",
+    "state": "Verified",
+    "bytes": 2176178843,
+    "revision": "sha256:61819fb370a3c1a9be6694869331e5f85f867a079e9271d66cb223acb81d04ba",
+    "url": "https://ollama.com/library/phi3.5:3.8b"
+  },
+  {
+    "key": "phi3.5:42b",
+    "tag": "phi3.5:42b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "phi4-mini:3.8b",
+    "tag": "phi4-mini:latest",
+    "state": "Verified",
+    "bytes": 2491876774,
+    "revision": "sha256:78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+    "url": "https://ollama.com/library/phi4-mini:latest"
+  },
+  {
+    "key": "mistral:7b",
+    "tag": "mistral:7b",
+    "state": "Verified",
+    "bytes": 4372824384,
+    "revision": "sha256:6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+    "url": "https://ollama.com/library/mistral:7b"
+  },
+  {
+    "key": "mistral-nemo:12b",
+    "tag": "mistral-nemo:12b",
+    "state": "Verified",
+    "bytes": 7071713227,
+    "revision": "sha256:e7e06d107c6c86ed0cf45445f1790720b5092149c4c95f4d965844e9afbfdc89",
+    "url": "https://ollama.com/library/mistral-nemo:12b"
+  },
+  {
+    "key": "mistral-small:22b",
+    "tag": "mistral-small:22b",
+    "state": "Verified",
+    "bytes": 12569172141,
+    "revision": "sha256:d095cd553b04e6bde571072bf3d8bc0a88c340e011acf12a5d4fa06ee36f88bc",
+    "url": "https://ollama.com/library/mistral-small:22b"
+  },
+  {
+    "key": "mistral-small:24b",
+    "tag": "mistral-small:24b",
+    "state": "Verified",
+    "bytes": 14333921662,
+    "revision": "sha256:8039dd90c1138d772437a0779a33b7349efd5d9cca71edcd26e4dd463f90439d",
+    "url": "https://ollama.com/library/mistral-small:24b"
+  },
+  {
+    "key": "ministral:3b",
+    "tag": "ministral:3b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "ministral:8b",
+    "tag": "ministral:8b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "mixtral:8x7b",
+    "tag": "mixtral:8x7b",
+    "state": "Verified",
+    "bytes": 26443602516,
+    "revision": "sha256:a3b6bef0f836ff29ddb576a80eeb1b7def43ec9b809466f62e96adb871fe8498",
+    "url": "https://ollama.com/library/mixtral:8x7b"
+  },
+  {
+    "key": "glm4:9b",
+    "tag": "glm4:9b",
+    "state": "Verified",
+    "bytes": 5455326235,
+    "revision": "sha256:5b699761eca535dc55047ad9d2dbf54e3b8697709419ef78a70503ed4bfbcf44",
+    "url": "https://ollama.com/library/glm4:9b"
+  },
+  {
+    "key": "yi:6b",
+    "tag": "yi:6b",
+    "state": "Verified",
+    "bytes": 3479338641,
+    "revision": "sha256:a7f031bb846ffb148caf7c67f4ad50bf0487f2c0b13882cff74b9668674e959a",
+    "url": "https://ollama.com/library/yi:6b"
+  },
+  {
+    "key": "yi:9b",
+    "tag": "yi:9b",
+    "state": "Verified",
+    "bytes": 5037006897,
+    "revision": "sha256:3af70141e8ebd597c62c01a8521b8833656e9a734bfb258803bc2ea21987587a",
+    "url": "https://ollama.com/library/yi:9b"
+  },
+  {
+    "key": "yi:34b",
+    "tag": "yi:34b",
+    "state": "Verified",
+    "bytes": 19466541426,
+    "revision": "sha256:ff94bc7c1b7a4792e2fb6a9e8d1062e205c97180b18cc93c4ec943961bd8ab53",
+    "url": "https://ollama.com/library/yi:34b"
+  },
+  {
+    "key": "yi-1.5:6b",
+    "tag": "yi:yi-1.5:6b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "yi-1.5:9b",
+    "tag": "yi:yi-1.5:9b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "yi-1.5:34b",
+    "tag": "yi:yi-1.5:34b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internlm2.5:1.8b",
+    "tag": "internlm2.5:1.8b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internlm2.5:7b",
+    "tag": "internlm2.5:7b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internlm2.5:20b",
+    "tag": "internlm2.5:20b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "falcon:7b",
+    "tag": "falcon:7b",
+    "state": "Verified",
+    "bytes": 4210994570,
+    "revision": "sha256:4280f7257e73108cddb43de89eb9fa28350a21aaaf997b5935719f9de0281563",
+    "url": "https://ollama.com/library/falcon:7b"
+  },
+  {
+    "key": "falcon:11b",
+    "tag": "falcon:11b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "falcon:40b",
+    "tag": "falcon:40b",
+    "state": "Verified",
+    "bytes": 23808463019,
+    "revision": "sha256:bc9368437a24284c4dc3b9e3813d21162639ced55fc81a2830e39c17070f803a",
+    "url": "https://ollama.com/library/falcon:40b"
+  },
+  {
+    "key": "falcon3:1b",
+    "tag": "falcon3:1b",
+    "state": "Verified",
+    "bytes": 1778723263,
+    "revision": "sha256:5449d006a9c78700d1e319d00d6cc0fa4b92fac29d72ef0d7e2854ec32fe5c13",
+    "url": "https://ollama.com/library/falcon3:1b"
+  },
+  {
+    "key": "falcon3:3b",
+    "tag": "falcon3:3b",
+    "state": "Verified",
+    "bytes": 2005697057,
+    "revision": "sha256:784a7eab5b891a30c0b57300c1c6da7022b02665fc5a12c1c817650575c10917",
+    "url": "https://ollama.com/library/falcon3:3b"
+  },
+  {
+    "key": "falcon3:7b",
+    "tag": "falcon3:7b",
+    "state": "Verified",
+    "bytes": 4569738977,
+    "revision": "sha256:472ea1c89f64f932368963bfb8c7f54bd797f2161932cf0a72766a587b2e586d",
+    "url": "https://ollama.com/library/falcon3:7b"
+  },
+  {
+    "key": "falcon3:10b",
+    "tag": "falcon3:10b",
+    "state": "Verified",
+    "bytes": 6287534018,
+    "revision": "sha256:1653ff122acd9292fe21a097c0f08ce419439be595b312d6d6d06ee33df91b88",
+    "url": "https://ollama.com/library/falcon3:10b"
+  },
+  {
+    "key": "granite3-dense:2b",
+    "tag": "granite3-dense:2b",
+    "state": "Verified",
+    "bytes": 1601931868,
+    "revision": "sha256:5c2e6f3112f4f396c4c5221e4b5c85d002d17d06911604cd56b9359d7e6e5f7a",
+    "url": "https://ollama.com/library/granite3-dense:2b"
+  },
+  {
+    "key": "granite3-dense:3b",
+    "tag": "granite3-dense:3b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "granite3-dense:8b",
+    "tag": "granite3-dense:8b",
+    "state": "Verified",
+    "bytes": 4942868540,
+    "revision": "sha256:199456d876ee4dd9e0baaf00416ebae22cb1664784e11eaf35e2d95588d2afa5",
+    "url": "https://ollama.com/library/granite3-dense:8b"
+  },
+  {
+    "key": "olmo2:7b",
+    "tag": "olmo2:7b",
+    "state": "Verified",
+    "bytes": 4472032405,
+    "revision": "sha256:4208d3b406db076e1569c97a2fb67cf9c86b845544c1a61ff218259daf9e3538",
+    "url": "https://ollama.com/library/olmo2:7b"
+  },
+  {
+    "key": "olmo2:13b",
+    "tag": "olmo2:13b",
+    "state": "Verified",
+    "bytes": 8354361686,
+    "revision": "sha256:6c279ebc980fb07ca7b49cccf17b5faef6a73082cac4b3d44d2226981de676da",
+    "url": "https://ollama.com/library/olmo2:13b"
+  },
+  {
+    "key": "olmo2:32b",
+    "tag": "olmo2:32b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "smollm2:135m",
+    "tag": "smollm2:135m",
+    "state": "Verified",
+    "bytes": 270898672,
+    "revision": "sha256:9077fe9d2ae1a4a41a868836b56b8163731a8fe16621397028c2c76f838c6907",
+    "url": "https://ollama.com/library/smollm2:135m"
+  },
+  {
+    "key": "smollm2:360m",
+    "tag": "smollm2:360m",
+    "state": "Verified",
+    "bytes": 725566512,
+    "revision": "sha256:297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b",
+    "url": "https://ollama.com/library/smollm2:360m"
+  },
+  {
+    "key": "smollm2:1.7b",
+    "tag": "smollm2:1.7b",
+    "state": "Verified",
+    "bytes": 1820428533,
+    "revision": "sha256:cef4a1e09247f018ca0c482ad4c2ce1474aba5e87f245dacf97f07948d05d8b4",
+    "url": "https://ollama.com/library/smollm2:1.7b"
+  },
+  {
+    "key": "smollm3:3b",
+    "tag": "smollm3:latest",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "tinyllama:1.1b",
+    "tag": "tinyllama:latest",
+    "state": "Verified",
+    "bytes": 637700138,
+    "revision": "sha256:2644915ede352ea7bdfaff0bfac0be74c719d5d5202acb63a6fb095b52f394a4",
+    "url": "https://ollama.com/library/tinyllama:latest"
+  },
+  {
+    "key": "stablelm2:1.6b",
+    "tag": "stablelm2:1.6b",
+    "state": "Verified",
+    "bytes": 982790462,
+    "revision": "sha256:714a6116cffa8b415b52c62a7a2d09ba6227ed733baa0025c937a36aee5504f3",
+    "url": "https://ollama.com/library/stablelm2:1.6b"
+  },
+  {
+    "key": "stablelm2:12b",
+    "tag": "stablelm2:12b",
+    "state": "Verified",
+    "bytes": 6968905631,
+    "revision": "sha256:34b434945650ee1679f2f0a10d2f9d7f3ca4969baced86452b655c816f40587b",
+    "url": "https://ollama.com/library/stablelm2:12b"
+  },
+  {
+    "key": "stablelm-zephyr:3b",
+    "tag": "stablelm-zephyr:3b",
+    "state": "Verified",
+    "bytes": 1608579394,
+    "revision": "sha256:0a108dbd846e2b0ee264a71a28e50ac18e7f1601eeb2d677217602d32644bf24",
+    "url": "https://ollama.com/library/stablelm-zephyr:3b"
+  },
+  {
+    "key": "openelm:270m",
+    "tag": "openelm:270m",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "openelm:450m",
+    "tag": "openelm:450m",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "openelm:1.1b",
+    "tag": "openelm:1.1b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "openelm:3b",
+    "tag": "openelm:3b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "rwkv:1b",
+    "tag": "rwkv:1b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "rwkv:3b",
+    "tag": "rwkv:3b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "rwkv:7b",
+    "tag": "rwkv:7b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "rwkv:14b",
+    "tag": "rwkv:14b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "command-r:35b",
+    "tag": "command-r:35b",
+    "state": "Verified",
+    "bytes": 18719506654,
+    "revision": "sha256:7d96360d357f979f63a2be43d5bde200bfcbead950a4072e805d2196ae589aaa",
+    "url": "https://ollama.com/library/command-r:35b"
+  },
+  {
+    "key": "command-r-plus:104b",
+    "tag": "command-r-plus:104b",
+    "state": "Verified",
+    "bytes": 59221118559,
+    "revision": "sha256:e61b6b184f387259db04c038bfdccfad5e1ef9d4f6ea7ae112d3284eafcd23a0",
+    "url": "https://ollama.com/library/command-r-plus:104b"
+  },
+  {
+    "key": "solar:10.7b",
+    "tag": "solar:latest",
+    "state": "Verified",
+    "bytes": 6072384211,
+    "revision": "sha256:059fdabbe6e66af42bb0e9fa07d9dd359c085d5973df1345d94327e9117d9cd9",
+    "url": "https://ollama.com/library/solar:latest"
+  },
+  {
+    "key": "exaone3.5:2.4b",
+    "tag": "exaone3.5:2.4b",
+    "state": "Verified",
+    "bytes": 1644933401,
+    "revision": "sha256:13644fc3d28eaaff502f903406496cad15df31e367cb7be988c132def104ba42",
+    "url": "https://ollama.com/library/exaone3.5:2.4b"
+  },
+  {
+    "key": "exaone3.5:7.8b",
+    "tag": "exaone3.5:7.8b",
+    "state": "Verified",
+    "bytes": 4770664857,
+    "revision": "sha256:c7c4e3d1ca22fe9225f18b35eb719f67e2ca96a42e7fd17294a45b83ba8fbf03",
+    "url": "https://ollama.com/library/exaone3.5:7.8b"
+  },
+  {
+    "key": "exaone3.5:32b",
+    "tag": "exaone3.5:32b",
+    "state": "Verified",
+    "bytes": 19343762650,
+    "revision": "sha256:f2f69abac3dadd89fb740b06e78a529baf0295d70b7a96b48c6bb9061a7e247b",
+    "url": "https://ollama.com/library/exaone3.5:32b"
+  },
+  {
+    "key": "qwen2.5vl:3b",
+    "tag": "qwen2.5vl:3b",
+    "state": "Verified",
+    "bytes": 3200627168,
+    "revision": "sha256:fb90415cde1ef08aa669ae74b082d49b158729b6db1ab183c941417d507e71a1",
+    "url": "https://ollama.com/library/qwen2.5vl:3b"
+  },
+  {
+    "key": "qwen2.5vl:7b",
+    "tag": "qwen2.5vl:7b",
+    "state": "Verified",
+    "bytes": 5969245856,
+    "revision": "sha256:5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc",
+    "url": "https://ollama.com/library/qwen2.5vl:7b"
+  },
+  {
+    "key": "qwen2.5vl:32b",
+    "tag": "qwen2.5vl:32b",
+    "state": "Verified",
+    "bytes": 21159310657,
+    "revision": "sha256:3edc3a52fe988de3e8ba4f99ac1f21a1bbc35e1af32a74983fe4e1667d6b6188",
+    "url": "https://ollama.com/library/qwen2.5vl:32b"
+  },
+  {
+    "key": "qwen2.5vl:72b",
+    "tag": "qwen2.5vl:72b",
+    "state": "Verified",
+    "bytes": 48709042849,
+    "revision": "sha256:05ea68274581d182f474987ced445c380fccff8c0f9ef8a9bdb48c4ee2ba9620",
+    "url": "https://ollama.com/library/qwen2.5vl:72b"
+  },
+  {
+    "key": "qwen3-vl:2b",
+    "tag": "qwen3-vl:2b",
+    "state": "Verified",
+    "bytes": 1889519687,
+    "revision": "sha256:0635d9d857d497aeadba3d7d27485746c50554446f9f6ec01ef39788221adbe8",
+    "url": "https://ollama.com/library/qwen3-vl:2b"
+  },
+  {
+    "key": "qwen3-vl:4b",
+    "tag": "qwen3-vl:4b",
+    "state": "Verified",
+    "bytes": 3336619180,
+    "revision": "sha256:a1b29c246319cdcb1f3842f36d29f198f737c0cf516ba1bcba34b1b974e87980",
+    "url": "https://ollama.com/library/qwen3-vl:4b"
+  },
+  {
+    "key": "qwen3-vl:8b",
+    "tag": "qwen3-vl:8b",
+    "state": "Verified",
+    "bytes": 6190971699,
+    "revision": "sha256:9cf69da2b16d097f7def535917c4b55a95d6c7ee5700eb69ab86b01b3cfca487",
+    "url": "https://ollama.com/library/qwen3-vl:8b"
+  },
+  {
+    "key": "qwen3-vl:30b",
+    "tag": "qwen3-vl:30b",
+    "state": "Verified",
+    "bytes": 19595410062,
+    "revision": "sha256:eda0be1008774ea4e575187712b9a3b1201f3e66e7ecff899cc295db1cf00248",
+    "url": "https://ollama.com/library/qwen3-vl:30b"
+  },
+  {
+    "key": "qwen3-vl:32b",
+    "tag": "qwen3-vl:32b",
+    "state": "Verified",
+    "bytes": 20910297800,
+    "revision": "sha256:ff2e46876908853b8d0872595047c46d599d970056277e4864c8a1f0fd93fd3b",
+    "url": "https://ollama.com/library/qwen3-vl:32b"
+  },
+  {
+    "key": "llama3.2-vision:11b",
+    "tag": "llama3.2-vision:11b",
+    "state": "Verified",
+    "bytes": 7816589186,
+    "revision": "sha256:6f2f9757ae97e8a3f8ea33d6adb2b11d93d9a35bef277cd2c0b1b5af8e8d0b1e",
+    "url": "https://ollama.com/library/llama3.2-vision:11b"
+  },
+  {
+    "key": "llama3.2-vision:90b",
+    "tag": "llama3.2-vision:90b",
+    "state": "Verified",
+    "bytes": 54622563330,
+    "revision": "sha256:bee2a956f3a8be0bb75573def7b772f841558f21249bd6396b0f5838e974e064",
+    "url": "https://ollama.com/library/llama3.2-vision:90b"
+  },
+  {
+    "key": "minicpm-v:2.6",
+    "tag": "minicpm-v:8b",
+    "state": "Verified",
+    "bytes": 5473838466,
+    "revision": "sha256:c92bfad0120556eda311984f1ac2f0d0a589b8d68c4053c13486b526276aa205",
+    "url": "https://ollama.com/library/minicpm-v:8b"
+  },
+  {
+    "key": "minicpm-v:4.5",
+    "tag": "minicpm-v:4.5",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "phi3.5-vision:4.2b",
+    "tag": "phi3.5-vision:4.2b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "phi4-multimodal:5.6b",
+    "tag": "phi4-multimodal:5.6b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "llava:7b",
+    "tag": "llava:7b",
+    "state": "Verified",
+    "bytes": 4733363377,
+    "revision": "sha256:8dd30f6b0cb19f555f2c7a7ebda861449ea2cc76bf1f44e262931f45fc81d081",
+    "url": "https://ollama.com/library/llava:7b"
+  },
+  {
+    "key": "llava:13b",
+    "tag": "llava:13b",
+    "state": "Verified",
+    "bytes": 8011256494,
+    "revision": "sha256:0d0eb4d7f485d7d0a21fd9b0c1d5b04da481d2150a097e81b64acb59758fdef6",
+    "url": "https://ollama.com/library/llava:13b"
+  },
+  {
+    "key": "llava:34b",
+    "tag": "llava:34b",
+    "state": "Verified",
+    "bytes": 20166497526,
+    "revision": "sha256:3d2d24f4667475bd28d515495b0dcc03b5a951be261a0babdb82087fc11620ee",
+    "url": "https://ollama.com/library/llava:34b"
+  },
+  {
+    "key": "llava-next:7b",
+    "tag": "llava-next:7b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "llava-next:13b",
+    "tag": "llava-next:13b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "llava-next:34b",
+    "tag": "llava-next:34b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "llava-onevision:0.5b",
+    "tag": "llava-onevision:0.5b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "llava-onevision:7b",
+    "tag": "llava-onevision:7b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "llava-onevision:72b",
+    "tag": "llava-onevision:72b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internvl2:1b",
+    "tag": "internvl2:1b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internvl2:2b",
+    "tag": "internvl2:2b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internvl2:4b",
+    "tag": "internvl2:4b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internvl2:8b",
+    "tag": "internvl2:8b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internvl2:26b",
+    "tag": "internvl2:26b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "internvl2:40b",
+    "tag": "internvl2:40b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "moondream:1b",
+    "tag": "moondream:1b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "moondream:2b",
+    "tag": "moondream:latest",
+    "state": "Verified",
+    "bytes": 1738451197,
+    "revision": "sha256:55fc3abd386771e5b5d1bbcc732f3c3f4df6e9f9f08f1131f9cc27ba2d1eec5b",
+    "url": "https://ollama.com/library/moondream:latest"
+  },
+  {
+    "key": "smolvlm:256m",
+    "tag": "smolvlm:256m",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "smolvlm:500m",
+    "tag": "smolvlm:500m",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "smolvlm:2.2b",
+    "tag": "smolvlm:2.2b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "florence2:base",
+    "tag": "florence2:base",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "florence2:large",
+    "tag": "florence2:large",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "deepseek-vl2:tiny",
+    "tag": "deepseek-vl2:tiny",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "deepseek-vl2:small",
+    "tag": "deepseek-vl2:small",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "deepseek-vl2:27b",
+    "tag": "deepseek-vl2:27b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "pixtral:12b",
+    "tag": "pixtral:12b",
+    "state": "No verified Ollama library tag"
+  },
+  {
+    "key": "bonsai-2.5:27b",
+    "tag": "frob/ternary-bonsai-2.5:27b",
+    "state": "Verified",
+    "bytes": 8302452245,
+    "revision": "sha256:a97081ec601c41a557a80536bef1a507dadf780052d7f3c4c2e5f718e086a394",
+    "license": "Apache-2.0",
+    "parameters": "26.9B",
+    "quantization": "Q2_0",
+    "url": "https://ollama.com/frob/ternary-bonsai-2.5:27b"
+  },
+  {
+    "key": "qwen4:35b-a3b",
+    "tag": "qwen4:35b-a3b",
+    "state": "Verified",
+    "requires": "0.40.21",
+    "bytes": 36981025364,
+    "revision": "sha256:2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
+    "parameters": "56.4B total in Ollama package",
+    "quantization": "Q4_K_M",
+    "license": "Apache-2.0",
+    "url": "https://ollama.com/library/qwen4:35b-a3b"
+  }
+]

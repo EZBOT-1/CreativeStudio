@@ -1,0 +1,26 @@
+# Creative Studio MCP
+
+Install Creative Studio 0.9.21 and open Manage Models to install a workflow.
+Register CreativeStudio-MCP.exe as a local stdio MCP server in your AI client.
+Use the full path to the executable in the directory you selected during installation.
+
+Example for clients that accept mcpServers JSON:
+
+{
+  "mcpServers": {
+    "creative-studio": {
+      "command": "C:\\Users\\YourName\\AppData\\Local\\Creative Studio\\CreativeStudio\\CreativeStudio-MCP.exe",
+      "args": []
+    }
+  }
+}
+
+Call list_workflows, then workflow_inputs to get the upload slot IDs.
+Call generate with the workflow ID, optional prompt, and input slots mapped to
+absolute local media paths. Poll generation_status for the output path.
+cancel_generation cancels the current session's job. Keep the MCP client
+connected until generation completes.
+
+This interface uses installed local ComfyUI templates. Install checkpoints in
+Creative Studio before running them. Outputs are saved in the app's generated
+files. The desktop app does not need to be open.

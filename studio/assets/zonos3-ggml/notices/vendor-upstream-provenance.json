@@ -1,0 +1,20 @@
+[
+  {
+    "path": "vendor-upstream-licenses/cpp-httplib-v0.18.3-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/yhirose/cpp-httplib/v0.18.3/LICENSE",
+    "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b",
+    "bytes": 1075
+  },
+  {
+    "path": "vendor-upstream-licenses/nlohmann-json-v3.11.3-LICENSE.MIT.txt",
+    "url": "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/LICENSE.MIT",
+    "sha256": "86b998c792894ccb911a1cb7994f7a9652894e7a094c0b5e45be2f553f45cf14",
+    "bytes": 1076
+  },
+  {
+    "path": "vendor-upstream-licenses/nlohmann-json-v3.11.3-Apache-2.0.txt",
+    "url": "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/LICENSES/Apache-2.0.txt",
+    "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+    "bytes": 10280
+  }
+]

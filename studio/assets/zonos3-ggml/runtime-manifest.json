@@ -1,0 +1,330 @@
+{
+  "source_revision": "77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74",
+  "device": "cpu",
+  "architecture": "Windows x86_64 AVX2/BMI2",
+  "source_url": "https://github.com/Zyphra/ZONOS3-Mini/tree/77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74",
+  "model_revision": "8843977b1f3340c2bd8d7082692809ad5189e33c",
+  "build_profile": "Official release fat LTO, CPU-only static CLI, isolated LLVM-MinGW GNULLVM; narrow GNU compatibility patch recorded in notices.",
+  "files": [
+    {
+      "path": "notices/build-provenance/CMake GNU Compatibility Original.sha256",
+      "bytes": 95,
+      "sha256": "94210d83af0a76abdaa5e70dce3ba4a0576738ffd894e079e32c8c4baa193669"
+    },
+    {
+      "path": "notices/build-provenance/CMake GNU Compatibility.patch",
+      "bytes": 1457,
+      "sha256": "99c2de9d60e9529b8551b0747cd5bb4e7299b2b2cd8113c4c6f7f502371b110b"
+    },
+    {
+      "path": "notices/build-provenance/toolchain-artifact-manifest.json",
+      "bytes": 1501,
+      "sha256": "14567deabb732cff6db748e5d28aee8f68a481f340c46906e7f2ff332c0cade6"
+    },
+    {
+      "path": "notices/cargo-crates/aho-corasick-1.1.5/COPYING",
+      "bytes": 126,
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+    },
+    {
+      "path": "notices/cargo-crates/aho-corasick-1.1.5/LICENSE-MIT",
+      "bytes": 1081,
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+    },
+    {
+      "path": "notices/cargo-crates/aho-corasick-1.1.5/UNLICENSE",
+      "bytes": 1211,
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    },
+    {
+      "path": "notices/cargo-crates/bit-set-0.8.0/LICENSE-APACHE",
+      "bytes": 10850,
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+    },
+    {
+      "path": "notices/cargo-crates/bit-set-0.8.0/LICENSE-MIT",
+      "bytes": 1071,
+      "sha256": "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7"
+    },
+    {
+      "path": "notices/cargo-crates/bit-vec-0.8.0/LICENSE-APACHE",
+      "bytes": 10850,
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+    },
+    {
+      "path": "notices/cargo-crates/bit-vec-0.8.0/LICENSE-MIT",
+      "bytes": 1071,
+      "sha256": "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7"
+    },
+    {
+      "path": "notices/cargo-crates/fancy-regex-0.20.2/LICENSE",
+      "bytes": 1081,
+      "sha256": "3bc70e239e91272782006c638fc0452a714d384224f11f0923036b7be07cf9b5"
+    },
+    {
+      "path": "notices/cargo-crates/memchr-2.8.3/COPYING",
+      "bytes": 126,
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+    },
+    {
+      "path": "notices/cargo-crates/memchr-2.8.3/LICENSE-MIT",
+      "bytes": 1081,
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+    },
+    {
+      "path": "notices/cargo-crates/memchr-2.8.3/UNLICENSE",
+      "bytes": 1211,
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    },
+    {
+      "path": "notices/cargo-crates/regex-1.13.1/LICENSE-APACHE",
+      "bytes": 10847,
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "path": "notices/cargo-crates/regex-1.13.1/LICENSE-MIT",
+      "bytes": 1071,
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "path": "notices/cargo-crates/regex-automata-0.4.18/LICENSE-APACHE",
+      "bytes": 10847,
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "path": "notices/cargo-crates/regex-automata-0.4.18/LICENSE-MIT",
+      "bytes": 1071,
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "path": "notices/cargo-crates/regex-syntax-0.8.11/LICENSE-APACHE",
+      "bytes": 10847,
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "path": "notices/cargo-crates/regex-syntax-0.8.11/LICENSE-MIT",
+      "bytes": 1071,
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    {
+      "path": "notices/ggml/LICENSE",
+      "bytes": 1099,
+      "sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285"
+    },
+    {
+      "path": "notices/llvm-mingw/LICENSE.TXT",
+      "bytes": 15141,
+      "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+    },
+    {
+      "path": "notices/README.txt",
+      "bytes": 715,
+      "sha256": "271095edd184bc0c1a2653b942e1f72038782333f266e5262b31c3c636932a86"
+    },
+    {
+      "path": "notices/runtime-notice-provenance.json",
+      "bytes": 20747,
+      "sha256": "f884612b0fe5d5efaa2d9ab9c9cba60a2bee9e3166bd7f3dbdadc4556a0fbd0e"
+    },
+    {
+      "path": "notices/rust-std/COPYRIGHT-library.html",
+      "bytes": 1512515,
+      "sha256": "626556344c12679d7cab2c1aa2ce80de01937b62c2c88c62f0650a469be18799"
+    },
+    {
+      "path": "notices/rust-std/COPYRIGHT.html",
+      "bytes": 14304607,
+      "sha256": "d5a611d33c23248dec086ca86ce6123ecfc26b2b9666e34beaa4dda012d53e4b"
+    },
+    {
+      "path": "notices/rust-std/licenses/Apache-2.0.txt",
+      "bytes": 10280,
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+    },
+    {
+      "path": "notices/rust-std/licenses/BSD-2-Clause.txt",
+      "bytes": 1267,
+      "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+    },
+    {
+      "path": "notices/rust-std/licenses/CC-BY-SA-4.0.txt",
+      "bytes": 20137,
+      "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2"
+    },
+    {
+      "path": "notices/rust-std/licenses/GCC-exception-3.1.txt",
+      "bytes": 3320,
+      "sha256": "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54"
+    },
+    {
+      "path": "notices/rust-std/licenses/GPL-2.0-only.txt",
+      "bytes": 17642,
+      "sha256": "54b212ba1f97f6948fa5486239ab505dd820b02e50cbfd296b4062c8609a70af"
+    },
+    {
+      "path": "notices/rust-std/licenses/GPL-3.0-or-later.txt",
+      "bytes": 34795,
+      "sha256": "05315fce6c35f79b8a35454828995fa26336f235895ac64557abc028f4ffcea2"
+    },
+    {
+      "path": "notices/rust-std/licenses/ISC.txt",
+      "bytes": 730,
+      "sha256": "0ff61769b238634e042ab759dddfd104a8e69d091e3600ae3410e401a6164381"
+    },
+    {
+      "path": "notices/rust-std/licenses/LLVM-exception.txt",
+      "bytes": 919,
+      "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e"
+    },
+    {
+      "path": "notices/rust-std/licenses/MIT.txt",
+      "bytes": 1078,
+      "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+    },
+    {
+      "path": "notices/rust-std/licenses/NCSA.txt",
+      "bytes": 1676,
+      "sha256": "39cb0234065c92b9e6cee3830cbb52b1aa289aa8fe9ba2e66730fec5cf05c630"
+    },
+    {
+      "path": "notices/rust-std/licenses/OFL-1.1.txt",
+      "bytes": 4016,
+      "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd"
+    },
+    {
+      "path": "notices/rust-std/licenses/Unicode-3.0.txt",
+      "bytes": 1995,
+      "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+    },
+    {
+      "path": "notices/SHA256-MANIFEST.json",
+      "bytes": 10341,
+      "sha256": "439276564d0dac306408ebf3773c149391219bad223518abc7fd29b1ab50dc78"
+    },
+    {
+      "path": "notices/vendor/header-source-with-notices/httplib.h",
+      "bytes": 354552,
+      "sha256": "d47579b1d08cdc5eb9db17685502fcb7aff2cf869420053ebd1475d2e1ba90ac"
+    },
+    {
+      "path": "notices/vendor/header-source-with-notices/json.hpp",
+      "bytes": 944740,
+      "sha256": "853b2eb3bf7632c949f4a2dd6fb8a629c5ff25cc0059d29c7d21915dc719487f"
+    },
+    {
+      "path": "notices/vendor/header-source-with-notices/pocketfft_hdronly.hpp",
+      "bytes": 125657,
+      "sha256": "bc0095b216ec71fd66686e6b7f4d572c2d1af7f2f44848dde8071426f5d5f16d"
+    },
+    {
+      "path": "notices/vendor/json-schema-validator/LICENSE",
+      "bytes": 1189,
+      "sha256": "d55b2bc6732786a983e3bcf072a9cc27b36c3875e626ca41e5cf72533c9986e8"
+    },
+    {
+      "path": "notices/vendor/lmdb/COPYRIGHT",
+      "bytes": 735,
+      "sha256": "2aee9b73fb2f4288adc6fc37f288ef87807ceffd26ae8434715257f08d436aa9"
+    },
+    {
+      "path": "notices/vendor/lmdb/LICENSE",
+      "bytes": 2261,
+      "sha256": "8c85bad5f17963cafe0e54a3b2075c6daf255407ab3833f67d4371a9e757f45c"
+    },
+    {
+      "path": "notices/vendor-upstream-licenses/cpp-httplib-v0.18.3-LICENSE.txt",
+      "bytes": 1075,
+      "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b"
+    },
+    {
+      "path": "notices/vendor-upstream-licenses/nlohmann-json-v3.11.3-Apache-2.0.txt",
+      "bytes": 10280,
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+    },
+    {
+      "path": "notices/vendor-upstream-licenses/nlohmann-json-v3.11.3-LICENSE.MIT.txt",
+      "bytes": 1076,
+      "sha256": "86b998c792894ccb911a1cb7994f7a9652894e7a094c0b5e45be2f553f45cf14"
+    },
+    {
+      "path": "notices/vendor-upstream-provenance.json",
+      "bytes": 836,
+      "sha256": "a8a01f19f321b3ad2be374c0bea491fa0d3e794ce432599931cf053c39ee2ecd"
+    },
+    {
+      "path": "notices/zonos3/LICENSE",
+      "bytes": 1090,
+      "sha256": "a11c0e2e0942bd8f21f0fd43a764bd8528aae3d89e6b9bad0e34f62defa6b78e"
+    },
+    {
+      "path": "notices/zonos3/NOTICE",
+      "bytes": 3995,
+      "sha256": "ce6d1842ddfcbc31adacdc07ee2e9c8e9df2e195e7c4bd03cf3f289c62f9ae72"
+    },
+    {
+      "path": "notices/zonos3/third-party-licenses/fusealign-multilingual-Apache-2.0.txt",
+      "bytes": 11560,
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+    },
+    {
+      "path": "notices/zonos3/third-party-licenses/mini-sglang-MIT.txt",
+      "bytes": 1089,
+      "sha256": "07615930e9979d921d57ca4c426406b2ef4aff66c3fea4baea1c59f8d54cefe9"
+    },
+    {
+      "path": "notices/zonos3/third-party-licenses/mlx-lm-MIT.txt",
+      "bytes": 1087,
+      "sha256": "e93675e97d080c4fcfef6dd530448b9a6fd7c1ad43c736d593537079cd669d3d"
+    },
+    {
+      "path": "notices/zonos3/third-party-licenses/nemo-Apache-2.0.txt",
+      "bytes": 11560,
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+    },
+    {
+      "path": "notices/zonos3/third-party-licenses/sacremoses-MIT.txt",
+      "bytes": 1087,
+      "sha256": "b7a0a2b2ad262b65979c1203151ffb98ad9e637520a4256f1b8b4e989ca58b37"
+    },
+    {
+      "path": "notices/zonos3/third-party-licenses/unicode-3.0.txt",
+      "bytes": 2041,
+      "sha256": "dfcea32f9753cb85d1956a7fc8036f6f868d195fd2e9f14ce2d898f04902a57d"
+    },
+    {
+      "path": "notices/zonos3/third-party-licenses/z-speech-alignment-MIT.txt",
+      "bytes": 1093,
+      "sha256": "01b136ec0392688dec7d71b10b781aafb7020061d82b4fdcf983123b37d34bc9"
+    },
+    {
+      "path": "notices/zyphra-textnorm/LICENSE",
+      "bytes": 1090,
+      "sha256": "a11c0e2e0942bd8f21f0fd43a764bd8528aae3d89e6b9bad0e34f62defa6b78e"
+    },
+    {
+      "path": "notices/zyphra-textnorm/licenses/nemo-Apache-2.0.txt",
+      "bytes": 11560,
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+    },
+    {
+      "path": "notices/zyphra-textnorm/licenses/sacremoses-MIT.txt",
+      "bytes": 1087,
+      "sha256": "b7a0a2b2ad262b65979c1203151ffb98ad9e637520a4256f1b8b4e989ca58b37"
+    },
+    {
+      "path": "notices/zyphra-textnorm/licenses/unicode-3.0.txt",
+      "bytes": 2041,
+      "sha256": "dfcea32f9753cb85d1956a7fc8036f6f868d195fd2e9f14ce2d898f04902a57d"
+    },
+    {
+      "path": "notices/zyphra-textnorm/NOTICE",
+      "bytes": 2052,
+      "sha256": "1336578bbe03556abdf022397351672eafff0e604354acc10f2d18de2c530424"
+    },
+    {
+      "path": "zonos3-cli.exe",
+      "bytes": 39183872,
+      "sha256": "34a6f991928648a13282261288c8055009cd41ce0d86a196f34c9a8da4f354c7"
+    }
+  ]
+}

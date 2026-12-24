@@ -1,0 +1,1592 @@
+{
+  "qwen3-tts-0-6b": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base/blob/5d83992436eae1d760afd27aff78a71d676296fc/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen3-tts-1-7b": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/blob/fd4b254389122332181a7c3db7f27e918eec64e3/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "chatterbox-turbo": {
+    "speed": 5,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/ResembleAI/chatterbox-turbo/blob/749d1c1a46eb10492095d68fbcf55691ccf137cd/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "chatterbox-original": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/ResembleAI/chatterbox/blob/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "chatterbox-multilingual": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/ResembleAI/chatterbox/blob/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "f5-tts": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/SWivid/F5-TTS/blob/84e5a410d9cead4de2f847e7c9369a6440bdfaca/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "e2-tts": {
+    "speed": 3,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/SWivid/E2-TTS/blob/851141880b5ca38050025e98dfdee27dc553f86e/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "cosyvoice-2": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/FunAudioLLM/CosyVoice2-0.5B/blob/eec1ae6c79877dbd9379285cf8789c9e0879293d/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "cosyvoice-3": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/blob/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "fish-speech-1-5": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/fishaudio/fish-speech-1.5/blob/275a984d33c33659e39eed41ff5bcd6e67517f4c/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "fish-speech-s2-pro": {
+    "speed": 2,
+    "quality": 5,
+    "sources": [
+      "https://huggingface.co/fishaudio/s2-pro/blob/1de9996b6be38b745688de084d87a5633f714e4e/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "kokoro-82m": {
+    "speed": 5,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/hexgrad/Kokoro-82M/blob/f3ff3571791e39611d31c381e3a41a3af07b4987/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "xtts-v2": {
+    "speed": 3,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/coqui/XTTS-v2/blob/6c2b0d75eae4b7047358e3b6bd9325f857d43f77/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "orpheus-tts-3b": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/canopylabs/orpheus-3b-0.1-ft"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "spark-tts": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/SparkAudio/Spark-TTS-0.5B/blob/642071559bfc6346c2359d19dcb6be3f9dd8a05d/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "dia-1-6b": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/nari-labs/Dia-1.6B/blob/257bc72f9b78182ccc6fa07675a9ae4c1a44e2cd/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "tada-1b": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/HumeAI/tada-1b/blob/39a987c813d70bc70587757c3ed82c6e9853077d/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "tada-3b-multilingual": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/HumeAI/tada-3b-ml/blob/713298b823669995b71fdd76ce7826eac90d81da/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "piper-tts": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/rhasspy/piper-voices/blob/e7229f7d33a10e145e109b886d661984201ac3c4/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "melotts": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/myshell-ai/MeloTTS-English/blob/bb4fb7346d566d277ba8c8c7dbfdf6786139b8ef/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "parler-tts": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/parler-tts/parler-tts-mini-v1/blob/0392b9451a601e528fd863bbb0598431fee810d9/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "bark": {
+    "speed": 1,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/suno/bark/blob/70a8a7d34168586dc5d028fa9666aceade177992/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "chattts": {
+    "speed": 3,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/2Noise/ChatTTS/blob/1a3c04a8b0651689bd9242fbb55b1f4b5a9aef84/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "vits": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/facebook/mms-tts-eng/blob/c71de0fe7204c83f1c10820a7d696d0b450048ba/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "mms-tts": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/facebook/mms-tts-eng/blob/c71de0fe7204c83f1c10820a7d696d0b450048ba/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "openvoice": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/myshell-ai/OpenVoice/blob/c70fc8b939bd1d8213994ff7c88e32be39708271/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "openvoice-v2": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/myshell-ai/OpenVoiceV2/blob/f36e7edfe1684461a8343844af60babc2efbb727/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "gpt-sovits": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/lj1995/GPT-SoVITS/blob/8f8857563c040d542de108a2c18b0425abd6c9c5/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "voxcpm": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/openbmb/VoxCPM-0.5B/blob/b2e656f7524303fdaf84591c75bbb87203d7c98d/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "maskgct": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/amphion/MaskGCT/blob/265c6cef07625665d0c28d2faafb1415562379dc/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "megatts-3": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/ByteDance/MegaTTS3/blob/409a7002b006d80f0730fca6f80441b08c10e738/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "flux-1-schnell": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/black-forest-labs/FLUX.1-schnell"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "flux-1-dev": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/black-forest-labs/FLUX.1-dev"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "flux-1-kontext-dev": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "stable-diffusion-1-5": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/blob/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "stable-diffusion-xl": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/462165984030d82259a11f4367a4eed129e94a7b/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "sdxl-turbo": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/stabilityai/sdxl-turbo/blob/71153311d3dbb46851df1931d3ca6e939de83304/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "stable-diffusion-3-5-medium": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/stabilityai/stable-diffusion-3.5-medium"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "stable-diffusion-3-5-large": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/stabilityai/stable-diffusion-3.5-large"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen-image": {
+    "speed": 1,
+    "quality": 5,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen-Image/blob/75e0b4be04f60ec59a75f475837eced720f823b6/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen-image-edit": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen-Image-Edit/blob/ac7f9318f633fc4b5778c59367c8128225f1e3de/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "z-image-turbo": {
+    "speed": 4,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "hidream-i1-fast": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/HiDream-ai/HiDream-I1-Fast/blob/4856a5d8cd6fbd194780ed9f289bdf696d3afc10/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "hidream-i1-dev": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/HiDream-ai/HiDream-I1-Dev/blob/0fad2ea0ccf9a80ddf019ea777eedb27c1ccb232/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "controlnet-sdxl-canny": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/diffusers/controlnet-canny-sdxl-1.0/blob/eb115a19a10d14909256db740ed109532ab1483c/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "controlnet-sd15-canny": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/lllyasviel/control_v11p_sd15_canny/blob/115a470d547982438f70198e353a921996e2e819/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "controlnet-sd15-depth": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/lllyasviel/control_v11f1p_sd15_depth/blob/539f99181d33db39cf1af2e517cd8056785f0a87/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual detail and prompt adherence balanced against model size and sampling cost.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "ace-step-1-5": {
+    "speed": 5,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/ACE-Step/Ace-Step1.5/blob/19671f406d603126926c1b7e2adc169acbcade22/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "ace-step-1-0": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/ACE-Step/ACE-Step-v1-3.5B/blob/82cd0d7b6322bd28cd4e830fe675ddb6180ce36c/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "yue": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/m-a-p/YuE-s1-7B-anneal-en-cot/blob/454c20e1748888800f8e4b3da45125f55482d967/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "musicgen-small": {
+    "speed": 3,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/facebook/musicgen-small/blob/4c8334b02c6ec4e8664a91979669a501ec497792/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "musicgen-medium": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/facebook/musicgen-medium/blob/d3bd7b00761b78ad7a8a05145ee31e7832e9916c/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "musicgen-large": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/facebook/musicgen-large/blob/15ccdc92099879e47b6da12c350cdb71d4eab3ca/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "stable-audio-open": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/stabilityai/stable-audio-open-1.0"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "audioldm-2": {
+    "speed": 3,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/cvssp/audioldm2/blob/c8e7e189d324425c05c4c2f81214041ef4107983/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "riffusion": {
+    "speed": 4,
+    "quality": 2,
+    "sources": [
+      "https://huggingface.co/riffusion/riffusion-model-v1/blob/8f2e752c74e8316c6eb4fdaa6598a46ce1d88af5/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Audio coherence and prompt following; compare instrumental and vocal models separately.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen3-0-6b": {
+    "speed": 5,
+    "quality": 2,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen3-0.6B/blob/c1899de289a04d12100db370d81485cdf75e47ca/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen3-4b": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen3-8b": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen3-8B/blob/b968826d9c46dd6066d109eabc6255188de91218/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen3-14b": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen3-14B/blob/40c069824f4251a91eefaf281ebe4c544efd3e18/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen3-coder-30b-a3b": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct/blob/b2cff646eb4bb1d68355c01b18ae02e7cf42d120/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "gemma-3-4b": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/google/gemma-3-4b-it"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "gemma-3-12b": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/google/gemma-3-12b-it"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "llama-3-2-3b": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "llama-3-1-8b": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "mistral-7b": {
+    "speed": 3,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3/blob/c170c708c41dac9275d15a8fff4eca08d52bab71/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "phi-4-mini": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/microsoft/Phi-4-mini-instruct/blob/cfbefacb99257ffa30c83adab238a50856ac3083/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "phi-4-14b": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/microsoft/phi-4/blob/2db69c1c3e91a05d2c64a3185acfbaf36f744e25/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "deepseek-r1-distill-qwen-7b": {
+    "speed": 2,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-7B/blob/916b56a44061fd5cd7d6a8fb632557ed4f724f60/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "deepseek-r1-distill-qwen-14b": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-14B/blob/1df8507178afcc1bef68cd8c393f61a886323761/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen2-5-coder-7b": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct/blob/c03e6d358207e414f1eca0bb1891e29f1db0e242/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "qwen2-5-coder-14b": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct/blob/aedcc2d42b622764e023cf882b6652e646b95671/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. General/coding/reasoning capability at the listed model size; output length and CPU offloading affect speed.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "hunyuan3d-2-0": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Comfy-Org/Hunyuan-3D-2.0/blob/15c2937a842a1f8cb5cedc840790ef973b583e5f/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "hunyuan3d-2-1": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Comfy-Org/Hunyuan-3D-2.1/blob/d28dcff0eb85a3740955e24cb1d53def66591278/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "trellis": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/microsoft/TRELLIS-image-large/blob/25e0d31ffbebe4b5a97464dd851910efc3002d96/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "trellis-2": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Comfy-Org/TRELLIS.2/blob/430a9d09b2416687018c8fe8edced2ad4858a439/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "stable-fast-3d": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/stabilityai/stable-fast-3d"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "triposr": {
+    "speed": 5,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/stabilityai/TripoSR/blob/5b521936b01fbe1890f6f9baed0254ab6351c04a/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "instantmesh": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/TencentARC/InstantMesh/blob/b785b4ecfb6636ef34a08c748f96f6a5686244d0/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "crm": {
+    "speed": 3,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/Zhengyi/CRM/blob/36283fd567b9a3120a166dfe2f2e0965d96261b0/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "wonder3d": {
+    "speed": 3,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/flamehaze1115/wonder3d-v1.0/blob/d6d2efc033a06a74d3761268de7295c97e6935d2/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "openlrm": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/zxhezexin/openlrm-mix-large-1.1/blob/43d96c7a206ab2a6be5ff8352e786cce2325da83/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "unirig": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/VAST-AI/UniRig/blob/36842e2b5947e9e60f89275b83208c8e74071c63/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Skeleton/skin usefulness and processing cost; deformation quality varies by mesh.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "voice_breeze": {
+    "speed": 3,
+    "quality": 5,
+    "sources": [
+      "https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/3e28c5151381a722f1d8661b4118c298caa77aa4/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Naturalness, speaker/style control and generation architecture; reference length and sampling settings affect both scores.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "pixal": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Comfy-Org/Pixal3D/blob/f37641be376725d324c56626007cc477f1249a69/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "hunyuan3d-multiview": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://huggingface.co/Comfy-Org/Hunyuan-3D-2.0/blob/15c2937a842a1f8cb5cedc840790ef973b583e5f/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "hunyuan3d-multiview-turbo": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://huggingface.co/Comfy-Org/Hunyuan-3D-2.0/blob/15c2937a842a1f8cb5cedc840790ef973b583e5f/README.md"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-hunyuan-video-text-to-video": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/hunyuan_video_text_to_video.json",
+      "https://huggingface.co/comfyanonymous/flux_text_encoders",
+      "https://huggingface.co/Comfy-Org/HunyuanVideo_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-kandinsky5-i2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_kandinsky5_i2v.json",
+      "https://huggingface.co/kandinskylab/Kandinsky-5.0-I2V-Lite-5s",
+      "https://huggingface.co/Kijai/HunyuanVideo_comfy",
+      "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged",
+      "https://huggingface.co/comfyanonymous/flux_text_encoders"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-kandinsky5-t2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_kandinsky5_t2v.json",
+      "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged",
+      "https://huggingface.co/comfyanonymous/flux_text_encoders",
+      "https://huggingface.co/Kijai/HunyuanVideo_comfy",
+      "https://huggingface.co/kandinskylab/Kandinsky-5.0-T2V-Lite-sft-5s"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-canny-to-video": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_canny_to_video.json",
+      "https://huggingface.co/Lightricks/LTX-2-19b-IC-LoRA-Canny-Control",
+      "https://huggingface.co/Lightricks/LTX-2",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-depth-to-video": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_depth_to_video.json",
+      "https://huggingface.co/Lightricks/LTX-2-19b-IC-LoRA-Depth-Control",
+      "https://huggingface.co/Lightricks/LTX-2",
+      "https://huggingface.co/Comfy-Org/ltx-2",
+      "https://huggingface.co/Comfy-Org/lotus",
+      "https://huggingface.co/stabilityai/sd-vae-ft-mse-original"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-i2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_i2v.json",
+      "https://huggingface.co/Lightricks/LTX-2",
+      "https://huggingface.co/Lightricks/LTX-2-19b-LoRA-Camera-Control-Dolly-Left",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-i2v-distilled": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_i2v_distilled.json",
+      "https://huggingface.co/Lightricks/LTX-2",
+      "https://huggingface.co/Lightricks/LTX-2-19b-LoRA-Camera-Control-Dolly-Left",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-t2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_t2v.json",
+      "https://huggingface.co/Lightricks/LTX-2",
+      "https://huggingface.co/Comfy-Org/ltx-2",
+      "https://huggingface.co/Lightricks/LTX-2-19b-LoRA-Camera-Control-Dolly-Left"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-t2v-distilled": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_t2v_distilled.json",
+      "https://huggingface.co/Lightricks/LTX-2",
+      "https://huggingface.co/Lightricks/LTX-2-19b-LoRA-Camera-Control-Dolly-Left",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-wan2-1-flf2v-720-f16": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/wan2.1_flf2v_720_f16.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-wan2-1-fun-control": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/wan2.1_fun_control.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-wan2-1-fun-inp": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/wan2.1_fun_inp.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-3d-triposplat-image-to-gaussian-splat": {
+    "speed": 4,
+    "quality": 3,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/3d_triposplat_image_to_gaussian_splat.json",
+      "https://huggingface.co/Comfy-Org/BiRefNet",
+      "https://huggingface.co/VAST-AI/TripoSplat"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-image-to-video-wan": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_to_video_wan.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-ltxv-image-to-video": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/ltxv_image_to_video.json",
+      "https://huggingface.co/comfyanonymous/flux_text_encoders",
+      "https://huggingface.co/Lightricks/LTX-Video"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-ltxv-text-to-video": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/ltxv_text_to_video.json",
+      "https://huggingface.co/comfyanonymous/flux_text_encoders",
+      "https://huggingface.co/Lightricks/LTX-Video"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-text-to-video-wan": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/text_to_video_wan.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-txt-to-image-to-video": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/txt_to_image_to_video.json",
+      "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0",
+      "https://huggingface.co/stabilityai/stable-video-diffusion-img2vid-xt"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-capybara-v0-1-image-to-video": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_capybara_v0_1_image_to_video.json",
+      "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged",
+      "https://huggingface.co/Comfy-Org/HunyuanImage_2.1_ComfyUI",
+      "https://huggingface.co/Comfy-Org/sigclip_vision_384"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-capybara-v0-1-video-edit": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_capybara_v0_1_video_edit.json",
+      "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged",
+      "https://huggingface.co/Comfy-Org/HunyuanImage_2.1_ComfyUI",
+      "https://huggingface.co/Comfy-Org/sigclip_vision_384"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-causal-forcing-i2v": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_causal_forcing_i2v.json",
+      "https://huggingface.co/TalmajM/causal_forcing_framewise_ComfyUI_repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-hunyuan-video-1-5-720p-i2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_hunyuan_video_1.5_720p_i2v.json",
+      "https://huggingface.co/Comfy-Org/sigclip_vision_384",
+      "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-hunyuan-video-1-5-720p-t2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_hunyuan_video_1.5_720p_t2v.json",
+      "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-3-flf2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_3_flf2v.json",
+      "https://huggingface.co/Lightricks/LTX-2.3-fp8",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-3-i2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_3_i2v.json",
+      "https://huggingface.co/Lightricks/LTX-2.3-fp8",
+      "https://huggingface.co/Comfy-Org/ltx-2.3",
+      "https://huggingface.co/Lightricks/LTX-2.3",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-3-ia2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_3_ia2v.json",
+      "https://huggingface.co/Lightricks/LTX-2.3-fp8",
+      "https://huggingface.co/Lightricks/LTX-2.3",
+      "https://huggingface.co/Comfy-Org/ltx-2.3",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-3-ic-lora": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_3_ic_lora.json",
+      "https://huggingface.co/Lightricks/LTX-2.3-fp8",
+      "https://huggingface.co/Comfy-Org/ltx-2",
+      "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control",
+      "https://huggingface.co/Comfy-Org/MoGe"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-3-id-lora": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_3_id_lora.json",
+      "https://huggingface.co/Lightricks/LTX-2.3-fp8",
+      "https://huggingface.co/Lightricks/LTX-2.3",
+      "https://huggingface.co/Comfy-Org/ltx-2.3",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-3-t2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_3_t2v.json",
+      "https://huggingface.co/Lightricks/LTX-2.3-fp8",
+      "https://huggingface.co/Comfy-Org/ltx-2.3",
+      "https://huggingface.co/Lightricks/LTX-2.3",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-i2v-lora": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_i2v_lora.json",
+      "https://huggingface.co/Lightricks/LTX-2",
+      "https://huggingface.co/Comfy-Org/ltx-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-1-fun-camera-v1-1-1-3B": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2.1_fun_camera_v1.1_1.3B.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-1-fun-camera-v1-1-14B": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2.1_fun_camera_v1.1_14B.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-14B-flf2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_flf2v.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-14B-fun-camera": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_fun_camera.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-14B-fun-control": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_fun_control.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-14B-fun-inpaint": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_fun_inpaint.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-14B-i2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_i2v.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-14B-s2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_s2v.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-14B-t2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_t2v.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-5B-fun-control": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_5B_fun_control.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-5B-fun-inpaint": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_5B_fun_inpaint.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan2-2-5B-ti2v": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_5B_ti2v.json",
+      "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-3d-pixal3d-multi-views": {
+    "speed": 2,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/3d_pixal3d_multi_views.json",
+      "https://huggingface.co/Comfy-Org/Pixal3D",
+      "https://huggingface.co/Comfy-Org/BiRefNet"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual reconstruction/detail, not guaranteed topology, animation or printability.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-fastvideo-fasth3-i2v": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_fastvideo_fasth3_i2v.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3",
+      "https://huggingface.co/FastVideo/FastVideo-FastH3-Comfy"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-fastvideo-fasth3-t2v": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_fastvideo_fasth3_t2v.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3",
+      "https://huggingface.co/FastVideo/FastVideo-FastH3-Comfy"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-5-flf2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_5_flf2v.json",
+      "https://huggingface.co/Lightricks/LTX-2.5",
+      "https://huggingface.co/Comfy-Org/gemma-4"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-5-i2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_5_i2v.json",
+      "https://huggingface.co/Comfy-Org/gemma-4",
+      "https://huggingface.co/Lightricks/LTX-2.5"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-ltx2-5-t2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_ltx2_5_t2v.json",
+      "https://huggingface.co/Lightricks/LTX-2.5",
+      "https://huggingface.co/Comfy-Org/gemma-4"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-minimax-h3-fun-controlnet-union": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_minimax_h3_fun_controlnet_union.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3",
+      "https://huggingface.co/Comfy-Org/SDPose"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-minimax-h3-multiframe-reference": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_minimax_h3_multiframe_reference.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-minimax-h3-r2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_minimax_h3_r2v.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan-animate2": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan_animate2.json",
+      "https://huggingface.co/Comfy-Org/Wan-Animate-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-wan-animate2-distilled": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan_animate2_distilled.json",
+      "https://huggingface.co/Comfy-Org/Wan-Animate-2"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-fasth3-ominiref-r2v": {
+    "speed": 3,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_fasth3_ominiref_r2v.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3",
+      "https://huggingface.co/FastVideo/FastH3-OmniRef-Comfy"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-pika-h3-flex-fl2va": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_pika_h3_flex_fl2va.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-pika-h3-flex-ref2va": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_pika_h3_flex_ref2va.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "template-video-pika-h3-flex-t2v": {
+    "speed": 1,
+    "quality": 4,
+    "sources": [
+      "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_pika_h3_flex_t2v.json",
+      "https://huggingface.co/Comfy-Org/MiniMax-H3"
+    ],
+    "notes": "Research-informed editorial estimate, not an official publisher star rating or measured result on your GPU. Reference: Windows desktop, 12\u201316 GB NVIDIA GPU, 32\u201364 GB RAM, typical default workflow. Stars are relative within each task; 5 is highest/faster. Visual coherence and motion/detail potential of the template model family. Larger workflows often require offloading on a 12\u201316 GB GPU.",
+    "confidence": "Approximate; publisher tests use different hardware, variants and evaluation sets.",
+    "reviewed_date": "2026-11-08"
+  },
+  "pixel-image-klein-gguf": {
+    "speed": 3,
+    "quality": 4,
+    "notes": "Editorial estimate from model size, undistilled diffusion sampling and publisher workflow. Normal image composition unless the print option is enabled.",
+    "confidence": "Estimated on a 12\u201316 GB NVIDIA desktop; offloading slows larger configurations. Not a benchmark.",
+    "sources": [
+      "https://huggingface.co/unsloth/FLUX.2-klein-base-9B-GGUF"
+    ]
+  },
+  "pixel-image-qwen21": {
+    "speed": 2,
+    "quality": 4,
+    "notes": "Editorial estimate from model size, undistilled diffusion sampling and publisher workflow. Normal image composition unless the print option is enabled.",
+    "confidence": "Estimated on a 12\u201316 GB NVIDIA desktop; offloading slows larger configurations. Not a benchmark.",
+    "sources": [
+      "https://huggingface.co/Comfy-Org/Qwen-Image-2.1"
+    ]
+  },
+  "pixel-image-klein-fp8": {
+    "speed": 3,
+    "quality": 4,
+    "notes": "Editorial estimate from model size, undistilled diffusion sampling and publisher workflow. Normal image composition unless the print option is enabled.",
+    "confidence": "Estimated on a 12\u201316 GB NVIDIA desktop; offloading slows larger configurations. Not a benchmark.",
+    "sources": [
+      "https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9b-fp8"
+    ]
+  }
+}

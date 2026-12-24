@@ -1,0 +1,664 @@
+{
+  "schema_version": 1,
+  "models": [
+    {
+      "id": "hy-world-2-0",
+      "name": "HY-World 2.0",
+      "category": "world",
+      "repository": "https://github.com/Tencent-Hunyuan/HY-World-2.0",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text, image and scene expansion"
+      ],
+      "outputs": [
+        "Editable mesh",
+        "Gaussian splats"
+      ],
+      "requirements": "Full generation upstream recommends at least 4 GPUs (tested on 8 H20) and a separate VLM service. No verified single-GPU minimum; not the separate WorldMirror reconstruction path.",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "hunyuanworld-1-0",
+      "name": "HunyuanWorld 1.0",
+      "category": "world",
+      "repository": "https://github.com/Tencent-Hunyuan/HunyuanWorld-1.0",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text",
+        "image",
+        "panorama"
+      ],
+      "outputs": [
+        "Layered scene mesh"
+      ],
+      "requirements": "Released adapters; gated FLUX base; publisher tested Linux Python 3.10 Torch 2.5 CUDA 12.4",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "hunyuanworld-1-0-lite",
+      "name": "HunyuanWorld 1.0 Lite",
+      "category": "world",
+      "repository": "https://github.com/Tencent-Hunyuan/HunyuanWorld-1.0",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text",
+        "image",
+        "panorama"
+      ],
+      "outputs": [
+        "Layered scene mesh"
+      ],
+      "requirements": "Same upstream project with quantization and cache; 4090 example, not a verified 16 GB baseline",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "worldgen",
+      "name": "WorldGen",
+      "category": "world",
+      "repository": "https://github.com/ZiYang-xie/WorldGen",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text",
+        "image",
+        "panorama"
+      ],
+      "outputs": [
+        "PLY mesh or Gaussian splat"
+      ],
+      "requirements": "Upstream low-VRAM mode reports about 10 GB; requires compatible Torch/PyTorch3D/depth stack and FLUX access; Windows/Blackwell inference unverified. A guided WSL connector is already available for the text-to-PLY mesh path.",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "matrix-3d",
+      "name": "Matrix-3D · 5B",
+      "category": "world",
+      "repository": "https://github.com/SkyworkAI/Matrix-3D",
+      "license": "MIT code and model card; the Skywork weights are gated and require accepting upstream conditions.",
+      "weights": "Official 5B LoRA is safetensors, but the official 5B path also uses separate Wan UMT5/VAE .pth files and MoGe model.pt. The optional PanoLRM .pt is not needed for the 10 GB optimization route.",
+      "modes": [
+        "Text to panorama",
+        "Image or supplied panorama to panorama video and Gaussian scene"
+      ],
+      "outputs": [
+        "Panoramic video",
+        "Optimization-based Gaussian splat PLY, not an editable mesh"
+      ],
+      "requirements": "Publisher reports a 16 GB minimum full pipeline: text-to-panorama about 16 GB; 720p 5B video about 19 GB normally or 12 GB with VRAM management; optional optimization reconstruction about 10 GB. Stages are sequential, not simultaneous.",
+      "compatibility": "Reference only. Publisher tested Linux/NVIDIA; RTX 5060 Ti, Windows/WSL, host RAM and peak VRAM are unverified. The required NCCL/xFuser/CUDA stack and mixed-format upstream dependencies are not bundled.",
+      "memory_stages": [
+        {
+          "stage": "Text-to-panorama",
+          "vram_gb_approx": 16,
+          "offload": "not reported"
+        },
+        {
+          "stage": "720p 5B panorama video",
+          "vram_gb_approx": 19,
+          "offload": "normal"
+        },
+        {
+          "stage": "720p 5B panorama video",
+          "vram_gb_approx": 12,
+          "offload": "VRAM management"
+        },
+        {
+          "stage": "Optimization-based Gaussian reconstruction",
+          "vram_gb_approx": 10,
+          "offload": "not reported"
+        }
+      ],
+      "status": "reference"
+    },
+    {
+      "id": "wonderworld",
+      "name": "WonderWorld",
+      "category": "expansion",
+      "repository": "https://github.com/KovenYu/WonderWorld",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Image",
+        "text-guided expansion"
+      ],
+      "outputs": [
+        "Gaussian splats"
+      ],
+      "requirements": "Research CUDA pipeline; separate diffusion/depth dependencies; 16 GB unverified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "flashworld",
+      "name": "FlashWorld",
+      "category": "world",
+      "repository": "https://github.com/imlixinyang/FlashWorld",
+      "license": "Repository: Apache-2.0. Official FlashWorld checkpoint: CC BY-NC-SA 4.0. Not bundled.",
+      "weights": "The publisher lists only model.ckpt (20.94 GB). No publisher safetensors release was found. The CLI loads it with unrestricted PyTorch pickle.",
+      "modes": [
+        "Text prompt with camera trajectory",
+        "Image prompt with camera trajectory"
+      ],
+      "outputs": [
+        "Gaussian splats (SPZ / PLY, not an editable mesh)",
+        "Optional preview video (MP4)"
+      ],
+      "requirements": "Publisher A800 test: 9 GB VRAM, about 10 minutes with CPU offloading for T5 and VAE. Host RAM was not reported. Local CUDA extensions and separate Wan2.2 base files are also required.",
+      "compatibility": "Reference only. RTX 5060 Ti, Windows/WSL, and host RAM are not qualified. No install, preflight, or run is offered for the official pickle checkpoint.",
+      "status": "reference",
+      "upstream_benchmark": {
+        "gpu": "NVIDIA A800",
+        "vram_gb": 9,
+        "time_seconds_approx": 600,
+        "host_ram_gb": null,
+        "flags": [
+          "--offload_t5",
+          "--offload_vae"
+        ],
+        "measured_by": "publisher",
+        "source": "https://github.com/imlixinyang/FlashWorld#local-web-interface"
+      },
+      "sources": {
+        "code": "https://github.com/imlixinyang/FlashWorld/blob/main/app.py#L139-L189",
+        "cli": "https://github.com/imlixinyang/FlashWorld/blob/main/cli.py",
+        "weights": "https://huggingface.co/imlixinyang/FlashWorld/tree/main",
+        "base": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers"
+      }
+    },
+    {
+      "id": "hunyuanworld-voyager",
+      "name": "HunyuanWorld Voyager",
+      "category": "expansion",
+      "repository": "https://github.com/Tencent-Hunyuan/HunyuanWorld-Voyager",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Image",
+        "camera trajectory"
+      ],
+      "outputs": [
+        "RGB-D video",
+        "reconstruction"
+      ],
+      "requirements": "Released weights; publisher table lists 60 GB for 540p",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "scenedreamer",
+      "name": "SceneDreamer",
+      "category": "environment",
+      "repository": "https://github.com/FrozenBurning/SceneDreamer",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Procedural terrain conditioning"
+      ],
+      "outputs": [
+        "Rendered landscapes",
+        "neural scene representation"
+      ],
+      "requirements": "Published checkpoint at https://huggingface.co/FrozenBurning/SceneDreamer; legacy CUDA pipeline",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "scenedreamer360",
+      "name": "SceneDreamer360",
+      "category": "environment",
+      "repository": "https://scenedreamer360.github.io/",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Release not verified",
+      "modes": [
+        "Text"
+      ],
+      "outputs": [
+        "Gaussian splats"
+      ],
+      "requirements": "Research demonstrated; released runnable repository and weights not independently verified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "text2room",
+      "name": "Text2Room",
+      "category": "environment",
+      "repository": "https://github.com/lukasHoel/text2room",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text"
+      ],
+      "outputs": [
+        "Textured mesh"
+      ],
+      "requirements": "Published pipeline using pretrained diffusion and depth models; 16 GB unverified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "text2nerf",
+      "name": "Text2NeRF",
+      "category": "environment",
+      "repository": "https://github.com/eckertzhang/Text2NeRF",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text"
+      ],
+      "outputs": [
+        "NeRF"
+      ],
+      "requirements": "Published research implementation; legacy CUDA, diffusion and depth stack; 16 GB unverified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "luciddreamer",
+      "name": "LucidDreamer",
+      "category": "environment",
+      "repository": "https://github.com/luciddreamer-cvlab/LucidDreamer",
+      "license": "Research repository: CC BY-NC-SA 4.0. Separately review base/checkpoint and dependency terms.",
+      "weights": "Mini demo uses SD 1.5; the full demo can download additional checkpoints. None are bundled.",
+      "modes": [
+        "Text",
+        "image"
+      ],
+      "outputs": [
+        "Gaussian splat PLY, not an editable mesh",
+        "Optional rendered camera path"
+      ],
+      "requirements": "Publisher quotes about 15 GB VRAM for the full local demo. No separate VRAM figure for SD 1.5 mini, no measured offload path or host RAM stated.",
+      "compatibility": "Reference only. Experimental Windows 11/VS2022 setup uses Torch 2.0.1/CUDA 11.8, Python 3.9 and compiled rasterizer/KNN extensions. RTX 5060 Ti and modern Windows/WSL inference unverified.",
+      "status": "reference"
+    },
+    {
+      "id": "dreamscene360",
+      "name": "DreamScene360",
+      "category": "environment",
+      "repository": "https://github.com/ShijieZhou-UCLA/DreamScene360",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text or supplied panorama"
+      ],
+      "outputs": [
+        "Gaussian splats"
+      ],
+      "requirements": "Published refinement pipeline; paper uses GPT-4V for text stage, not eligible as default free local text workflow",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "realmdreamer",
+      "name": "RealmDreamer",
+      "category": "environment",
+      "repository": "https://github.com/jaidevshriram/realmdreamer",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text",
+        "image conditioning"
+      ],
+      "outputs": [
+        "Gaussian splats"
+      ],
+      "requirements": "Published pipeline optimizes splats per scene using pretrained diffusion; 16 GB unverified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "scenescape",
+      "name": "SceneScape",
+      "category": "environment",
+      "repository": "https://scenescape.github.io/",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text",
+        "camera path"
+      ],
+      "outputs": [
+        "Projected scene geometry",
+        "rendered sequence"
+      ],
+      "requirements": "Official research pipeline; not engine-ready assets; supported Windows stack unverified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "infinigen",
+      "name": "Infinigen",
+      "category": "procedural",
+      "repository": "https://github.com/princeton-vl/infinigen",
+      "license": "BSD-3-Clause (code); review bundled dependencies",
+      "weights": "Not required",
+      "modes": [
+        "Seed",
+        "configuration"
+      ],
+      "outputs": [
+        "Editable Blender geometry and materials"
+      ],
+      "requirements": "Procedural, not model weights; BSD-3-Clause code; Linux/macOS upstream setup; RAM usage depends on scene",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "infinigen-indoors",
+      "name": "Infinigen Indoors",
+      "category": "procedural",
+      "repository": "https://github.com/princeton-vl/infinigen/blob/main/docs/source/HelloRoom.md",
+      "license": "BSD-3-Clause (code); review bundled dependencies",
+      "weights": "Not required",
+      "modes": [
+        "Seed",
+        "room configuration"
+      ],
+      "outputs": [
+        "Editable furnished Blender scene"
+      ],
+      "requirements": "Same BSD-3-Clause project; no separate weights; no native app validation",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "worldmirror-2-0",
+      "name": "WorldMirror 2.0",
+      "category": "reconstruction",
+      "repository": "https://github.com/Tencent-Hunyuan/HY-World-2.0",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Multi-view images",
+        "video"
+      ],
+      "outputs": [
+        "Gaussian splats (PLY)",
+        "Point cloud (PLY)",
+        "Camera metadata (JSON)"
+      ],
+      "requirements": "WanGP v20.21 contains a local WorldMirror 2.0 runner. Requires a separate model checkpoint and heads; CreativeStudio generation and 16 GB peak are unverified.",
+      "compatibility": "External WanGP setup. Start with 3 overlapping photos at 518 px with int8 / offload; no editable mesh export.",
+      "status": "reference"
+    },
+    {
+      "id": "worldmirror-1-0",
+      "name": "WorldMirror 1.0",
+      "category": "reconstruction",
+      "repository": "https://github.com/Tencent-Hunyuan/HunyuanWorld-Mirror",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Multi-view images",
+        "video"
+      ],
+      "outputs": [
+        "Points, depth and cameras",
+        "Gaussian reconstruction where supported"
+      ],
+      "requirements": "Published inference/weights; memory scales with views; 16 GB unverified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "vggt",
+      "name": "VGGT-1B (Native Local)",
+      "category": "reconstruction",
+      "repository": "https://github.com/facebookresearch/vggt",
+      "license": "Public checkpoint: CC BY-NC 4.0. Separate gated VGGT-1B-Commercial license; not bundled or configured.",
+      "weights": "Official public model.safetensors is 5,026,367,224 bytes; SHA-256 pinned in adapter. No downloads initiated.",
+      "modes": [
+        "Two overlapping images on CPU; two to four on CUDA in the bounded adapter"
+      ],
+      "outputs": [
+        "Colored PLY point cloud; relative scale; no mesh faces"
+      ],
+      "requirements": "Dedicated native Windows Python/PyTorch runtime. CUDA needs a wheel supporting the installed architecture; optional CPU 2-view path.",
+      "compatibility": "Adapter contract tests only. VGGT inference on RTX 5060 Ti 16 GB and native Windows CPU are not verified.",
+      "status": "experimental-local",
+      "local_preflight": true
+    },
+    {
+      "id": "dust3r",
+      "name": "DUSt3R",
+      "category": "reconstruction",
+      "repository": "https://github.com/naver/dust3r",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Image pairs",
+        "multiview alignment"
+      ],
+      "outputs": [
+        "Point maps and scene reconstruction"
+      ],
+      "requirements": "Published checkpoints; review noncommercial terms for code/checkpoints; not a text generator",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "mast3r",
+      "name": "MASt3R",
+      "category": "reconstruction",
+      "repository": "https://github.com/naver/mast3r",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Images"
+      ],
+      "outputs": [
+        "3D correspondences",
+        "point maps"
+      ],
+      "requirements": "Published checkpoints; review checkpoint and research-use terms; not a text generator",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "spann3r",
+      "name": "Spann3R",
+      "category": "reconstruction",
+      "repository": "https://github.com/HengyiWang/spann3r",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Image sequences"
+      ],
+      "outputs": [
+        "Point cloud"
+      ],
+      "requirements": "Published v1.01 checkpoint and DUSt3R dependency; check both licenses; 16 GB unverified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "hunyuanworld-1-5",
+      "name": "HunyuanWorld 1.5",
+      "category": "interactive",
+      "repository": "https://github.com/Tencent-Hunyuan/HY-WorldPlay",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text",
+        "image",
+        "action control"
+      ],
+      "outputs": [
+        "Interactive video"
+      ],
+      "requirements": "Same model family as WorldPlay; lightweight/offload path documented, not an editable mesh",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "matrix-game-2-0",
+      "name": "Matrix-Game 2.0",
+      "category": "interactive",
+      "repository": "https://github.com/SkyworkAI/Matrix-Game/blob/main/Matrix-Game-2/README.md",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Image",
+        "keyboard and mouse actions"
+      ],
+      "outputs": [
+        "Interactive video"
+      ],
+      "requirements": "Checkpoint release; tested Linux with at least 24 GB NVIDIA VRAM and 64 GB RAM",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "gamecraft",
+      "name": "GameCraft",
+      "category": "interactive",
+      "repository": "https://github.com/Tencent-Hunyuan/Hunyuan-GameCraft-1.0",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Image",
+        "actions"
+      ],
+      "outputs": [
+        "Interactive game video"
+      ],
+      "requirements": "Published research code/checkpoints; CUDA runtime; 16 GB unverified",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "oasis",
+      "name": "Oasis",
+      "category": "interactive",
+      "repository": "https://oasis-model.github.io/",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Image",
+        "actions"
+      ],
+      "outputs": [
+        "Interactive video"
+      ],
+      "requirements": "Open 500M variant distinguished from hosted model; 16 GB and commercial-use verification pending",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "nvidia-cosmos",
+      "name": "NVIDIA Cosmos",
+      "category": "interactive",
+      "repository": "https://github.com/nvidia-cosmos/cosmos-predict2.5",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text",
+        "image",
+        "video conditioning (variant dependent)"
+      ],
+      "outputs": [
+        "Generated video"
+      ],
+      "requirements": "Linux/CUDA reference stack; Apache-2.0 code, model terms separately; not mesh output",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "worldplay",
+      "name": "WorldPlay",
+      "category": "interactive",
+      "repository": "https://github.com/Tencent-Hunyuan/HY-WorldPlay",
+      "license": "Review exact upstream code, checkpoint and dependency terms; not cleared for redistribution",
+      "weights": "Follow upstream model/download documentation; not bundled",
+      "modes": [
+        "Text",
+        "image",
+        "action control"
+      ],
+      "outputs": [
+        "Interactive video"
+      ],
+      "requirements": "Alias/family of HunyuanWorld 1.5; 5B variant published; offload and hardware suitability depend on variant",
+      "compatibility": "End-to-end CreativeStudio generation on RTX 5060 Ti 16GB not verified",
+      "status": "reference"
+    },
+    {
+      "id": "mapanything-wangp",
+      "name": "MapAnything (WanGP)",
+      "category": "reconstruction",
+      "repository": "https://github.com/facebookresearch/map-anything",
+      "license": "Use Apache-2.0 checkpoint for commercial use subject to its terms; default research checkpoints have separate terms.",
+      "weights": "See upstream model and WanGP setup; not bundled.",
+      "modes": [
+        "Overlapping images or video frames"
+      ],
+      "outputs": [
+        "Metric point cloud and camera estimates"
+      ],
+      "requirements": "Installed WanGP v20.21 has Apache-checkpoint runner. Dedicated model files are not bundled.",
+      "compatibility": "External WanGP setup; batch size and views determine GPU usage. Not an editable triangle mesh.",
+      "status": "reference"
+    },
+    {
+      "id": "lingbot-map-2",
+      "name": "LingBot-Map 2.0",
+      "category": "reconstruction",
+      "repository": "https://github.com/Robbyant/lingbot-map-v2",
+      "license": "Review Robbyant CC BY-NC 4.0 and component terms.",
+      "weights": "See upstream model and WanGP setup; not bundled.",
+      "modes": [
+        "Image sequence or video"
+      ],
+      "outputs": [
+        "Streaming point cloud",
+        "Camera trajectory",
+        "GLB points/spheres"
+      ],
+      "requirements": "Current upstream WanGP lists LingBot-Map 2. The connected v20.21 runtime does not declare it; compatible external runtime setup required.",
+      "compatibility": "Point reconstruction, not edit-ready mesh, even when exported as GLB. 16 GB fit unverified.",
+      "status": "reference"
+    },
+    {
+      "id": "hy-nomas-wangp",
+      "name": "Hy-Nomas 8B (WanGP)",
+      "category": "interactive",
+      "repository": "https://github.com/Tencent-Hunyuan/Hy-Nomas",
+      "license": "Review full upstream component terms; repacked WanGP decoder is noncommercial.",
+      "weights": "See upstream model and WanGP setup; not bundled.",
+      "modes": [
+        "Text and movement controls"
+      ],
+      "outputs": [
+        "Interactive video session"
+      ],
+      "requirements": "WanGP v20.21 declares int8 distilled model; checkpoint and decoder are separate setup. Publisher WanGP notes a 24 GB example.",
+      "compatibility": "No proven 16 GB fit. Not mesh, Gaussian reconstruction or game export.",
+      "status": "reference"
+    },
+    {
+      "id": "evoke-turbo-wangp",
+      "name": "EVOKE Turbo 14B (WanGP)",
+      "category": "interactive",
+      "repository": "https://github.com/deepbeepmeep/WanGP/blob/main/docs/MODELS.md",
+      "license": "Review model components; WanGP depth model is noncommercial.",
+      "weights": "See upstream model and WanGP setup; not bundled.",
+      "modes": [
+        "Initial image and movement controls"
+      ],
+      "outputs": [
+        "Interactive video session"
+      ],
+      "requirements": "WanGP v20.21 declares BF16 and int8. No verified RTX 5060 Ti result.",
+      "compatibility": "No proven 16 GB fit. Explorable frames only, not editable mesh.",
+      "status": "reference"
+    }
+  ]
+}

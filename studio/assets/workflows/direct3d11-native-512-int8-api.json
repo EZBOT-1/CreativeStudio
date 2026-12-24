@@ -1,0 +1,109 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "qa-front.png"
+    }
+  },
+  "2": {
+    "class_type": "Load3D",
+    "inputs": {
+      "model_file": "3d/qa-coarse.glb",
+      "image": {
+        "image": "qa-front.png",
+        "mask": "qa-front.png",
+        "normal": "qa-front.png",
+        "recording": "",
+        "camera_info": null
+      },
+      "width": 512,
+      "height": 512
+    }
+  },
+  "3": {
+    "class_type": "Get3DComponents",
+    "inputs": {
+      "model_3d": [
+        "2",
+        6
+      ]
+    }
+  },
+  "4": {
+    "class_type": "CLIPVisionLoader",
+    "inputs": {
+      "clip_name": "dino_v3_vit_h_bf16.safetensors"
+    }
+  },
+  "5": {
+    "class_type": "Direct3DV3Conditioning",
+    "inputs": {
+      "clip_vision": [
+        "4",
+        0
+      ],
+      "resolution": "512",
+      "mesh": [
+        "3",
+        0
+      ],
+      "front_image": [
+        "1",
+        0
+      ]
+    }
+  },
+  "6": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "direct3d_v3_1.1_512_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 2026,
+      "steps": 15,
+      "cfg": 1,
+      "sampler_name": "lcm",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "6",
+        0
+      ],
+      "positive": [
+        "5",
+        0
+      ],
+      "negative": [
+        "5",
+        1
+      ],
+      "latent_image": [
+        "5",
+        2
+      ]
+    }
+  },
+  "8": {
+    "class_type": "Direct3DV3Decode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": [
+        "8",
+        0
+      ],
+      "filename_prefix": "qa-direct3d11-native-512-int8"
+    }
+  }
+}

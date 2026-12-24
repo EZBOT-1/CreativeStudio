@@ -1,0 +1,50 @@
+[
+  {
+    "file": "LICENSE-PIXELARTISTRY-PRINT.txt",
+    "repository": "https://github.com/pixelartistry/PixelArtistry-Image-to-3D-Print",
+    "revision": "853ea528818c087b4c54d85aa3efb9b079eaa28a",
+    "source": "https://raw.githubusercontent.com/pixelartistry/PixelArtistry-Image-to-3D-Print/853ea528818c087b4c54d85aa3efb9b079eaa28a/LICENSE",
+    "sha256": "1729c9bf5b3b6b860f0c083da0f4292a53c0d898f11b3c875a0e070f905b1c0a",
+    "bytes": 1168
+  },
+  {
+    "file": "LICENSE-PIXELARTISTRY-ULTRATEX.txt",
+    "repository": "https://github.com/pixelartistry/PixelArtistry-UltraTex",
+    "revision": "19d1631bbafc049fa44fd5a82adede5da2f683a6",
+    "source": "https://raw.githubusercontent.com/pixelartistry/PixelArtistry-UltraTex/19d1631bbafc049fa44fd5a82adede5da2f683a6/LICENSE",
+    "sha256": "c5a8cf1fecea4a01a03802831f529b1474c7b72bde15c01356395ccf17ec73d8",
+    "bytes": 1377
+  },
+  {
+    "file": "LICENSE-COMFY-WORKFLOW-TEMPLATES.txt",
+    "repository": "https://github.com/Comfy-Org/workflow_templates",
+    "revision": "466c383e4c32dd4f1d9c803f2fbff8c04e1a13cc",
+    "source": "https://raw.githubusercontent.com/Comfy-Org/workflow_templates/466c383e4c32dd4f1d9c803f2fbff8c04e1a13cc/LICENSE",
+    "sha256": "5dccd61c80c847cd6b22fa98124010163ab8646e573557a16a5cae31122f2056",
+    "bytes": 1074
+  },
+  {
+    "file": "LICENSE-DRACO.txt",
+    "repository": "https://github.com/google/draco",
+    "revision": "d6c1acf366a9c8745e6f1e96d94c2ddcad279e21",
+    "source": "https://raw.githubusercontent.com/google/draco/d6c1acf366a9c8745e6f1e96d94c2ddcad279e21/LICENSE",
+    "sha256": "d3709b0fb4b8a94bbb1d02b8a2e484f258b0d9c5c5a01f940391f3fe662cd1a4",
+    "bytes": 13898
+  },
+  {
+    "file": "LICENSE-LIT.txt",
+    "repository": "https://github.com/lit/lit",
+    "revision": "42d7d267dfecb5aeb5c72207a162b42027f9961a",
+    "source": "https://raw.githubusercontent.com/lit/lit/42d7d267dfecb5aeb5c72207a162b42027f9961a/LICENSE",
+    "sha256": "c94b94b40b85a5083dea825ae844b1cedb40dd425685362c135e143265dd6cd4",
+    "bytes": 1561
+  },
+  {
+    "file": "LICENSE-MESHOPT.txt",
+    "repository": "https://github.com/zeux/meshoptimizer",
+    "revision": "dc9d09ed83e1004aef47a1c3c597e0ec64848a37",
+    "source": "https://raw.githubusercontent.com/zeux/meshoptimizer/dc9d09ed83e1004aef47a1c3c597e0ec64848a37/LICENSE.md",
+    "sha256": "f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26",
+    "bytes": 1079
+  }
+]

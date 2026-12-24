@@ -1,0 +1,42 @@
+.world-editor {display:grid;gap:.6rem;margin-block:1rem}.world-editor button{margin:.15rem}.world-editor-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(12rem,22%);gap:.6rem}.world-editor-view{height:clamp(22rem,53vh,48rem);min-width:0;background:#1b2332}.world-editor-view:fullscreen{height:100%;width:100%}.world-editor canvas{display:block;width:100%;height:100%}.world-editor aside{max-height:53vh;overflow:auto}.world-editor aside button{display:block;text-align:left;width:95%;overflow-wrap:anywhere}.world-editor aside button[aria-pressed=true]{outline:2px solid #7fa7fc}.world-editor label{display:flex;justify-content:space-between;gap:.4rem;margin:.4rem 0}.world-editor input[type=number]{width:6rem}
+
+.world-editor aside{width:auto;min-width:0;padding:.4rem;border:1px solid var(--line,#293444);border-radius:calc(8px * var(--studio-round-scale,1));background:var(--panel,#171f2b)}
+.world-editor .world-tree-line{display:flex;gap:2px;align-items:center;margin-block:2px}
+.world-editor aside .world-tree-node{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;color:var(--text,#e5e9f2);padding:5px 6px}
+.world-editor aside .world-tree-node:hover,.world-editor aside .world-tree-node[aria-pressed=true]{background:var(--raised,#29384c);outline:none}
+.world-editor aside .world-tree-toggle{width:24px;flex:0 0 24px;text-align:center;margin:0;background:transparent;color:var(--muted,#b8c5d7);border:0}
+.world-entry-card .world-entry-field{display:inline-flex;flex-direction:column;align-items:flex-start;gap:.3rem;margin:.4rem .85rem .5rem 0;vertical-align:middle;font-size:.86rem}
+.world-entry-card .world-entry-field input,.world-entry-card .world-entry-field select{max-width:100%;min-width:7rem}
+.world-entry-card .world-entry-field input[type="number"]{width:8rem}
+.world-entry-card > a{display:inline-block;margin:0 1rem .5rem 0}
+.world-entry-card > button{margin:.3rem .5rem .3rem 0;vertical-align:middle}
+.world-entry-card > textarea{display:block;margin-top:.55rem}
+
+
+.world-editor{container-type:inline-size}
+.world-editor-toolbar,.world-camera-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.world-camera-controls{padding-inline:4px;border-radius:calc(8px * var(--studio-round-scale,1));border:1px solid var(--line,#293444)}
+.world-camera-controls button[aria-pressed=true]{outline:1px solid var(--accent,#9b87ff);outline-offset:-2px}
+.world-camera-controls label{align-items:center;margin:0 3px;flex-wrap:wrap;font-size:.82rem}
+.world-camera-controls label[hidden]{display:none}
+.world-camera-controls input[type=range]{width:84px;margin:0}
+.world-camera-controls output{min-width:53px}
+.world-camera-help{margin:0;color:var(--muted,#adb8cb);font-size:.84rem}
+.world-editor-view canvas{touch-action:none}
+.world-editor-view canvas:focus-visible{outline:2px solid var(--accent,#9b87ff);outline-offset:-2px}
+@container(max-width:596px){
+ .world-editor-body{grid-template-columns:minmax(0,1fr)}
+ .world-editor-view{height:clamp(18rem,50vh,35rem)}
+ .world-editor aside{max-height:30vh}
+}
+
+/* AI workspace fields must fill the local pane, not shrink to an inline label. */
+.world-ai-card {min-width:0;width:100%;box-sizing:border-box}
+.world-ai-card > .world-entry-field, .world-ai-card .world-prompt-box > .world-entry-field {
+ display:flex;width:100%;min-width:0;max-width:100%;margin:.5rem 0;align-items:stretch;font-size:.95rem;
+}
+.world-ai-card > .world-entry-field select,.world-ai-card .world-prompt-box textarea {
+ display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+}
+.world-ai-card .world-advanced-setup .world-entry-field {display:flex;align-items:stretch;max-width:100%;min-width:0}
+.world-ai-card .world-advanced-setup .world-entry-field input {width:100%;min-width:0;max-width:100%;box-sizing:border-box}

@@ -1,0 +1,17 @@
+.message-queue{display:flex;flex-direction:column;grid-column:1/-1;gap:5px;min-width:0;max-height:30vh;padding:6px 8px 8px;border:1px solid var(--border,rgba(128,128,160,.32));border-radius:10px;background:var(--panel,rgba(24,27,38,.8));color:inherit;margin:4px 0;position:relative}
+.message-queue[hidden]{display:none!important}
+.message-queue-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem}
+.message-queue-hint,.message-queue-meta{font-size:.72rem;opacity:.72}
+.message-queue-list{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.message-queue-entry{position:relative;display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:7px;background:rgba(128,128,160,.1);min-width:0}
+.message-queue-info{min-width:0;flex:1}
+.message-queue-text{margin:0;font-size:.86rem;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.message-queue-meta,.message-queue-note{display:block;margin:3px 0 0;overflow-wrap:anywhere}
+.message-queue-note{font-size:.74rem;color:inherit;opacity:.8}
+.message-queue-menu{flex:0 0 auto;min-width:34px;margin:0}
+.message-queue-menu summary{list-style:none;text-align:center;min-width:34px;min-height:32px;cursor:pointer;border-radius:6px;font-size:1.3rem}
+.message-queue-menu summary::-webkit-details-marker{display:none}
+.message-queue-menu summary:focus-visible,.message-queue-options button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.message-queue-options{display:flex;flex-direction:column;gap:3px;min-width:120px;padding:4px}
+.message-queue-options button{text-align:left;padding:6px 8px;font-size:.77rem;white-space:nowrap;min-height:32px;width:100%}
+@media(max-width:580px){.message-queue{max-height:24vh;margin:3px 0}.message-queue-heading{font-size:.76rem}.message-queue-hint{font-size:.65rem}.message-queue-menu summary{min-height:40px;min-width:40px}.message-queue-options button{min-height:40px}}

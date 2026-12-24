@@ -1,0 +1,24 @@
+.phone-dictation-row{display:flex;align-items:center;gap:7px;min-width:0;margin-top:4px;margin-bottom:4px}
+.phone-dictation-row button{flex:none;font-size:13px;line-height:1.2}
+#compose .actions #phone-dictate{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:6px 11px;border-radius:20px;touch-action:manipulation}
+#compose .actions #phone-dictate svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#compose .actions #phone-dictate.recording{color:#fff;background:#a82840;border-color:#a82840}
+.phone-dictate-status{flex:1;min-width:0;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.phone-dictation-row #phone-dictate-cancel{min-height:44px;padding:6px 10px;touch-action:manipulation}
+
+
+.phone-dictation-row:has(.phone-dictate-status:empty):not(:has(button:not([hidden]))){display:none}
+#compose .actions #phone-dictate{flex:0 0 44px;width:44px;min-width:44px;padding-inline:9px;justify-content:center}
+
+/* Right-aligned Create and mic move together when a text draft reveals Send. */
+#workspace #chat-view #compose .phone-compose-submit-rail :is(#phone-chat-create-trigger,#phone-dictate){background:transparent;border:1px solid transparent;box-shadow:none;min-height:44px;min-width:44px;border-radius:10px;color:var(--text);touch-action:manipulation}
+#workspace #chat-view #compose .phone-compose-submit-rail #phone-chat-create-trigger{margin-inline-end:6px;padding:0;width:44px;display:grid;place-items:center;flex:0 0 44px}
+#workspace #chat-view #compose .phone-compose-submit-rail #phone-chat-create-trigger:is(.phone-chat-image-mode,[aria-expanded=true]){color:var(--accent)}
+#workspace #chat-view #compose .phone-compose-submit-rail #phone-dictate.recording{color:#fff;background:#a82840}
+#workspace #chat-view #compose .phone-compose-submit-rail :is(#phone-chat-create-trigger,#phone-dictate):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#workspace #chat-view #compose .phone-compose-submit-rail{display:flex;align-items:center;margin-inline-start:auto;gap:0;flex:0 0 auto;white-space:nowrap;min-height:44px}
+#workspace #chat-view #compose .phone-compose-submit-rail #send{width:0;min-width:0;padding-inline:0;margin-inline-start:0;border-inline-width:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;flex:none;transform:scale(.86);transition:width .18s ease,margin-inline-start .18s ease,opacity .14s ease,transform .18s ease,visibility 0s .18s}
+#workspace #chat-view #compose .phone-compose-submit-rail.has-text #send{width:44px;margin-inline-start:5px;border-inline-width:1px;opacity:1;visibility:visible;pointer-events:auto;transform:scale(1);transition-delay:0s;background:transparent;border-color:transparent;box-shadow:none}
+#workspace #chat-view #compose .phone-compose-submit-rail #phone-chat-create-trigger svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#workspace #chat-view #compose .phone-compose-submit-rail #send svg{width:32px;height:32px;box-sizing:border-box;padding:5px;background:var(--accent);color:var(--phone-on-accent);border-radius:50%}
+@media(prefers-reduced-motion:reduce){#workspace #chat-view #compose .phone-compose-submit-rail #send{transition:none;transform:none}}

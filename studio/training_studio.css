@@ -1,0 +1,20 @@
+/* Scoped Training Studio styling reuses the desktop theme. */
+.training-body { display:grid; gap:.8rem; margin:0 0 .85rem; }
+.training-body h1, .training-body h2, .training-body p { margin:0; }
+.training-tabs { display:flex; gap:.5rem; align-items:center; overflow:auto; }
+.training-tabs [aria-selected="true"] { border-color:currentColor; font-weight:700; }
+.training-options { display:flex; flex-wrap:wrap; gap:.6rem; align-items:end; }
+.training-label { display:grid; gap:.3rem; min-width:0; }
+.training-label input[type="number"] { width:8.5rem; }
+.training-label input { max-width:100%; }
+.training-label select { max-width:min(100%,32rem); }
+.training-body details, .training-status { overflow-wrap:anywhere; }
+.training-list { max-height:18rem; overflow:auto; padding-inline-start:1.5rem; }
+.training-status { display:block; min-height:1.5rem; }
+
+
+.training-model-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap:.75rem; }
+.training-model-card { display:grid; align-content:start; gap:.65rem; border:1px solid color-mix(in srgb,currentColor 20%,transparent); padding:.85rem; border-radius:calc(.65rem * var(--studio-round-scale,1)); min-width:0; }
+.training-model-card h3 { margin:0; }
+.training-model-card button { justify-self:start; }
+.training-model-card details > div { margin-block:.55rem; }

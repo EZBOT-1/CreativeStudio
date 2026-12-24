@@ -1,0 +1,727 @@
+{
+  "IndexTTS Original": {
+    "repository": "index-tts/index-tts",
+    "revision": "d9e41aac89fd00b3d71497fddb287b7f24613712",
+    "source_url": "https://github.com/index-tts/index-tts/tree/d9e41aac89fd00b3d71497fddb287b7f24613712",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "IndexTTS 2": {
+    "repository": "index-tts/index-tts",
+    "revision": "d9e41aac89fd00b3d71497fddb287b7f24613712",
+    "source_url": "https://github.com/index-tts/index-tts/tree/d9e41aac89fd00b3d71497fddb287b7f24613712",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "CosyVoice 2": {
+    "repository": "FunAudioLLM/CosyVoice",
+    "revision": "074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc",
+    "source_url": "https://github.com/FunAudioLLM/CosyVoice/tree/074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": true,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "CosyVoice 3": {
+    "repository": "FunAudioLLM/CosyVoice",
+    "revision": "074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc",
+    "source_url": "https://github.com/FunAudioLLM/CosyVoice/tree/074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": true,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Fish Speech 1.5": {
+    "repository": "fishaudio/fish-speech",
+    "revision": "0f8a12e8a651062fdee9c33a894bdccd3a8513f1",
+    "source_url": "https://github.com/fishaudio/fish-speech/tree/0f8a12e8a651062fdee9c33a894bdccd3a8513f1",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Fish Speech S2 Pro": {
+    "repository": "fishaudio/fish-speech",
+    "revision": "0f8a12e8a651062fdee9c33a894bdccd3a8513f1",
+    "source_url": "https://github.com/fishaudio/fish-speech/tree/0f8a12e8a651062fdee9c33a894bdccd3a8513f1",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "LuxTTS": {
+    "repository": "ysharma3501/LuxTTS",
+    "revision": "28ae6a61151684fffc9d1a7aa15eafa02286fe0b",
+    "source_url": "https://github.com/ysharma3501/LuxTTS/tree/28ae6a61151684fffc9d1a7aa15eafa02286fe0b",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Orpheus TTS 3B": {
+    "repository": "canopyai/Orpheus-TTS",
+    "revision": "e64661fe6d02c414fc77c53578c9d64082614861",
+    "source_url": "https://github.com/canopyai/Orpheus-TTS/tree/e64661fe6d02c414fc77c53578c9d64082614861",
+    "requirements": [],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Spark-TTS": {
+    "repository": "SparkAudio/Spark-TTS",
+    "revision": "2f1ea9082400547242641f5271b6f941c9f439d1",
+    "source_url": "https://github.com/SparkAudio/Spark-TTS/tree/2f1ea9082400547242641f5271b6f941c9f439d1",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Dia 1.6B": {
+    "repository": "nari-labs/dia",
+    "revision": "876125e461a03b157ec905b0fe8b57a0f8b9e7a0",
+    "source_url": "https://github.com/nari-labs/dia/tree/876125e461a03b157ec905b0fe8b57a0f8b9e7a0",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "TADA 1B": {
+    "repository": "HumeAI/tada",
+    "revision": "d6b72c3329691ea087693ca175e203a4b1a3aebf",
+    "source_url": "https://github.com/HumeAI/tada/tree/d6b72c3329691ea087693ca175e203a4b1a3aebf",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "TADA 3B Multilingual": {
+    "repository": "HumeAI/tada",
+    "revision": "d6b72c3329691ea087693ca175e203a4b1a3aebf",
+    "source_url": "https://github.com/HumeAI/tada/tree/d6b72c3329691ea087693ca175e203a4b1a3aebf",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "MeloTTS": {
+    "repository": "myshell-ai/MeloTTS",
+    "revision": "209145371cff8fc3bd60d7be902ea69cbdb7965a",
+    "source_url": "https://github.com/myshell-ai/MeloTTS/tree/209145371cff8fc3bd60d7be902ea69cbdb7965a",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "StyleTTS 2": {
+    "repository": "yl4579/StyleTTS2",
+    "revision": "5cedc71c333f8d8b8551ca59378bdcc7af4c9529",
+    "source_url": "https://github.com/yl4579/StyleTTS2/tree/5cedc71c333f8d8b8551ca59378bdcc7af4c9529",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Tortoise TTS": {
+    "repository": "neonbjb/tortoise-tts",
+    "revision": "8a2563ecabe93c4fb626f876dd0c52c966edef2f",
+    "source_url": "https://github.com/neonbjb/tortoise-tts/tree/8a2563ecabe93c4fb626f876dd0c52c966edef2f",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Silero TTS": {
+    "repository": "snakers4/silero-models",
+    "revision": "e382298387332f2bf461fe6eadfde99104611b0c",
+    "source_url": "https://github.com/snakers4/silero-models/tree/e382298387332f2bf461fe6eadfde99104611b0c",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "OpenVoice": {
+    "repository": "myshell-ai/OpenVoice",
+    "revision": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+    "source_url": "https://github.com/myshell-ai/OpenVoice/tree/74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "OpenVoice v2": {
+    "repository": "myshell-ai/OpenVoice",
+    "revision": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+    "source_url": "https://github.com/myshell-ai/OpenVoice/tree/74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "GPT-SoVITS": {
+    "repository": "RVC-Boss/GPT-SoVITS",
+    "revision": "04a44eb977586645f33594b72af13a035a2056c6",
+    "source_url": "https://github.com/RVC-Boss/GPT-SoVITS/tree/04a44eb977586645f33594b72af13a035a2056c6",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "MaskGCT": {
+    "repository": "open-mmlab/Amphion",
+    "revision": "26f6883110181f1dbfe95c70a7c7dbaf4de5f42a",
+    "source_url": "https://github.com/open-mmlab/Amphion/tree/26f6883110181f1dbfe95c70a7c7dbaf4de5f42a",
+    "requirements": [],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "MegaTTS 3": {
+    "repository": "bytedance/MegaTTS3",
+    "revision": "67395f2d590b48eea88f7f834469da333f48a161",
+    "source_url": "https://github.com/bytedance/MegaTTS3/tree/67395f2d590b48eea88f7f834469da333f48a161",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "EmotiVoice": {
+    "repository": "netease-youdao/EmotiVoice",
+    "revision": "59f0f36de4db12825f4705dd4e0780d79dd6bb01",
+    "source_url": "https://github.com/netease-youdao/EmotiVoice/tree/59f0f36de4db12825f4705dd4e0780d79dd6bb01",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "ACE-Step 1.0": {
+    "repository": "ace-step/ACE-Step",
+    "revision": "1bee4c9f5b43e30995f8d4d33b3919197ce1bd68",
+    "source_url": "https://github.com/ace-step/ACE-Step/tree/1bee4c9f5b43e30995f8d4d33b3919197ce1bd68",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "YuE": {
+    "repository": "multimodal-art-projection/YuE",
+    "revision": "1116bea76032bee5668e5f097294d082fa0b84f0",
+    "source_url": "https://github.com/multimodal-art-projection/YuE/tree/1116bea76032bee5668e5f097294d082fa0b84f0",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Riffusion": {
+    "repository": "riffusion/riffusion",
+    "revision": "94c29abbdc1de60b3e03131715ea8c3da12bd933",
+    "source_url": "https://github.com/riffusion/riffusion/tree/94c29abbdc1de60b3e03131715ea8c3da12bd933",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "TRELLIS": {
+    "repository": "microsoft/TRELLIS",
+    "revision": "193e0502b5cb3eb5997ec457d5340e95d09b158e",
+    "source_url": "https://github.com/microsoft/TRELLIS/tree/193e0502b5cb3eb5997ec457d5340e95d09b158e",
+    "requirements": [],
+    "install_project": false,
+    "submodules_required": true,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Stable Fast 3D": {
+    "repository": "Stability-AI/stable-fast-3d",
+    "revision": "ff21fc491b4dc5314bf6734c7c0dabd86b5f5bb2",
+    "source_url": "https://github.com/Stability-AI/stable-fast-3d/tree/ff21fc491b4dc5314bf6734c7c0dabd86b5f5bb2",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "InstantMesh": {
+    "repository": "TencentARC/InstantMesh",
+    "revision": "08822c52fdc399b93ea00e4fa9e596344ed52ccc",
+    "source_url": "https://github.com/TencentARC/InstantMesh/tree/08822c52fdc399b93ea00e4fa9e596344ed52ccc",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "CRM": {
+    "repository": "thu-ml/CRM",
+    "revision": "4964e36a593070a3045eb0f300935a771ff5c172",
+    "source_url": "https://github.com/thu-ml/CRM/tree/4964e36a593070a3045eb0f300935a771ff5c172",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Wonder3D": {
+    "repository": "xxlong0/Wonder3D",
+    "revision": "d894f827aa8c2917761a0dad3ab40df74c7a5b24",
+    "source_url": "https://github.com/xxlong0/Wonder3D/tree/d894f827aa8c2917761a0dad3ab40df74c7a5b24",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation.",
+    "compatibility_error": "Wonder3D\u2019s pinned backend requires torch 1.13.1 and torchvision 0.14.1, which conflict with the supported CUDA runtime selected by this app. A compatible Windows backend recipe and generation adapter still need integration. Existing downloaded model files are kept."
+  },
+  "OpenLRM": {
+    "repository": "3DTopia/OpenLRM",
+    "revision": "3108b6902d27912e1dcdce76970eab51436f5b21",
+    "source_url": "https://github.com/3DTopia/OpenLRM/tree/3108b6902d27912e1dcdce76970eab51436f5b21",
+    "requirements": [
+      "requirements.txt"
+    ],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "RigNet": {
+    "repository": "zhan-xu/RigNet",
+    "revision": "589a928b9731b2693165e80d190e343bd6d6b762",
+    "source_url": "https://github.com/zhan-xu/RigNet/tree/589a928b9731b2693165e80d190e343bd6d6b762",
+    "requirements": [],
+    "install_project": false,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Parler-TTS": {
+    "repository": "huggingface/parler-tts",
+    "revision": "d108732cd57788ec86bc857d99a6cabd66663d68",
+    "source_url": "https://github.com/huggingface/parler-tts/tree/d108732cd57788ec86bc857d99a6cabd66663d68",
+    "requirements": [],
+    "install_project": true,
+    "submodules_required": false,
+    "needs_torch": true,
+    "imports": [],
+    "integration": "Native backend setup; in-app inference is not implemented for this entry.",
+    "warning": "Upstream dependencies may need a compiler, Linux, or additional checkpoints. Errors are reported; a source download is not a successful backend validation."
+  },
+  "Chatterbox Original": {
+    "packages": [
+      "chatterbox-tts==0.1.7"
+    ],
+    "imports": [
+      "chatterbox"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/chatterbox-tts/0.1.7/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package.",
+    "file_patterns": [
+      "ve.*",
+      "t3_cfg.*",
+      "s3gen.*",
+      "conds.pt",
+      "tokenizer.json"
+    ],
+    "torch_packages": [
+      "torch==2.6.0",
+      "torchaudio==2.6.0"
+    ],
+    "torch_index": "https://download.pytorch.org/whl/cu124"
+  },
+  "Chatterbox Multilingual": {
+    "packages": [
+      "chatterbox-tts==0.1.7"
+    ],
+    "imports": [
+      "chatterbox"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/chatterbox-tts/0.1.7/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package.",
+    "file_patterns": [
+      "ve.*",
+      "t3_23lang.safetensors",
+      "t3_mtl23ls_v2.safetensors",
+      "s3gen.*",
+      "conds.pt",
+      "*.json"
+    ],
+    "torch_packages": [
+      "torch==2.6.0",
+      "torchaudio==2.6.0"
+    ],
+    "torch_index": "https://download.pytorch.org/whl/cu124"
+  },
+  "Chatterbox Turbo": {
+    "packages": [
+      "chatterbox-tts==0.1.7"
+    ],
+    "imports": [
+      "chatterbox"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/chatterbox-tts/0.1.7/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package.",
+    "torch_packages": [
+      "torch==2.6.0",
+      "torchaudio==2.6.0"
+    ],
+    "torch_index": "https://download.pytorch.org/whl/cu124"
+  },
+  "Kokoro 82M": {
+    "packages": [
+      "kokoro==0.9.4"
+    ],
+    "imports": [
+      "kokoro"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/kokoro/0.9.4/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package.",
+    "file_patterns": [
+      "config.json",
+      "kokoro-v1_0.pth",
+      "voices/*.pt"
+    ]
+  },
+  "F5-TTS": {
+    "packages": [
+      "f5-tts==1.1.22"
+    ],
+    "imports": [
+      "f5_tts"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/f5-tts/1.1.22/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "E2-TTS": {
+    "packages": [
+      "f5-tts==1.1.22"
+    ],
+    "imports": [
+      "f5_tts"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/f5-tts/1.1.22/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "XTTS v2": {
+    "packages": [
+      "coqui-tts==0.28.0"
+    ],
+    "imports": [
+      "TTS"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/coqui-tts/0.28.0/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "Coqui YourTTS": {
+    "packages": [
+      "coqui-tts==0.28.0"
+    ],
+    "imports": [
+      "TTS"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/coqui-tts/0.28.0/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "Piper TTS": {
+    "packages": [
+      "piper-tts==1.8.0"
+    ],
+    "imports": [
+      "piper"
+    ],
+    "needs_torch": false,
+    "source_url": "https://pypi.org/project/piper-tts/1.8.0/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package.",
+    "file_patterns": [
+      "en/en_US/lessac/medium/en_US-lessac-medium.onnx",
+      "en/en_US/lessac/medium/en_US-lessac-medium.onnx.json",
+      "en/en_US/lessac/medium/MODEL_CARD"
+    ]
+  },
+  "ChatTTS": {
+    "packages": [
+      "ChatTTS==0.2.5"
+    ],
+    "imports": [
+      "ChatTTS"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/ChatTTS/0.2.5/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "VoxCPM": {
+    "packages": [
+      "voxcpm==2.0.3"
+    ],
+    "imports": [
+      "voxcpm"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/voxcpm/2.0.3/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "Demucs": {
+    "packages": [
+      "demucs==4.1.0"
+    ],
+    "imports": [
+      "demucs"
+    ],
+    "needs_torch": true,
+    "source_url": "https://pypi.org/project/demucs/4.1.0/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "Basic Pitch": {
+    "packages": [
+      "basic-pitch==0.4.0"
+    ],
+    "imports": [
+      "basic_pitch"
+    ],
+    "needs_torch": false,
+    "source_url": "https://pypi.org/project/basic-pitch/0.4.0/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "ControlNet Auxiliary Preprocessors": {
+    "packages": [
+      "controlnet-aux==0.0.10"
+    ],
+    "imports": [
+      "controlnet_aux"
+    ],
+    "needs_torch": false,
+    "source_url": "https://pypi.org/project/controlnet-aux/0.0.10/",
+    "integration": "Native package setup. In-app inference is available only for implemented task adapters.",
+    "warning": "Model loading and generation have not been validated merely by installing a package."
+  },
+  "FLUX.1 Kontext Dev": {
+    "packages": [
+      "diffusers==0.37.1",
+      "transformers==4.57.6",
+      "accelerate",
+      "safetensors",
+      "sentencepiece",
+      "pillow"
+    ],
+    "imports": [
+      "diffusers"
+    ],
+    "needs_torch": true,
+    "source_url": "https://huggingface.co/docs/diffusers",
+    "integration": "Installs the native Diffusers backend. Image-input/base-pipeline integration is required before generation in the studio."
+  },
+  "Qwen-Image-Edit": {
+    "packages": [
+      "diffusers==0.37.1",
+      "transformers==4.57.6",
+      "accelerate",
+      "safetensors",
+      "sentencepiece",
+      "pillow"
+    ],
+    "imports": [
+      "diffusers"
+    ],
+    "needs_torch": true,
+    "source_url": "https://huggingface.co/docs/diffusers",
+    "integration": "Installs the native Diffusers backend. Image-input/base-pipeline integration is required before generation in the studio."
+  },
+  "ControlNet SDXL Canny": {
+    "packages": [
+      "diffusers==0.37.1",
+      "transformers==4.57.6",
+      "accelerate",
+      "safetensors",
+      "sentencepiece",
+      "pillow"
+    ],
+    "imports": [
+      "diffusers"
+    ],
+    "needs_torch": true,
+    "source_url": "https://huggingface.co/docs/diffusers",
+    "integration": "Installs the native Diffusers backend. Image-input/base-pipeline integration is required before generation in the studio."
+  },
+  "ControlNet SD15 Canny": {
+    "packages": [
+      "diffusers==0.37.1",
+      "transformers==4.57.6",
+      "accelerate",
+      "safetensors",
+      "sentencepiece",
+      "pillow"
+    ],
+    "imports": [
+      "diffusers"
+    ],
+    "needs_torch": true,
+    "source_url": "https://huggingface.co/docs/diffusers",
+    "integration": "Installs the native Diffusers backend. Image-input/base-pipeline integration is required before generation in the studio."
+  },
+  "ControlNet SD15 Depth": {
+    "packages": [
+      "diffusers==0.37.1",
+      "transformers==4.57.6",
+      "accelerate",
+      "safetensors",
+      "sentencepiece",
+      "pillow"
+    ],
+    "imports": [
+      "diffusers"
+    ],
+    "needs_torch": true,
+    "source_url": "https://huggingface.co/docs/diffusers",
+    "integration": "Installs the native Diffusers backend. Image-input/base-pipeline integration is required before generation in the studio."
+  }
+}

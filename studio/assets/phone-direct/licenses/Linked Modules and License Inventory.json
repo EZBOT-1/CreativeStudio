@@ -1,0 +1,287 @@
+{
+  "toolchain": "Go 1.27.5 windows/amd64",
+  "windows_image_sha256": "83188381a45f3380f9e866edfe69d28f4d139953fffdea7e56fb61842873ae99",
+  "linked_modules": [
+    {
+      "module": "github.com/google/uuid",
+      "version": "v1.6.0",
+      "published_go_sum": "h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=",
+      "license_family": "BSD",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "0a8d61ed3cbfd5312326e8126c31ce9c627a283adc99131b56896d29ada04b2d"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/datachannel",
+      "version": "v1.6.4",
+      "published_go_sum": "h1:yFynqnFQ2Z+R01+kJmcU6SAMemRst972ZjKJVtb8/4Y=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/dtls/v3",
+      "version": "v3.1.16",
+      "published_go_sum": "h1:xZgZsNO24nM3wNGHvmKCt/6J6nwy6KORjFY0YlQGDdA=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/ice/v4",
+      "version": "v4.4.10",
+      "published_go_sum": "h1:UP4izFQIMWo8U6/bf9iko39SFw44sewY7OuTiQfen8Q=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/interceptor",
+      "version": "v0.1.53",
+      "published_go_sum": "h1:W00SNb3dy49iduRTFcXm5uy9nSF3nNp+QiHjWQOAEjA=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/logging",
+      "version": "v0.2.4",
+      "published_go_sum": "h1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "87272dba8c4fcf57101a3195f4f53f7b010b6e153b9b0977bb1a3f91acddf691"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/mdns/v2",
+      "version": "v2.2.2",
+      "published_go_sum": "h1:qq9Kj3PnjF0mfSwd8Icu0CXy5aoYdQKnNUIsGPeUpgk=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "83e4dd21429a91fb7cea67a476032a9641425e5355df2e0f589a738b6ec9fd2c"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/randutil",
+      "version": "v0.1.0",
+      "published_go_sum": "h1:CFG1UdESneORglEsnimhUjf33Rwjubwj6xfiOXBa3mA=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "badaf9bc72e71d5a70e7604c636b5b7adf79b9cafc188688438105d2b1e54722"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/rtcp",
+      "version": "v1.2.21",
+      "published_go_sum": "h1:E+h47KOxpAjIt4x3v2vULufFvR/dGMULl2jTEBlmIGU=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/rtp",
+      "version": "v1.10.6",
+      "published_go_sum": "h1:1qs356bmniSc89gTF1KFdI0kej7qTdIUSnHOXu3P2EY=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/sctp",
+      "version": "v1.12.3",
+      "published_go_sum": "h1:aiQueEsPrQ5XCCkBnpyfaCo/bUzFvWXhX4zLI46F6Og=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/sdp/v3",
+      "version": "v3.0.20",
+      "published_go_sum": "h1:TS6DViqcmp+49f0+mjw9anbr9xY3vJtsZewxAvlMCRQ=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/srtp/v3",
+      "version": "v3.1.3",
+      "published_go_sum": "h1:O3sfbfWfq/OyEaXRbX02Z0SNQRijS9nDdc/DEb8jxlU=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/stun/v4",
+      "version": "v4.0.1",
+      "published_go_sum": "h1:S2ggK4hsUJJKoZfpL90uIqIRTj6xJ0NOIEkXgcpQif0=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/transport/v5",
+      "version": "v5.1.7",
+      "published_go_sum": "h1:cE0CkAEx6jEco/XExkh5Ghv6y0YPoGIKlORQrpktkfs=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/turn/v5",
+      "version": "v5.1.4",
+      "published_go_sum": "h1:8/PKMwSHxy5QvgolkzD5sggFk9NysJd9kJLKvhxYyyU=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/pion/webrtc/v4",
+      "version": "v4.2.30",
+      "published_go_sum": "h1:qQPRWJRy2H7YBrV8x8UdVmW8jmITvUrgIrjknKfUG1M=",
+      "license_family": "MIT",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+        }
+      ]
+    },
+    {
+      "module": "github.com/wlynxg/anet",
+      "version": "v0.0.5",
+      "published_go_sum": "h1:J3VJGi1gvo0JwZ/P1/Yc/8p63SoW98B5dHkYDmpgvvU=",
+      "license_family": "BSD",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "6b8970dbe36fe214fd02b438c06daee19897708e435d761ecd18adc9ef7e7a05"
+        }
+      ]
+    },
+    {
+      "module": "golang.org/x/crypto",
+      "version": "v0.48.0",
+      "published_go_sum": "h1:/VRzVqiRSggnhY7gNRxPauEQ5Drw9haKdM0jqfcCFts=",
+      "license_family": "BSD",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "file": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ]
+    },
+    {
+      "module": "golang.org/x/net",
+      "version": "v0.50.0",
+      "published_go_sum": "h1:ucWh9eiCGyDR3vtzso0WMQinm2Dnt8cFMuQa9K33J60=",
+      "license_family": "BSD",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "file": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ]
+    },
+    {
+      "module": "golang.org/x/sys",
+      "version": "v0.41.0",
+      "published_go_sum": "h1:Ivj+2Cp/ylzLiEU89QhWblYnOE9zerudt9Ftecq2C6k=",
+      "license_family": "BSD",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "file": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ]
+    },
+    {
+      "module": "golang.org/x/time",
+      "version": "v0.14.0",
+      "published_go_sum": "h1:MRx4UaLrDotUKUdCIqzPC48t1Y9hANFKIRpNx+Te8PI=",
+      "license_family": "BSD",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "file": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ]
+    }
+  ],
+  "design": "No audio/video, codecs, TURN server or account. Pion ICE transitive module includes TURN library code; helper never configures or accepts relay candidates."
+}

@@ -1,0 +1,641 @@
+[
+  {
+    "id": "ultratex-gguf",
+    "name": "UltraTex GGUF \u00b7 Klein base 9B Q4",
+    "purpose": "Reference image + mesh \u2192 PBR texture",
+    "license": "FLUX Non-Commercial 2.1 (base model); check UltraTex terms",
+    "source": "https://github.com/pixelartistry/PixelArtistry-UltraTex",
+    "vram_gb": 12,
+    "views": [
+      6,
+      10,
+      12
+    ],
+    "files": [
+      {
+        "url": "https://www.modelscope.ai/api/v1/models/Yibo-Zhang/UltraTex/repo?Revision=526614b481738d367f91889e531b6e30545fdf59&FilePath=flux2%2Flora%2Fdit_lora.safetensors",
+        "name": "flux2/lora/dit_lora.safetensors",
+        "size": 478172752,
+        "sha256": "3b1915177a81bc2ab43f501355bf39113df0128e6cbc6fedf8b8621d5e06a01c",
+        "directory": "loras",
+        "destination_name": "ultratex_flux2.safetensors",
+        "repo": "Yibo-Zhang/UltraTex",
+        "revision": "526614b481738d367f91889e531b6e30545fdf59"
+      },
+      {
+        "url": "https://www.modelscope.ai/api/v1/models/Yibo-Zhang/UltraTex/repo?Revision=a9c9bbdd0c299f4015198672c87c6ea870e8b213&FilePath=flux2_mr%2Flora%2Fdit_lora.safetensors",
+        "name": "flux2_mr/lora/dit_lora.safetensors",
+        "size": 478172752,
+        "sha256": "13e94f5a30a789b1e3e76d8c96cbba5f52fb2f68411e56377f382e145da23fc1",
+        "directory": "loras",
+        "destination_name": "ultratex_flux2_mr.safetensors",
+        "repo": "Yibo-Zhang/UltraTex",
+        "revision": "a9c9bbdd0c299f4015198672c87c6ea870e8b213"
+      },
+      {
+        "url": "https://www.modelscope.ai/api/v1/models/Yibo-Zhang/UltraTex/repo?Revision=13bfe2d6bab5325141203902a3cd671b7faacfcb&FilePath=flux2%2Fdecoder.pt",
+        "name": "flux2/decoder.pt",
+        "size": 99261764,
+        "sha256": "981dc4c52481687c6da4e6211617615a2b2bcc33456e1953ee6c5478aa00025b",
+        "directory": "ultratex",
+        "destination_name": "ultratex_flux2_decoder.pt",
+        "repo": "Yibo-Zhang/UltraTex",
+        "revision": "13bfe2d6bab5325141203902a3cd671b7faacfcb"
+      },
+      {
+        "repo": "Comfy-Org/flux2-dev",
+        "revision": "9630c1b4b6e690497ae0c19bb6b1b35d4ebedcb7",
+        "name": "split_files/vae/flux2-vae.safetensors",
+        "size": 336213556,
+        "sha256": "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5",
+        "git_sha1": "1fd5b4913b6a9147a73b62f1ffcaf6fdc892a0df",
+        "directory": "vae",
+        "destination_name": "flux2-vae.safetensors"
+      },
+      {
+        "repo": "Comfy-Org/BiRefNet",
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "name": "background_removal/birefnet.safetensors",
+        "size": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "git_sha1": "3b958f6368413c833b0abc357a1357cb78ce6d52",
+        "directory": "background_removal",
+        "destination_name": "birefnet.safetensors",
+        "license": "mit",
+        "license_name": null,
+        "license_url": "https://huggingface.co/Comfy-Org/BiRefNet"
+      },
+      {
+        "repo": "unsloth/FLUX.2-klein-base-9B-GGUF",
+        "revision": "62ede6c5d20015b63112603ae59b556ca75f5bc9",
+        "name": "flux-2-klein-base-9b-Q4_0.gguf",
+        "size": 5616228640,
+        "sha256": "02d4c2b55b5a6d4aca65eafd0f0eabe8c1e3837391042b6879be04eb99c7e116",
+        "git_sha1": "562fcc9f691b479f1dfa208598bce3d0d00737c5",
+        "directory": "diffusion_models",
+        "destination_name": "flux-2-klein-base-9b-Q4_0.gguf"
+      },
+      {
+        "repo": "unsloth/Qwen3-8B-GGUF",
+        "revision": "a6adef130ffb23ddaf1a62fec9dced968c9bc482",
+        "name": "Qwen3-8B-Q4_K_M.gguf",
+        "size": 5027784512,
+        "sha256": "120307ba529eb2439d6c430d94104dabd578497bc7bfe7e322b5d9933b449bd4",
+        "git_sha1": "d9379be7f3f12338fec22f722090bd70345d7dc9",
+        "directory": "text_encoders",
+        "destination_name": "Qwen3-8B-Q4_K_M.gguf"
+      }
+    ]
+  },
+  {
+    "id": "ultratex-standard",
+    "name": "UltraTex Standard / Advanced \u00b7 Klein base 9B FP8",
+    "purpose": "Official 6-view Standard and 10-view Advanced PBR workflows",
+    "license": "FLUX Non-Commercial 2.1; free publisher access required",
+    "source": "https://github.com/pixelartistry/PixelArtistry-UltraTex",
+    "gated_repo": "black-forest-labs/FLUX.2-klein-base-9b-fp8",
+    "vram_gb": 16,
+    "views": [
+      6,
+      10
+    ],
+    "files": [
+      {
+        "url": "https://www.modelscope.ai/api/v1/models/Yibo-Zhang/UltraTex/repo?Revision=526614b481738d367f91889e531b6e30545fdf59&FilePath=flux2%2Flora%2Fdit_lora.safetensors",
+        "name": "flux2/lora/dit_lora.safetensors",
+        "size": 478172752,
+        "sha256": "3b1915177a81bc2ab43f501355bf39113df0128e6cbc6fedf8b8621d5e06a01c",
+        "directory": "loras",
+        "destination_name": "ultratex_flux2.safetensors",
+        "repo": "Yibo-Zhang/UltraTex",
+        "revision": "526614b481738d367f91889e531b6e30545fdf59"
+      },
+      {
+        "url": "https://www.modelscope.ai/api/v1/models/Yibo-Zhang/UltraTex/repo?Revision=a9c9bbdd0c299f4015198672c87c6ea870e8b213&FilePath=flux2_mr%2Flora%2Fdit_lora.safetensors",
+        "name": "flux2_mr/lora/dit_lora.safetensors",
+        "size": 478172752,
+        "sha256": "13e94f5a30a789b1e3e76d8c96cbba5f52fb2f68411e56377f382e145da23fc1",
+        "directory": "loras",
+        "destination_name": "ultratex_flux2_mr.safetensors",
+        "repo": "Yibo-Zhang/UltraTex",
+        "revision": "a9c9bbdd0c299f4015198672c87c6ea870e8b213"
+      },
+      {
+        "url": "https://www.modelscope.ai/api/v1/models/Yibo-Zhang/UltraTex/repo?Revision=13bfe2d6bab5325141203902a3cd671b7faacfcb&FilePath=flux2%2Fdecoder.pt",
+        "name": "flux2/decoder.pt",
+        "size": 99261764,
+        "sha256": "981dc4c52481687c6da4e6211617615a2b2bcc33456e1953ee6c5478aa00025b",
+        "directory": "ultratex",
+        "destination_name": "ultratex_flux2_decoder.pt",
+        "repo": "Yibo-Zhang/UltraTex",
+        "revision": "13bfe2d6bab5325141203902a3cd671b7faacfcb"
+      },
+      {
+        "repo": "Comfy-Org/flux2-dev",
+        "revision": "9630c1b4b6e690497ae0c19bb6b1b35d4ebedcb7",
+        "name": "split_files/vae/flux2-vae.safetensors",
+        "size": 336213556,
+        "sha256": "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5",
+        "git_sha1": "1fd5b4913b6a9147a73b62f1ffcaf6fdc892a0df",
+        "directory": "vae",
+        "destination_name": "flux2-vae.safetensors"
+      },
+      {
+        "repo": "Comfy-Org/BiRefNet",
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "name": "background_removal/birefnet.safetensors",
+        "size": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "git_sha1": "3b958f6368413c833b0abc357a1357cb78ce6d52",
+        "directory": "background_removal",
+        "destination_name": "birefnet.safetensors",
+        "license": "mit",
+        "license_name": null,
+        "license_url": "https://huggingface.co/Comfy-Org/BiRefNet"
+      },
+      {
+        "repo": "black-forest-labs/FLUX.2-klein-base-9b-fp8",
+        "revision": "9ecf2143d71542449960c5584340269c6d401449",
+        "name": "flux-2-klein-base-9b-fp8.safetensors",
+        "size": 9567278472,
+        "sha256": "a9f5028c24a7a96f4f45beb883aad287d9bccc246227a6803edc898ddda42cf4",
+        "git_sha1": "51830844b6e9a5817ae00d7eea3ae76fe6a9b19f",
+        "directory": "diffusion_models",
+        "destination_name": "flux-2-klein-base-9b-fp8.safetensors"
+      },
+      {
+        "repo": "Comfy-Org/flux2-klein-9B",
+        "revision": "1138ce884c8e977cdacacbe779784fec4426bb3f",
+        "name": "split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors",
+        "size": 8664848742,
+        "sha256": "abad16806e0cbabc54e0325d6565847443fe396d5f0be38bb3cd3fe75a1201d6",
+        "git_sha1": "82043072978b3cff6267c5b486cff6ec72704dfa",
+        "directory": "text_encoders",
+        "destination_name": "qwen_3_8b_fp8mixed.safetensors"
+      }
+    ]
+  },
+  {
+    "id": "trellis-gguf",
+    "name": "TRELLIS.2 GGUF Q6",
+    "purpose": "Single image or up to 4 supplied views \u2192 3D mesh",
+    "license": "Original model MIT; review community conversion and dependency terms",
+    "source": "https://github.com/Aero-Ex/ComfyUI-Trellis2-GGUF",
+    "vram_gb": 12,
+    "files": [
+      {
+        "repo": "Comfy-Org/BiRefNet",
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "name": "background_removal/birefnet.safetensors",
+        "size": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "git_sha1": "3b958f6368413c833b0abc357a1357cb78ce6d52",
+        "directory": "background_removal",
+        "destination_name": "birefnet.safetensors",
+        "license": "mit",
+        "license_name": null,
+        "license_url": "https://huggingface.co/Comfy-Org/BiRefNet"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "pipeline.json",
+        "size": 4186,
+        "sha256": null,
+        "git_sha1": "f5ec14c7f71b3d7f2cb0221c5f568a6871dc5e90",
+        "directory": "Trellis2",
+        "destination_name": "pipeline.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "decoders/Stage1/ss_dec_conv3d_16l8_fp16.json",
+        "size": 245,
+        "sha256": null,
+        "git_sha1": "9f3affaf13ab29fe48105229da9fab72ea8de716",
+        "directory": "Trellis2",
+        "destination_name": "ss_dec_conv3d_16l8_fp16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "decoders/Stage1/ss_dec_conv3d_16l8_fp16.safetensors",
+        "size": 147591972,
+        "sha256": "1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a",
+        "git_sha1": "a4b577752af35caab154c83b72427d9cc92285f6",
+        "directory": "Trellis2",
+        "destination_name": "ss_dec_conv3d_16l8_fp16.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "refiner/ss_flow_img_dit_1_3B_64_bf16.json",
+        "size": 467,
+        "sha256": null,
+        "git_sha1": "f71c87cda44a9a940fa3a2d250a0944d606d2245",
+        "directory": "Trellis2",
+        "destination_name": "ss_flow_img_dit_1_3B_64_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "refiner/ss_flow_img_dit_1_3B_64_bf16_Q6_K.gguf",
+        "size": 1117408448,
+        "sha256": "7deed041e83dac2f0c3d46e9b9aed0bf5209c2f0998d0221c530e06d953d5b77",
+        "git_sha1": "e13b748798734a690859174f6e3d77e2afbe6aa8",
+        "directory": "Trellis2",
+        "destination_name": "ss_flow_img_dit_1_3B_64_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "decoders/Stage2/shape_dec_next_dc_f16c32_fp16.json",
+        "size": 678,
+        "sha256": null,
+        "git_sha1": "e46164e905de0e68328f5f4b1f128b8dac608d97",
+        "directory": "Trellis2",
+        "destination_name": "shape_dec_next_dc_f16c32_fp16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "decoders/Stage2/shape_dec_next_dc_f16c32_fp16.safetensors",
+        "size": 948490494,
+        "sha256": "e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581",
+        "git_sha1": "02d838181e97a353f87119459cb80bdffb5f7d50",
+        "directory": "Trellis2",
+        "destination_name": "shape_dec_next_dc_f16c32_fp16.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "shape/slat_flow_img2shape_dit_1_3B_512_bf16.json",
+        "size": 458,
+        "sha256": null,
+        "git_sha1": "6e39aacbf7bd43d16d3dad35c95d43c0b17d6a4f",
+        "directory": "Trellis2",
+        "destination_name": "slat_flow_img2shape_dit_1_3B_512_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "shape/slat_flow_img2shape_dit_1_3B_512_bf16_Q6_K.gguf",
+        "size": 1117703456,
+        "sha256": "7a92b7bec4b2184b6c173fdf87fdeeaf8e2efbfbc6c77f7df9a5595930cec565",
+        "git_sha1": "4607ddb28139dbf295b7d383446217273194c225",
+        "directory": "Trellis2",
+        "destination_name": "slat_flow_img2shape_dit_1_3B_512_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "shape/slat_flow_img2shape_dit_1_3B_1024_bf16.json",
+        "size": 458,
+        "sha256": null,
+        "git_sha1": "cfd8d761e89aad595e97ec0cfe4b8469c9053583",
+        "directory": "Trellis2",
+        "destination_name": "slat_flow_img2shape_dit_1_3B_1024_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "shape/slat_flow_img2shape_dit_1_3B_1024_bf16_Q6_K.gguf",
+        "size": 1117703456,
+        "sha256": "86f3e5bde01a2212a91544e7aed47396b09037058a4fbabd0231fea3c8d21e85",
+        "git_sha1": "ca9cf0ca6afff915d6746a5dd9efe4e65befea61",
+        "directory": "Trellis2",
+        "destination_name": "slat_flow_img2shape_dit_1_3B_1024_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "decoders/Stage2/tex_dec_next_dc_f16c32_fp16.json",
+        "size": 705,
+        "sha256": null,
+        "git_sha1": "e17107bef522e2aded7b3bc22ef421b57e16e779",
+        "directory": "Trellis2",
+        "destination_name": "tex_dec_next_dc_f16c32_fp16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "decoders/Stage2/tex_dec_next_dc_f16c32_fp16.safetensors",
+        "size": 948458812,
+        "sha256": "97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c",
+        "git_sha1": "726b2552de2b71756fcd6490486c7ec38060b899",
+        "directory": "Trellis2",
+        "destination_name": "tex_dec_next_dc_f16c32_fp16.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "texture/slat_flow_imgshape2tex_dit_1_3B_512_bf16.json",
+        "size": 458,
+        "sha256": null,
+        "git_sha1": "b260bbc6cce80ccd7b61e32a40474225522b2043",
+        "directory": "Trellis2",
+        "destination_name": "slat_flow_imgshape2tex_dit_1_3B_512_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "texture/slat_flow_imgshape2tex_dit_1_3B_512_bf16_Q6_K.gguf",
+        "size": 1117900064,
+        "sha256": "7772cc2f452fbede185412002f44f29a910d2cf95f80028c9620b74980123aab",
+        "git_sha1": "9287ee6dc38d0c6a3a9cd2d7c56e1d4733e3d159",
+        "directory": "Trellis2",
+        "destination_name": "slat_flow_imgshape2tex_dit_1_3B_512_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "texture/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json",
+        "size": 458,
+        "sha256": null,
+        "git_sha1": "d949ce887c62645f6a927ee66bba2a0df56e383e",
+        "directory": "Trellis2",
+        "destination_name": "slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "texture/slat_flow_imgshape2tex_dit_1_3B_1024_bf16_Q6_K.gguf",
+        "size": 1117900064,
+        "sha256": "2d1361bd3c1a766a7c681fc56236a82113b655c5681841d934a9833dc8a1eb0d",
+        "git_sha1": "fe204afc0a866d026da4dc07641f51201915de39",
+        "directory": "Trellis2",
+        "destination_name": "slat_flow_imgshape2tex_dit_1_3B_1024_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "encoders/shape_enc_next_dc_f16c32_fp16.json",
+        "size": 653,
+        "sha256": null,
+        "git_sha1": "4f2aed3c7057a7c7155058c9ccdcbd5fb2445e64",
+        "directory": "Trellis2",
+        "destination_name": "shape_enc_next_dc_f16c32_fp16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "encoders/shape_enc_next_dc_f16c32_fp16.safetensors",
+        "size": 708797208,
+        "sha256": "f37c5ff5b983b68e9946060000f09bc131f3e84318a2c8b7430a81e4b4636c41",
+        "git_sha1": "1f1570df590205382cbc8edbd4f3107ee45ae1fa",
+        "directory": "Trellis2",
+        "destination_name": "shape_enc_next_dc_f16c32_fp16.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Dinov3",
+        "revision": "33aa61361f167fadf08fa88f312717ba5f482c42",
+        "name": "facebook/dinov3-vitl16-pretrain-lvd1689m/config.json",
+        "size": 745,
+        "sha256": null,
+        "git_sha1": "ab2a8b183fd4fd5213e9898a7f499c7c857b1a86",
+        "directory": "facebook\\dinov3-vitl16-pretrain-lvd1689m",
+        "destination_name": "config.json"
+      },
+      {
+        "repo": "Aero-Ex/Dinov3",
+        "revision": "33aa61361f167fadf08fa88f312717ba5f482c42",
+        "name": "facebook/dinov3-vitl16-pretrain-lvd1689m/model.safetensors",
+        "size": 1212559808,
+        "sha256": "dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179",
+        "git_sha1": "5fe30316feaa07b25590197bfad7216e9747863d",
+        "directory": "facebook\\dinov3-vitl16-pretrain-lvd1689m",
+        "destination_name": "model.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Dinov3",
+        "revision": "33aa61361f167fadf08fa88f312717ba5f482c42",
+        "name": "facebook/dinov3-vitl16-pretrain-lvd1689m/preprocessor_config.json",
+        "size": 585,
+        "sha256": null,
+        "git_sha1": "0126173c1ab7b75bbd9102e37de8a56ffe0a012b",
+        "directory": "facebook\\dinov3-vitl16-pretrain-lvd1689m",
+        "destination_name": "preprocessor_config.json"
+      }
+    ]
+  },
+  {
+    "id": "pixal-gguf",
+    "name": "Pixal3D GGUF Q6",
+    "purpose": "Single image \u2192 3D mesh (use native Pixal for multiview)",
+    "license": "Original model MIT; review community conversion and dependency terms",
+    "source": "https://github.com/Aero-Ex/ComfyUI-Trellis2-GGUF",
+    "vram_gb": 12,
+    "files": [
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "pipeline.json",
+        "size": 4068,
+        "sha256": null,
+        "git_sha1": "6fe7f4717ab2bae9c51eeb7f8e3e78e0ae520ac5",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "pipeline.json"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "decoder/ss_dec_conv3d_16l8_fp16.json",
+        "size": 245,
+        "sha256": null,
+        "git_sha1": "9f3affaf13ab29fe48105229da9fab72ea8de716",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "ss_dec_conv3d_16l8_fp16.json"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "decoder/ss_dec_conv3d_16l8_fp16.safetensors",
+        "size": 147591972,
+        "sha256": "1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a",
+        "git_sha1": "a4b577752af35caab154c83b72427d9cc92285f6",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "ss_dec_conv3d_16l8_fp16.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "Sparse/ss_flow_img_dit_1_3B_64_bf16.json",
+        "size": 503,
+        "sha256": null,
+        "git_sha1": "90b55ed8a6febe9b67a0b7f98bfe76f54ae44f46",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "ss_flow_img_dit_1_3B_64_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "Sparse/ss_flow_img_dit_1_3B_64_bf16_Q6_K.gguf",
+        "size": 1103003584,
+        "sha256": "6f84a77c23ac2a4bb3ac1aa3e665bf5c8bb5796a7b2e528f4e97e3ce1f89b471",
+        "git_sha1": "1c30a7cd0a936ce51354f0840f1b711d6060636c",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "ss_flow_img_dit_1_3B_64_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "decoder/shape_dec_next_dc_f16c32_fp16.json",
+        "size": 678,
+        "sha256": null,
+        "git_sha1": "e46164e905de0e68328f5f4b1f128b8dac608d97",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "shape_dec_next_dc_f16c32_fp16.json"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "decoder/shape_dec_next_dc_f16c32_fp16.safetensors",
+        "size": 948490494,
+        "sha256": "e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581",
+        "git_sha1": "02d838181e97a353f87119459cb80bdffb5f7d50",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "shape_dec_next_dc_f16c32_fp16.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "shape/slat_flow_img2shape_dit_1_3B_512_bf16.json",
+        "size": 535,
+        "sha256": null,
+        "git_sha1": "464b1fce1a9b03b3621d31660d93ece908b55a8f",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "slat_flow_img2shape_dit_1_3B_512_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "shape/slat_flow_img2shape_dit_1_3B_512_bf16_Q6_K.gguf",
+        "size": 1141293024,
+        "sha256": "a14f34d3019a5adbf147b82c755bd660c56d30b123bf197ff8501b1e4e615017",
+        "git_sha1": "507e7f61445a12b7d11c365a26b26039a57b29a9",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "slat_flow_img2shape_dit_1_3B_512_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "shape/slat_flow_img2shape_dit_1_3B_1024_bf16.json",
+        "size": 535,
+        "sha256": null,
+        "git_sha1": "3628c8f5d6014a2f06d2b66162040fe84a94cbd9",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "slat_flow_img2shape_dit_1_3B_1024_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "shape/slat_flow_img2shape_dit_1_3B_1024_bf16_Q6_K.gguf",
+        "size": 1141293024,
+        "sha256": "142d5874b34b39add27262bd897280749332b67b713a80228cf53ab702a83d73",
+        "git_sha1": "f5e9d1e8a1fae393cae6fe72e70e72138ca5d0f1",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "slat_flow_img2shape_dit_1_3B_1024_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "decoder/tex_dec_next_dc_f16c32_fp16.json",
+        "size": 705,
+        "sha256": null,
+        "git_sha1": "e17107bef522e2aded7b3bc22ef421b57e16e779",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "tex_dec_next_dc_f16c32_fp16.json"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "decoder/tex_dec_next_dc_f16c32_fp16.safetensors",
+        "size": 948458812,
+        "sha256": "97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c",
+        "git_sha1": "726b2552de2b71756fcd6490486c7ec38060b899",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "tex_dec_next_dc_f16c32_fp16.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "texture/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json",
+        "size": 535,
+        "sha256": null,
+        "git_sha1": "c751d7b73cecd548aa2df78a0b019205e730dda4",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json"
+      },
+      {
+        "repo": "Aero-Ex/Pixal3D-GGUF",
+        "revision": "1c2630e408cde95f7bac9c65028404aa49796065",
+        "name": "texture/slat_flow_imgshape2tex_dit_1_3B_1024_bf16_Q6_K.gguf",
+        "size": 1141391328,
+        "sha256": "f4f60033e33ad765d6a9d85235c4af0b682f91290635f2fb9ccf533e4dbf3a3f",
+        "git_sha1": "3ec5d2eb284506cf91ab9524fb91de0a2be31f8e",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "slat_flow_imgshape2tex_dit_1_3B_1024_bf16_Q6_K.gguf"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "encoders/shape_enc_next_dc_f16c32_fp16.json",
+        "size": 653,
+        "sha256": null,
+        "git_sha1": "4f2aed3c7057a7c7155058c9ccdcbd5fb2445e64",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "shape_enc_next_dc_f16c32_fp16.json"
+      },
+      {
+        "repo": "Aero-Ex/Trellis2-GGUF",
+        "revision": "edf81aef93af0823ac8721da3c9cd3c52d539f87",
+        "name": "encoders/shape_enc_next_dc_f16c32_fp16.safetensors",
+        "size": 708797208,
+        "sha256": "f37c5ff5b983b68e9946060000f09bc131f3e84318a2c8b7430a81e4b4636c41",
+        "git_sha1": "1f1570df590205382cbc8edbd4f3107ee45ae1fa",
+        "directory": "Pixal3D-GGUF",
+        "destination_name": "shape_enc_next_dc_f16c32_fp16.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Dinov3",
+        "revision": "33aa61361f167fadf08fa88f312717ba5f482c42",
+        "name": "facebook/dinov3-vitl16-pretrain-lvd1689m/config.json",
+        "size": 745,
+        "sha256": null,
+        "git_sha1": "ab2a8b183fd4fd5213e9898a7f499c7c857b1a86",
+        "directory": "facebook\\dinov3-vitl16-pretrain-lvd1689m",
+        "destination_name": "config.json"
+      },
+      {
+        "repo": "Aero-Ex/Dinov3",
+        "revision": "33aa61361f167fadf08fa88f312717ba5f482c42",
+        "name": "facebook/dinov3-vitl16-pretrain-lvd1689m/model.safetensors",
+        "size": 1212559808,
+        "sha256": "dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179",
+        "git_sha1": "5fe30316feaa07b25590197bfad7216e9747863d",
+        "directory": "facebook\\dinov3-vitl16-pretrain-lvd1689m",
+        "destination_name": "model.safetensors"
+      },
+      {
+        "repo": "Aero-Ex/Dinov3",
+        "revision": "33aa61361f167fadf08fa88f312717ba5f482c42",
+        "name": "facebook/dinov3-vitl16-pretrain-lvd1689m/preprocessor_config.json",
+        "size": 585,
+        "sha256": null,
+        "git_sha1": "0126173c1ab7b75bbd9102e37de8a56ffe0a012b",
+        "directory": "facebook\\dinov3-vitl16-pretrain-lvd1689m",
+        "destination_name": "preprocessor_config.json"
+      },
+      {
+        "repo": "Ruicheng/moge-2-vitl",
+        "revision": "39c4d5e957afe587e04eec59dc2bcc3be5ecd968",
+        "name": "model.pt",
+        "size": 1305030700,
+        "sha256": "3eefd4abb2102f38f12b2d1992e5ff15e4923e5431c67dd494afe157e0111cd5",
+        "git_sha1": "fe925254484a13e5ad5c01308f42dc08e3ed1f2d",
+        "directory": "Ruicheng/moge-2-vitl",
+        "destination_name": "model.pt"
+      }
+    ]
+  }
+]

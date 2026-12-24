@@ -1,0 +1,1 @@
+World Studio lists verified full-scene generators with official setup links. No automatic installation or native generation backend is configured.

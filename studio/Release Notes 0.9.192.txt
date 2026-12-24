@@ -1,0 +1,11 @@
+Creative Studio 0.9.192
+
+Adds dedicated Character, Training and Game Creation workspaces, expanded video,
+image, audio and world editing, safer model import and local backend inspection,
+themed navigation, and reduced unnecessary UI refresh. New features include
+Timeline and Director, World export prep, MCP Activity with Clear history,
+workflow save-to-open and inline rename, and 3D Viewer drag/drop.
+
+Model compatibility varies by license, runtime and hardware. The installer does
+not include every backend or model. Experimental world AI requires separately
+verified setup. Review license, space and hardware information before downloads.

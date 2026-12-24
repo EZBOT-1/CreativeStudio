@@ -1,0 +1,6 @@
+Creative Studio 0.9.191
+
+- Image Studio now organizes generation and editing in horizontal tabs, with standalone image editing.
+- Backends & Repositories can discover or connect to a loopback OpenAI-compatible server. Its listed text models are selectable under Connected local servers in desktop Chat. The connector does not install LM Studio, llama.cpp, or models; it does not use cloud services or API keys.
+- World Studio and earlier features remain intact.
+

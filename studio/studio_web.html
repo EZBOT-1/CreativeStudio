@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#10131a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Creative Studio">
+<title>Creative Studio</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/phone.css">
+ <link rel="stylesheet" href="/chat-message-queue.css">
+ <script defer src="/chat-message-queue.js"></script>
+ <script defer src="/phone.js"></script>
+<link rel="stylesheet" href="/phone-dictation.css">
+<script defer src="/phone-dictation.js"></script>
+</head>
+<body>
+<header><div class="bar"><button id="open-phone-drawer" class="drawer-launch" type="button" hidden aria-label="Open studio menu" aria-controls="phone-drawer" aria-expanded="false">☰</button><div class="brand"><img src="/icon.png" alt="">Creative Studio</div><span id="connection-label" class="connection-label" hidden>Paired with PC</span><button id="open-phone-tasks" type="button" hidden aria-label="Tasks, active count unavailable" aria-controls="job-monitor" aria-pressed="false"><span>Tasks</span><span id="phone-active-task-count" class="phone-active-task-count" aria-hidden="true">–</span></button></div></header>
+<main>
+<section id="connect" class="panel pairing">
+<h1>Pair your phone</h1>
+<p>On your PC, open Settings → Connections → Connect to Phone and enter the eight-digit code here.</p>
+<form id="login">
+<label for="code">Pairing code</label>
+<div class="pairing-code-row"><input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" enterkeyhint="go" autocomplete="one-time-code" required aria-describedby="paste-code-status"><button id="paste-code" type="button">Paste code</button></div>
+<p id="paste-code-status" class="connection-hint" role="status" hidden></p>
+<label id="remember-option" class="remember-option" hidden>
+<input id="remember-phone" type="checkbox"> <span>Remember this phone for 30 days</span></label>
+<p id="remember-hint" class="connection-hint">This browser will stay paired only for the current session.</p>
+<button class="primary">Connect</button>
+</form>
+<div id="phone-device-approval" hidden>
+<button id="request-device" type="button">Request approval on PC</button>
+<p id="phone-device-approval-note" class="connection-hint">No pairing code to type. Compare the matching phrase on both screens and approve only on your PC.</p>
+<div id="phone-device-request-result" hidden aria-live="polite">
+ <strong id="phone-device-request-phrase"></strong>
+ <p id="phone-device-request-status" role="status"></p>
+ <button id="cancel-device-request" type="button">Cancel request</button>
+</div>
+</div>
+<p id="login-error" class="error" role="alert" hidden></p>
+</section>
+<div id="workspace" hidden>
+<dialog id="phone-drawer" aria-label="Creative Studio phone navigation">
+ <div class="section-head"><strong>Chats</strong><button id="close-phone-drawer" type="button" aria-label="Close studio menu">×</button></div>
+ <div class="phone-drawer-history" aria-label="Phone chat history"><button id="phone-drawer-new-chat" type="button">＋ New chat</button><p id="phone-drawer-history-status" role="status"></p><div id="phone-drawer-history-list"></div></div>
+ <div id="phone-drawer-workspaces" class="phone-drawer-workspaces" hidden><nav id="phone-drawer-links" aria-label="Studio sections"></nav></div>
+ <footer class="phone-drawer-footer"><button id="phone-drawer-toggle" type="button" aria-controls="phone-drawer-workspaces" aria-expanded="false">Use other models <span aria-hidden="true">⌄</span></button><button id="phone-drawer-settings" type="button" aria-label="Phone settings">Settings</button></footer>
+</dialog>
+<section id="phone-home" class="panel" hidden>
+ <h1>Creative Studio</h1><p>Control your paired PC. Choose a studio, check work in progress, or download files from this phone session.</p>
+ <div id="phone-home-actions" class="phone-home-actions"></div>
+</section>
+<section id="phone-gallery" class="panel" hidden>
+ <h1 id="gallery-title">Current-session outputs</h1><p id="gallery-description"></p><div id="gallery-outputs"></div>
+</section>
+<section id="phone-image-edit" class="panel" hidden>
+ <h1>Image Editing</h1><p>Choose a PNG, JPEG, or WebP under 12 MB and up to 16 megapixels. Your original stays unchanged.</p>
+ <form id="phone-image-edit-form">
+  <label>Image<input id="phone-image-file" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+  <label>Tool<select id="phone-image-edit-action"><option value="resize">Resize to PNG</option><option value="edit">General AI edit</option><option value="background-cpu" hidden disabled>Remove plain background (CPU)</option></select></label>
+  <p id="phone-background-note" hidden>Removes edge-connected plain or solid backgrounds on the CPU and saves a new transparent image. Complex backgrounds may need an AI remover on your PC.</p>
+  <div id="phone-image-dimensions" class="phone-two-fields">
+   <label>Width<input id="phone-image-width" type="number" inputmode="numeric" min="1" max="4096" value="1024" required></label>
+   <label>Height<input id="phone-image-height" type="number" inputmode="numeric" min="1" max="4096" value="1024" required></label>
+  </div>
+  <div id="phone-image-ai" hidden>
+   <label>Local image model<select id="phone-image-model"></select></label>
+   <label>What should change?<textarea id="phone-image-prompt" rows="3" maxlength="1000"></textarea></label>
+  </div>
+  <div class="actions"><button id="phone-image-submit" type="submit" class="primary">Apply</button><button id="phone-image-stop" type="button" hidden>Stop current phone job</button></div>
+ </form>
+ <p id="phone-image-edit-status" class="status" role="status" hidden></p><h3>Latest session image</h3><div id="phone-image-edit-output"></div>
+</section>
+<section id="phone-session-panel" class="panel" hidden>
+ <h1 tabindex="-1">Phone settings</h1><p>Manage this browser’s theme and pairing. Model and connection setup stay on the PC.</p>
+ <section class="phone-theme-section" aria-labelledby="phone-themes-title">
+  <h3 id="phone-themes-title">Appearance</h3><p>Applies only to this browser. Your desktop theme doesn’t change.</p>
+  <label for="phone-theme-select">Appearance</label><select id="phone-theme-select">
+   <option value="system">System</option><option value="light">Studio Light</option><option value="dark" selected>Studio Dark</option>
+   <option value="midnight">Midnight</option><option value="oled">OLED Black</option><option value="lagoon">Lagoon</option><option value="ember">Ember</option>
+  </select>
+  <button type="button" id="phone-theme-reset">Reset theme</button>
+  <div class="phone-appearance-row"><label for="phone-accent-color">Accent color</label><div class="phone-appearance-value"><input id="phone-accent-color" type="color" aria-label="Custom accent color"><span id="phone-accent-preview" aria-hidden="true"></span><button type="button" id="phone-accent-reset" aria-label="Reset accent color">&#8634;</button></div></div>
+  <p id="phone-accent-note" class="phone-appearance-note"></p>
+  <div class="phone-appearance-row"><label for="phone-text-size">Text size <output id="phone-text-output" for="phone-text-size"></output></label><div class="phone-appearance-value"><input id="phone-text-size" type="range" min="14" max="20" step="1"><button type="button" id="phone-text-reset" aria-label="Reset text size">&#8634;</button></div></div>
+  <div class="phone-appearance-row"><label for="phone-corner-radius">Corner rounding <output id="phone-round-output" for="phone-corner-radius"></output></label><div class="phone-appearance-value"><input id="phone-corner-radius" type="range" min="50" max="150" step="10"><button type="button" id="phone-round-reset" aria-label="Reset corner rounding">&#8634;</button></div></div>
+  <button type="button" id="phone-appearance-reset">Reset all appearance</button>
+ </section>
+ <div class="phone-session"><h3>Phone connection</h3>
+ <p id="device-status" role="status">Connected to your PC.</p>
+ <p id="phone-direct-device-status" hidden></p>
+ <button id="forget-phone" type="button">Disconnect and forget this phone</button></div>
+ <p id="phone-session-status" class="status" role="status" hidden></p>
+</section>
+<section id="models-panel" class="panel" hidden>
+<div class="section-head"><h2>Chat models</h2></div>
+<p>Models available on your paired PC. Set up other models in Creative Studio on the PC.</p>
+<p id="models-status" role="status" hidden></p>
+<ul id="models-list" class="phone-list"></ul>
+<section id="phone-model-inventory" hidden aria-labelledby="phone-model-inventory-title">
+ <h3 id="phone-model-inventory-title">Creative Studio models</h3><p>Use ready models from their studio. Setup and desktop-only models can’t be started from the phone.</p>
+ <div class="phone-inventory-controls"><label class="sr-only" for="phone-inventory-search">Search model inventory</label><input id="phone-inventory-search" type="search" maxlength="100" placeholder="Search models" autocomplete="off">
+ <label class="sr-only" for="phone-inventory-filter">Filter model availability</label><select id="phone-inventory-filter"><option value="">Any availability</option><option value="ready">Ready on phone</option><option value="setup-required">Set up on PC</option><option value="desktop-only">Desktop only</option><option value="unavailable">Unavailable</option></select></div>
+ <div id="phone-model-inventory-items"></div>
+</section>
+</section>
+<section id="job-monitor" class="panel job-monitor" hidden>
+<div class="section-head"><h2>Tasks</h2><button id="close-tasks" type="button">Done</button></div>
+<p>Progress and recent jobs from your paired PC. Open Creative Studio on the PC for advanced job controls.</p>
+<p id="tasks-status" role="status" hidden></p>
+<ul id="tasks-list" aria-label="Recent tasks"></ul>
+<h3>Available downloads</h3><div id="downloads-list"></div>
+</section>
+<section id="tools" class="panel tools" hidden>
+<div class="section-head"><h2 id="phone-studio-title">Creative tools</h2><button id="close-tools" type="button">Done</button></div>
+<p id="phone-studio-description"></p><div id="phone-studio-tabs" class="phone-studio-tabs" hidden></div>
+<form id="job">
+<label id="phone-action-field">Tool<select id="action">
+<option value="image">Generate an image</option><option value="text-to-3d">Text to 3D</option><option value="image-to-3d">Image to 3D</option>
+<option value="video">Generate a video</option><option value="music">Generate music</option><option value="voice">Generate speech</option>
+<option value="workflow">Installed workflows</option>
+</select></label>
+<div id="tool-options"></div>
+<label>Prompt<textarea id="prompt" rows="3" maxlength="2000" placeholder="Describe what you want to make"></textarea></label>
+<div class="actions"><button id="run" class="primary">Create</button><button id="cancel-workflow" type="button" hidden>Stop workflow</button><button id="phone-creative-stop" type="button" hidden>Cancel phone job</button></div>
+</form>
+<p id="tool-status" role="status" hidden></p>
+<div id="workflow-result"></div><section id="phone-world-panel" hidden><p>Browse 3D files generated in this phone session. World generation, environment editing and game-engine export are available on the PC.</p><div id="phone-world-outputs"></div></section>
+</section>
+<section id="chat-view" class="chat">
+<div class="section-head phone-chat-header"><h1>Chat</h1><div class="phone-chat-header-actions"><button id="phone-all-models" type="button" aria-haspopup="dialog" aria-controls="phone-all-models-sheet" aria-expanded="false">Models</button><button id="new-chat" type="button">New chat</button></div></div>
+<div id="messages" class="messages" aria-label="Chat messages"></div>
+<p id="chat-status" class="status" role="status" hidden></p>
+<form id="compose" class="composer">
+<label for="message" class="sr-only">Message</label>
+<textarea id="message" rows="2" placeholder="Message Creative Studio" maxlength="20000" inputmode="text" enterkeyhint="send" required></textarea>
+<div class="actions"><label for="chat-model" class="sr-only">Chat model</label><select id="chat-model"><option value="llm">Auto</option></select>
+<button id="phone-model-trigger" type="button" aria-label="Configure chat model" aria-haspopup="dialog" aria-controls="phone-model-sheet" aria-expanded="false"><span id="phone-model-trigger-label">Auto</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+<button id="phone-chat-create-trigger" type="button" aria-label="Creative actions" aria-haspopup="dialog" aria-controls="phone-chat-create-sheet" aria-expanded="false" title="Creative actions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 20 11-11 3 3L7 23m5-9 3 3M18 2v6m-3-3h6M6 4v5M3.5 6.5h5" transform="translate(0 -1)"/></svg><span class="sr-only">Create</span></button><button id="stop" type="button" hidden>Stop</button><button class="primary phone-send-icon" id="send" type="submit" aria-label="Send message" title="Send message"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
+</form>
+</section>
+</div>
+</main>
+<dialog id="phone-all-models-sheet" aria-labelledby="phone-all-models-title"><div class="phone-model-sheet-heading"><button type="button" id="phone-all-models-back" hidden aria-label="Back to model categories">‹</button><h2 id="phone-all-models-title">Models</h2><button id="phone-all-models-done" type="button" class="primary">Done</button></div><p id="phone-all-models-status" role="status"></p><label class="sr-only" for="phone-all-models-search">Search models</label><input type="search" id="phone-all-models-search" placeholder="Search models" maxlength="100" hidden><div id="phone-all-models-items"></div></dialog>
+<dialog id="phone-model-sheet" aria-labelledby="phone-model-sheet-title">
+ <div class="phone-model-sheet-heading"><h2 id="phone-model-sheet-title">Configure</h2><button id="phone-model-done" type="button" class="primary">Done</button></div>
+ <p>Choose the model for your next message.</p>
+ <div id="phone-model-sheet-items" aria-label="Available chat models"></div>
+ <div id="phone-model-effort-row" hidden>
+  <label for="phone-model-effort"><span>Response effort</span><output id="phone-model-effort-value" for="phone-model-effort">Low</output></label>
+  <div id="phone-effort-track" class="phone-effort-track"><div class="phone-effort-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><input id="phone-model-effort" type="range" min="1" max="5" step="1" value="1" aria-describedby="phone-model-effort-hint"></div>
+  <p id="phone-model-effort-hint">Higher levels change the response budget and use native reasoning when available.</p>
+ </div>
+ <button id="phone-model-reset" type="button">Reset to Auto</button>
+</dialog>
+<dialog id="phone-chat-create-sheet" aria-labelledby="phone-chat-create-title">
+ <div class="phone-model-sheet-heading"><h2 id="phone-chat-create-title">Creative actions</h2><button id="phone-chat-create-done" type="button" class="primary">Done</button></div>
+ <label for="phone-chat-create-mode">Chat action</label><select id="phone-chat-create-mode"><option value="auto">Auto Chat / image requests</option><option value="image">Generate images</option></select>
+ <label for="phone-chat-image-model">Image model for Chat</label><select id="phone-chat-image-model"><option value="">Auto (compatible installed model)</option></select>
+ <p id="phone-chat-create-status" role="status">Choose an installed image model or leave Auto. Explicit image requests still use Image Studio in Auto Chat.</p>
+ <h3>Other creative actions</h3><p>Choose a tool to select compatible models and required references. Jobs and results return to this Chat.</p>
+ <div class="phone-chat-create-tools" aria-label="Creative tools">
+  <button type="button" data-chat-tool="image">Image Studio</button><button type="button" data-chat-tool="image-edit">Image editing</button>
+  <button type="button" data-chat-tool="text-to-3d">Text to 3D</button><button type="button" data-chat-tool="image-to-3d">Image to 3D</button>
+  <button type="button" data-chat-tool="video">Video</button><button type="button" data-chat-tool="voice">Voice</button><button type="button" data-chat-tool="music">Music</button>
+ </div>
+</dialog>
+<dialog id="phone-studio-model-sheet" aria-labelledby="phone-studio-model-title">
+ <div class="phone-model-sheet-heading"><h2 id="phone-studio-model-title">Choose a model</h2><button id="phone-studio-model-done" type="button" class="primary">Done</button></div>
+ <label class="sr-only" for="phone-studio-model-search">Search compatible models</label><input id="phone-studio-model-search" type="search" maxlength="100" placeholder="Search models" autocomplete="off">
+ <p id="phone-studio-model-status">Phone jobs can only use compatible installed models.</p><div id="phone-studio-model-items"></div>
+</dialog>
+<dialog id="phone-direct-dialog" aria-labelledby="phone-direct-title">
+ <h2 id="phone-direct-title">Download file</h2>
+ <p id="phone-direct-file"></p>
+ <p id="phone-direct-status" role="status"></p>
+ <progress id="phone-direct-progress" aria-label="Direct download progress" hidden></progress>
+ <label id="phone-direct-discovery" hidden><input type="checkbox" id="phone-direct-stun"> Allow address discovery with Cloudflare STUN. This shares connection addresses, not the file. It may help on cellular.</label>
+ <div class="phone-direct-actions"><button type="button" id="phone-direct-start" class="primary" hidden>Start direct download</button>
+ <a id="phone-direct-save" class="file-link" hidden>Save file</a>
+ <button type="button" id="phone-direct-close">Cancel</button></div>
+ <div class="phone-direct-fallback"><p id="phone-direct-relay-hint"></p>
+ <a id="phone-direct-metered" class="file-link" hidden>Download through PC link</a></div>
+</dialog>
+</body>
+</html>

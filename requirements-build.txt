@@ -1,0 +1,5 @@
+# Packaging tool versions observed in the v0.9.257 reference environment.
+-r requirements-desktop.txt
+PyInstaller==6.22.3
+pyinstaller-hooks-contrib==2026.9
+

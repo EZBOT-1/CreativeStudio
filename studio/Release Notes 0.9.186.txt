@@ -1,0 +1,4 @@
+Creative Studio 0.9.186
+
+- MCP activity shows queued, running, completed, failed and canceled workflow jobs submitted by connected assistants. Normal Tasks remains separate. Jobs keep their progress and recent history locally.
+- Ollama chat no longer gives up after a fixed interval with no tokens. Cancel response still stops the connection, and failure to connect remains bounded.

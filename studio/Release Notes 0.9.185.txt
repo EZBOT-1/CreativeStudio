@@ -1,0 +1,12 @@
+Creative Studio 0.9.185
+This installer updates the app in place and does not include or overwrite your chat history, account credentials, preferences, downloaded models, or generated files. Existing backend runtimes sit outside the app and are left in place.
+
+Updates
+- Refined desktop workspace, sidebar controls, settings navigation, close behavior and chat menus.
+- Model-update center, resumable downloads and model-loading progress.
+- Custom workflows and dependency review, local model import, and backend creation that reuses compatible runtimes first.
+- Muse quantization choices and vision routing; improved compatibility guidance when Ollama cannot load a model.
+- Chat preserves referenced ideas, shows measured Ollama token statistics, and announces model switches only after sending a message.
+- Glimmer's image capability answer says no to generation by Glimmer itself and asks for explicit approval before using a separate image-generation model.
+
+Before installing an upgrade, choose Quit in Creative Studio. Do not uninstall the old version.

@@ -1,0 +1,15 @@
+# Direct desktop dependencies observed in the local v0.9.257 reference environment.
+# Python 3.11 Windows x64. Backend model/runtime packages are separate.
+requests==2.34.2
+urllib3==2.8.0
+pywebview==6.2.1
+pillow==13.0.0
+pillow-heif==1.8.1
+psutil==7.2.2
+websocket-client==1.9.2
+playwright==1.65.1
+pythonnet==3.2.1
+clr-loader==0.3.1
+bottle==0.13.4
+typing-extensions==4.16.0
+

@@ -1,0 +1,645 @@
+:root{color-scheme:dark;font:16px ui-sans-serif,system-ui,sans-serif;background:var(--phone-bg);color:var(--phone-fg);--surface:#1d1b27;--line:#393546;--muted:#bdb7cc;--accent:#c4b3ff}
+*{box-sizing:border-box}
+body{margin:0}
+header{background:var(--phone-bg);border-bottom:1px solid var(--line)}
+.bar,main{max-width:720px;margin:auto;padding-inline:clamp(14px,4vw,28px)}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:65px;gap:12px}
+.header-actions{display:flex;gap:6px}.header-actions button{padding-inline:9px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:720;letter-spacing:-.015em}
+.brand img{width:27px;height:27px;border-radius:7px}
+main{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}
+h1{font-size:1.32rem;letter-spacing:-.025em}
+h2{font-size:1.12rem}
+p{color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-block:16px}
+.pairing{max-width:420px;margin:clamp(30px,11vh,95px) auto}
+.pairing p{margin-top:8px}
+.pairing form{margin-top:18px;display:grid;gap:8px}
+.pairing input{letter-spacing:.16em;font-variant-numeric:tabular-nums}
+label{display:grid;gap:6px;margin-block:10px}
+input,select,textarea,button,.file-link{font:inherit;color:inherit;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--phone-control);padding:9px 12px;min-height:44px}
+textarea,input,select{width:100%}
+textarea{resize:vertical}
+button,.file-link{cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--phone-on-accent);border-color:transparent;font-weight:700}
+button:disabled{opacity:.6;cursor:default}
+.section-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.actions select{width:auto;max-width:53%;margin-right:auto}
+.error{color:var(--phone-error)}.status,#tool-status{padding-block:8px}
+.chat{display:flex;flex-direction:column;min-height:calc(100dvh - 86px);padding-top:16px;gap:12px}
+.messages{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.message{max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user{align-self:flex-end;background:var(--phone-user);border-color:var(--phone-user-line);max-width:88%}
+.message:has(figure){width:min(100%,480px)}
+.composer{position:sticky;bottom:0;background:var(--phone-bg);padding:8px 0 max(10px,env(safe-area-inset-bottom));z-index:1}
+.composer .actions{margin-top:6px}
+figure{white-space:normal;margin:8px 0 0}
+figure figcaption{color:var(--muted);font-size:.85rem;margin-bottom:6px;overflow-wrap:anywhere}
+figure img,figure video,figure audio,model-viewer{display:block;width:100%;border-radius:10px;margin-bottom:8px}
+figure img{max-height:500px;object-fit:contain}
+model-viewer{height:clamp(235px,45vh,440px);background:var(--phone-viewer);touch-action:pan-y}
+.empty{align-self:center;margin:auto;padding:24px 0;color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+.job-monitor>p{margin-top:10px}
+#tasks-list{list-style:none;margin:8px 0 0;padding:0}
+.phone-task{padding:10px 0;border-top:1px solid var(--line)}
+.phone-task .section-head{align-items:flex-start}
+.phone-task progress{width:100%;accent-color:var(--accent)}
+.phone-task-date{color:var(--muted);font-size:.83rem}
+.phone-task-state{font-size:.85rem;color:var(--muted);text-align:right;white-space:nowrap}
+
+
+:root{--phone-bg:#10131a;--surface:#1c222e;--line:#31394a;--muted:#b4bfd0;--accent:#baa7ff;background:var(--phone-bg)}
+header{background:var(--phone-bg);padding-top:env(safe-area-inset-top)}
+.bar,main{max-width:980px}.bar{min-height:60px}
+.connection-label{font-size:.78rem;color:var(--phone-good);border:1px solid var(--phone-good-border);border-radius:20px;padding:5px 9px}
+.phone-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-bottom:1px solid var(--line);padding:8px 0}
+.phone-nav button{background:transparent;border-color:transparent;font-size:.9rem}
+.phone-nav button[aria-current=page]{color:var(--phone-fg);background:var(--phone-selected);border-color:var(--phone-user-line);font-weight:650}
+input,select,textarea,button,.file-link{background:var(--phone-control)}
+.panel{padding:clamp(14px,3vw,24px)}
+.chat{height:calc(100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:300px}
+.messages{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px}
+.composer{position:static;background:var(--phone-bg);flex:none;padding:8px 0;}
+.composer select{max-width:60%}
+textarea{font-size:16px;max-height:24vh}
+.phone-list{list-style:none;padding:0;margin:12px 0 0}
+.phone-model,.phone-download{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.phone-model span,.phone-download span{min-width:0;overflow-wrap:anywhere}
+.phone-model button,.phone-download .file-link{flex:none;font-size:.83rem}
+h3{font-size:.95rem;margin:18px 0 6px}
+@media(max-width:580px){
+ main{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ .phone-nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--phone-bg);border-top:1px solid var(--line);border-bottom:0;
+ padding:6px max(12px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ .phone-nav button{padding-inline:4px}
+ .chat{height:calc(100dvh - 124px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .message.user{max-width:92%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+.remember-option{display:flex;align-items:center;gap:9px;margin:4px 0;color:var(--phone-fg)}
+.remember-option input{width:22px;height:22px;min-width:22px;min-height:22px;accent-color:var(--accent);margin:0}
+.pairing .connection-hint{font-size:.84rem;margin:0 0 6px}
+.phone-session{margin-top:20px;border-top:1px solid var(--line);padding-top:4px}
+.phone-session p{margin-bottom:10px}
+
+.pairing-code-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.pairing-code-row button{min-height:44px;font-size:1rem;padding-inline:11px;touch-action:manipulation}
+.pairing-code-row input{font-size:16px;min-height:44px;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+
+#open-phone-drawer{min-width:42px;min-height:42px;padding:5px 8px;font-size:1.15rem}
+.bar .brand{flex:1}
+#phone-drawer{margin:0;position:fixed;inset:0 auto 0 0;width:min(340px,92vw);height:100dvh;max-height:none;border:1px solid var(--line);
+ background:var(--surface);color:inherit;padding:max(14px,env(safe-area-inset-top)) 15px max(15px,env(safe-area-inset-bottom));animation:drawer-in 180ms ease-out}
+#phone-drawer::backdrop{background:var(--phone-dim)}
+#phone-drawer .section-head{margin-bottom:10px}
+#phone-drawer .section-head button{font-size:1.2rem;min-width:42px}
+@keyframes drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){#phone-drawer{animation:none}}
+.phone-drawer-group{display:grid;gap:4px;margin:11px 0}
+.phone-drawer-group h2{font-size:.78rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin:4px 0}
+.phone-drawer-group button{justify-content:flex-start;text-align:start;padding-inline:12px}
+.phone-drawer-group button[aria-current=page],.phone-studio-tabs button[aria-current=page]{background:var(--phone-selected);border-color:var(--phone-user-line)}
+.phone-drawer-pc{border-top:1px solid var(--line);padding:12px 0;color:var(--muted)}
+.phone-drawer-pc li{margin:4px 0}
+.phone-home-actions,.phone-studio-tabs,.phone-two-fields{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-block:9px}
+.phone-home-actions button,.phone-studio-tabs button{white-space:normal;padding-inline:8px}
+#gallery-outputs,#phone-world-outputs,#phone-image-edit-output{display:grid;gap:10px;min-width:0}
+#phone-image-edit-form [hidden]{display:none!important}
+
+.phone-model-attribution,.phone-model-label small{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
+.phone-model-label{min-width:0;overflow-wrap:anywhere}
+
+
+/* Navigation lives in the drawer instead of reserving a second bar under the content. */
+main{padding-bottom:env(safe-area-inset-bottom)}
+#chat-view{height:calc(100dvh - 65px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+@media(max-width:580px){
+ #chat-view{height:calc(100dvh - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+/* Preserve the regular Chat design. Only reclaim the screen covered by the phone keyboard. */
+@media(max-width:580px){
+ body.phone-keyboard-open:has(#chat-view:not([hidden])){position:relative;top:var(--phone-keyboard-offset,0px);overflow:hidden}
+ body.phone-keyboard-open:has(#chat-view:not([hidden])) main{padding-bottom:0}
+ body.phone-keyboard-open #chat-view:not([hidden]){
+  height:calc(var(--phone-keyboard-height,100dvh) - var(--phone-header-height,61px));
+  min-height:0;padding-bottom:0
+ }
+ body.phone-keyboard-open #chat-view:not([hidden]) .composer{padding-bottom:4px}
+}
+
+.phone-drawer-group button svg{width:18px;height:18px;flex:0 0 18px;margin-inline-end:9px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:580px){
+ #phone-drawer{width:min(405px,calc(100vw - 18px));height:100dvh;border-radius:0 18px 18px 0;background:color-mix(in srgb,var(--surface) 98%,transparent)}
+ #phone-drawer::backdrop{background:var(--phone-dim);backdrop-filter:blur(5px)}
+ .phone-drawer-group button:not([aria-current=page]){background:transparent;border-color:transparent}
+ .phone-drawer-group button:hover{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+ .phone-drawer-group h2{margin-inline:10px}
+}
+
+/* Mobile-only frosted controls with opaque fallback. Message bubbles and drawer layout are unchanged. */
+#open-phone-tasks{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:44px;padding:6px 10px;border-radius:20px;background:var(--surface);font-size:.84rem;white-space:nowrap}
+#open-phone-tasks[hidden]{display:none}
+#open-phone-tasks[aria-pressed=true]{border-color:var(--accent)}
+.phone-active-task-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:21px;padding-inline:4px;border-radius:999px;background:color-mix(in srgb,var(--accent) 17%,var(--surface));font-variant-numeric:tabular-nums;font-size:.76rem;font-weight:700}
+#chat-view .messages{overflow-anchor:none}
+@media(max-width:580px){
+ #open-phone-drawer,#chat-view .composer #chat-model{border-radius:20px}
+ #chat-view .composer textarea{border-radius:16px}
+ #chat-view .composer .primary{border-radius:22px}
+ @supports (backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px)){
+  @media(not (prefers-reduced-transparency:reduce)){
+   body:has(#chat-view:not([hidden])) > header,#chat-view .composer{
+    background:color-mix(in srgb,var(--phone-bg) 85%,transparent);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)
+   }
+   #open-phone-tasks,#open-phone-drawer,#chat-view .composer #chat-model,#chat-view .composer textarea{
+    background:color-mix(in srgb,var(--surface) 78%,transparent);
+    border-color:color-mix(in srgb,var(--line) 82%,currentColor);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)
+   }
+  }
+ }
+ body.phone-keyboard-open #chat-view:not([hidden]){gap:6px;padding-top:6px}
+ body.phone-keyboard-open #chat-view:not([hidden]) .composer{padding-top:3px}
+ body.phone-keyboard-open #chat-view:not([hidden]) .composer textarea{height:44px;max-height:22vh;resize:none}
+ body.phone-keyboard-open #chat-view:not([hidden]) .composer .actions{margin-top:3px}
+ body.phone-keyboard-open #chat-view:not([hidden]) #chat-status{padding-block:1px}
+}
+@media(max-width:580px){
+ .bar:has(#open-phone-tasks:not([hidden])){gap:7px}
+ .bar:has(#open-phone-tasks:not([hidden])) .brand{white-space:nowrap}
+}
+@media(max-width:365px){
+ .bar:has(#open-phone-tasks:not([hidden])) .connection-label{font-size:0;padding:6px;background:var(--phone-good-border)}
+}
+#phone-direct-dialog{width:min(430px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:16px}
+#phone-direct-dialog::backdrop{background:var(--phone-dim)}
+#phone-direct-dialog p{margin-block:7px}
+#phone-direct-file{font-weight:650}
+#phone-direct-progress{width:100%;accent-color:var(--accent)}
+#phone-direct-discovery{display:flex;align-items:center;gap:10px;font-size:.88rem}
+#phone-direct-stun{width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--accent)}
+.phone-direct-actions{display:flex;flex-wrap:wrap;gap:8px}
+.phone-direct-fallback{margin-top:12px;border-top:1px solid var(--line);font-size:.88rem}
+.phone-direct-fallback:has(#phone-direct-metered[hidden]){display:none}
+
+
+/* Phone Chat text fits its content. Output previews retain enough room for their actual controls. */
+.phone-markdown{white-space:normal;overflow-wrap:anywhere}
+.phone-markdown > *{margin:0;color:inherit}
+.phone-markdown > * + *{margin-top:7px}
+.phone-markdown p,.phone-markdown blockquote{white-space:pre-wrap;line-height:1.46}
+.phone-markdown h2,.phone-markdown h3,.phone-markdown h4,.phone-markdown h5{font-size:1.04em;line-height:1.3}
+.phone-markdown ul,.phone-markdown ol{padding-inline-start:1.32em}
+.phone-markdown li+li{margin-top:3px}
+.phone-markdown blockquote{padding-inline-start:8px;border-inline-start:2px solid var(--muted)}
+.phone-markdown code{font-size:.89em;background:color-mix(in srgb,var(--phone-bg) 80%,var(--surface));border-radius:5px;padding:.1em .25em}
+.phone-markdown pre{max-width:100%;overflow:auto;border-radius:8px;padding:8px;background:var(--phone-bg)}
+.phone-markdown pre code{white-space:pre;background:none;padding:0}
+@media(max-width:580px){
+ #chat-view .messages{padding-inline:1px}
+ #chat-view .message{width:fit-content;align-self:flex-start}
+ #chat-view .message.assistant:not(:has(figure)){max-width:82%}
+ #chat-view .message.user{align-self:flex-end;max-width:82%}
+ #chat-view .message:has(figure){width:min(100%,480px)}
+}
+
+/* Use the same controls and routes, with less competing panel chrome on narrow screens. */
+@media(max-width:580px){
+ #workspace>.panel{margin-block:10px;padding:12px 2px 16px;border:0;background:none;border-radius:0}
+ #workspace>.panel>p{font-size:.88rem;line-height:1.42}
+ #workspace>.panel h1,#workspace>.panel h2{font-size:1.11rem}
+ #workspace label{gap:5px;margin-block:8px}
+ #workspace input,#workspace textarea,#workspace select{border-radius:11px}
+ #workspace #phone-image-edit-form label,#workspace #job label{font-size:.86rem}
+ #workspace #phone-image-edit-form input,#workspace #phone-image-edit-form select,#workspace #phone-image-edit-form textarea,
+ #workspace #job input,#workspace #job select,#workspace #job textarea{font-size:16px}
+ #workspace #phone-image-edit-form .phone-two-fields{margin:0;gap:8px}
+ #workspace .section-head button,#workspace .phone-studio-tabs button{font-size:.86rem;padding-inline:11px}
+ #workspace .phone-studio-tabs{gap:5px;margin-block:7px}
+ #workspace .phone-studio-tabs button:not([aria-current=page]){background:transparent;border-color:transparent}
+ #workspace #chat-view{padding-top:7px;gap:6px}
+ #workspace #chat-view .composer{border:1px solid var(--line);border-radius:18px;margin-bottom:4px;padding:3px 7px}
+ #workspace #chat-view .composer textarea{display:block;min-height:44px;height:49px;border:0;resize:none;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ #workspace #chat-view .composer textarea:focus-visible{outline:0}
+ #workspace #chat-view .composer:focus-within{border-color:color-mix(in srgb,var(--accent) 62%,var(--line))}
+ #workspace #chat-view .composer .actions{margin-top:0}
+ #workspace #chat-view .composer .actions select{border:0;min-height:44px;margin:0 auto 0 0;padding:7px 9px;font-size:.85rem;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+ #workspace #chat-view .composer .primary{padding-inline:16px}
+ body.phone-keyboard-open #workspace #chat-view:not([hidden]) .composer{margin-bottom:2px}
+ body.phone-keyboard-open #workspace #chat-view:not([hidden]) .composer textarea{height:44px}
+ #phone-drawer .section-head{margin-bottom:5px}
+ #phone-drawer .phone-drawer-group{gap:1px;margin-block:8px}
+}
+
+@media(max-width:580px){
+ #open-phone-drawer,#open-phone-tasks{min-width:44px;min-height:44px}
+ #workspace #chat-view .composer #chat-model{max-width:58%;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:382px){
+ .bar:has(#open-phone-tasks:not([hidden])) .connection-label{font-size:0;padding:6px;background:var(--phone-good-border)}
+}
+
+@media(max-width:580px){
+ #chat-view .phone-chat-greeting{font-size:clamp(1.25rem,5.1vw,1.55rem);font-weight:650;color:inherit;text-align:center;padding:6px}
+ #chat-view:has(.phone-chat-greeting)>.section-head{justify-content:flex-end}
+ #chat-view:has(.phone-chat-greeting)>.section-head h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+#phone-model-trigger{display:none}
+#phone-chat-create-trigger{flex:none;min-height:42px;padding:7px 10px;font-size:.83rem;border-radius:18px;white-space:nowrap}
+#phone-chat-create-trigger.phone-chat-image-mode{border-color:var(--accent);color:var(--accent)}
+#phone-chat-create-sheet{width:min(94vw,440px);max-height:88vh;overflow-y:auto;padding:16px;border-radius:22px;background:var(--phone-bg);color:var(--phone-fg);border:1px solid var(--line)}
+#phone-chat-create-sheet::backdrop{background:#0a102677;backdrop-filter:blur(4px)}
+#phone-chat-create-sheet select{display:block;width:100%;margin:5px 0 12px;min-height:44px}
+.phone-chat-create-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.phone-chat-create-tools button{min-height:44px;text-align:left;padding:8px 12px}
+
+#phone-model-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,580px);max-height:min(75dvh,560px);
+ padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:20px 20px 0 0;overflow:hidden}
+#phone-model-sheet[open]{display:flex;flex-direction:column;gap:8px}
+#phone-model-sheet::backdrop{background:var(--phone-dim)}
+#phone-model-sheet p{font-size:.84rem}
+.phone-model-sheet-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#phone-model-sheet-items{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:3px}
+#phone-model-sheet .phone-model-sheet-row{justify-content:space-between;gap:8px;text-align:start;overflow-wrap:anywhere;border-color:transparent;background:transparent}
+#phone-model-sheet .phone-model-sheet-row[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:var(--line)}
+#phone-model-sheet .phone-model-check{visibility:hidden;color:var(--accent)}
+#phone-model-sheet [aria-pressed=true] .phone-model-check{visibility:visible}
+#phone-model-reset{align-self:flex-start}
+@supports (backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px)){
+ @media(not (prefers-reduced-transparency:reduce)){
+  #phone-model-sheet{background:color-mix(in srgb,var(--surface) 91%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+ }
+}
+@media(max-width:580px){
+ #chat-view #chat-model,#chat-view label[for=chat-model]{display:none}
+ #phone-model-trigger{display:inline-flex;gap:5px;border:0;background:transparent;margin-inline-end:auto;padding-inline:9px;max-width:58%;min-height:44px;font-size:.85rem}
+ #phone-model-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #phone-model-trigger svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+ body.phone-keyboard-open #phone-model-sheet{bottom:var(--phone-keyboard-occluded,0px);max-height:min(75dvh,560px,var(--phone-keyboard-height,75dvh))}
+}
+@keyframes phoneModelSheetIn{from{transform:translateY(20px);opacity:.6}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:no-preference){#phone-model-sheet[open]{animation:phoneModelSheetIn .16s ease-out}}
+
+#phone-model-effort-row{border-top:1px solid var(--line);padding-top:7px}
+#phone-model-effort-row label{display:flex;justify-content:space-between;gap:10px;margin:0;font-size:.89rem}
+#phone-model-effort-value{color:var(--accent)}
+/* Same discrete effort track as desktop, with a generous mobile touch target. */
+.phone-effort-track{position:relative;height:44px;isolation:isolate;--filled:0%;--thumb-offset:14px}
+.phone-effort-track:before,.phone-effort-track:after{content:'';position:absolute;pointer-events:none;top:8px;bottom:8px;left:0;border-radius:99px}
+.phone-effort-track:before{right:0;background:color-mix(in srgb,var(--muted) 23%,var(--surface));z-index:-2}
+.phone-effort-track:after{width:calc(var(--filled) + var(--thumb-offset));background:var(--accent);z-index:-1}
+.phone-effort-track.effort-minimum:after{width:0}
+.phone-effort-ticks{position:absolute;inset:0 14px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.phone-effort-ticks i{display:block;width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.75}
+#phone-model-effort{position:relative;appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:99px;background:transparent;box-shadow:none;touch-action:pan-y;cursor:pointer}
+#phone-model-effort::-webkit-slider-runnable-track{height:28px;border:0;background:transparent}
+#phone-model-effort::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;border:1px solid #0001;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004}
+#phone-model-effort::-moz-range-track{height:28px;border:0;background:transparent}
+#phone-model-effort::-moz-range-thumb{width:28px;height:28px;border:1px solid #0001;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004}
+#phone-model-effort:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.phone-effort-track:after{transition:width 130ms ease-out}}
+
+
+.phone-studio-model-trigger{display:none}
+#phone-studio-model-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(calc(100% - 20px),580px);max-height:min(75dvh,560px);padding:13px 14px calc(14px + env(safe-area-inset-bottom));background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:20px 20px 0 0;overflow:hidden}
+#phone-studio-model-sheet[open]{display:flex;flex-direction:column;gap:8px}
+#phone-studio-model-sheet::backdrop{background:var(--phone-dim)}
+#phone-studio-model-sheet p,#phone-model-inventory p{font-size:.86rem}
+#phone-studio-model-items{overflow:auto;min-height:0;overscroll-behavior:contain}
+.phone-studio-model-group{display:grid;gap:2px;margin:0 0 12px}
+.phone-studio-model-group h3{margin:7px 0 3px;font-size:.79rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.phone-studio-model-group .phone-model-sheet-row{justify-content:space-between;text-align:start;gap:8px;background:transparent;border-color:transparent;overflow-wrap:anywhere}
+.phone-studio-model-group .phone-model-sheet-row[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,var(--surface));border-color:var(--line)}
+#phone-studio-model-sheet .phone-model-check{color:var(--accent)}
+.phone-studio-model-info{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.phone-studio-model-info strong{font-size:.89rem;font-weight:560}
+.phone-studio-model-info small{display:block;font-size:.78rem;color:var(--muted);margin-top:2px}
+.phone-model-badge{flex:none;max-width:42%;font-size:.72rem;color:var(--muted);text-align:end}
+.phone-inventory-controls{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
+.phone-inventory-controls input{flex:1 1 130px}
+.phone-inventory-controls select{flex:0 1 160px}
+#phone-model-inventory{margin-top:17px;border-top:1px solid var(--line)}
+@supports (backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px)){
+ @media(not (prefers-reduced-transparency:reduce)){
+  #phone-studio-model-sheet{background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+ }
+}
+@media(max-width:580px){
+ #workspace select.phone-studio-native-model{display:none}
+ #workspace .phone-studio-model-trigger{display:flex;min-width:0;min-height:44px;justify-content:space-between;gap:8px;text-align:start;font-size:.94rem}
+ #workspace .phone-studio-model-current{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #workspace .phone-studio-model-arrow{font-size:1.18rem;color:var(--muted)}
+}
+@media(prefers-reduced-motion:no-preference){#phone-studio-model-sheet[open]{animation:phoneModelSheetIn .16s ease-out}}
+
+.phone-studio-model-field{display:grid;margin-block:8px;gap:5px}
+#workspace .phone-studio-model-field label{margin:0}
+#phone-studio-model-sheet{bottom:var(--studio-model-keyboard-bottom,0px);max-height:min(75dvh,560px,var(--studio-model-keyboard-height,75dvh))}
+
+.phone-model-option-hint{display:block;color:var(--muted);font-size:.74rem;margin-top:3px}
+
+
+/* Phone palettes adapt the existing desktop preset families without sharing settings. */
+:root{
+ --phone-fg:#f4f1fa;--phone-control:#151a24;--phone-on-accent:#21143a;--phone-error:#ffadb6;
+ --phone-user:#302747;--phone-user-line:#66588c;--phone-selected:#31284a;--phone-viewer:#272432;
+ --phone-good:#b8e4d1;--phone-good-border:#5b897a;--phone-dim:#090e17a0
+}
+:root[data-phone-theme=light]{
+ color-scheme:light;--phone-bg:#f1f3fa;--phone-fg:#211d32;--surface:#fff;--phone-control:#f9f8fd;
+ --line:#767285;--muted:#55516a;--accent:#5534b2;--phone-on-accent:#fff;--phone-error:#992231;
+ --phone-user:#ede7fb;--phone-user-line:#9179bc;--phone-selected:#e7ddfd;--phone-viewer:#e7eafd;
+ --phone-good:#215b46;--phone-good-border:#527a68;--phone-dim:#26304d64
+}
+:root[data-phone-theme=midnight]{
+ --phone-bg:#0a1526;--phone-fg:#edf3ff;--surface:#13233a;--phone-control:#142842;--line:#526886;
+ --muted:#adc5e1;--accent:#9ab8ff;--phone-on-accent:#141b38;--phone-user:#21365b;--phone-user-line:#6387bc;
+ --phone-selected:#233d65;--phone-viewer:#102039
+}
+:root[data-phone-theme=oled]{
+ --phone-bg:#000;--phone-fg:#f5f3fa;--surface:#121018;--phone-control:#17151e;--line:#595166;
+ --muted:#c7becf;--accent:#beaaff;--phone-on-accent:#21143a;--phone-user:#272037;--phone-user-line:#786991;
+ --phone-selected:#302544;--phone-viewer:#100e16
+}
+:root[data-phone-theme=lagoon]{
+ --phone-bg:#091b20;--phone-fg:#e5f9f5;--surface:#132a30;--phone-control:#153138;--line:#5c7c80;
+ --muted:#b9d2d1;--accent:#78e8d3;--phone-on-accent:#092a25;--phone-user:#214342;--phone-user-line:#5b9290;
+ --phone-selected:#234742;--phone-viewer:#132a30
+}
+:root[data-phone-theme=ember]{
+ --phone-bg:#201418;--phone-fg:#fff1ea;--surface:#332127;--phone-control:#38242a;--line:#87656a;
+ --muted:#e0beb8;--accent:#ffb48c;--phone-on-accent:#331b12;--phone-user:#513234;--phone-user-line:#a36b61;
+ --phone-selected:#503038;--phone-viewer:#322029
+}
+:root input::placeholder,:root textarea::placeholder{color:var(--muted);opacity:1}
+.phone-theme-section{margin-block:17px 0;padding-block:1px 13px;border-bottom:1px solid var(--line)}
+.phone-theme-section h3{margin-block:10px 5px}
+#phone-theme-reset{margin-top:8px}
+.phone-theme-section + .phone-session{margin-top:8px;border-top:none}
+
+/* Keep Tasks text/count and paired indicator visible side by side on small phones. */
+@media(max-width:430px){
+ .bar:has(#open-phone-tasks:not([hidden])){gap:6px}
+ .bar:has(#open-phone-tasks:not([hidden])) .brand{gap:5px;font-size:.9rem;white-space:nowrap}
+ .bar:has(#open-phone-tasks:not([hidden])) .connection-label{font-size:0;padding:4px 7px;white-space:nowrap;background:transparent}
+ .bar:has(#open-phone-tasks:not([hidden])) .connection-label:after{content:'Paired';font-size:.72rem}
+ #open-phone-tasks{padding-inline:9px}
+}
+@media(max-width:365px){
+ .bar:has(#open-phone-tasks:not([hidden])) .connection-label{padding:6px;background:var(--phone-good-border)}
+ .bar:has(#open-phone-tasks:not([hidden])) .connection-label:after{content:''}
+}
+
+/* Browser-local appearance adjustments. Keep all editing fields at iOS-safe 16px or larger. */
+:root{font-size:var(--phone-font-size,16px);--phone-radius-scale:1}
+:root input:not([type=range]),:root textarea,:root select{font-size:max(16px,1rem)}
+:root .panel,:root #phone-direct-dialog{border-radius:calc(16px * var(--phone-radius-scale))}
+:root button,:root input:not([type=range]),:root select,:root textarea,:root .file-link{border-radius:calc(9px * var(--phone-radius-scale))}
+:root .message{border-radius:calc(14px * var(--phone-radius-scale))}
+:root figure img,:root figure video,:root figure audio,:root model-viewer{border-radius:calc(10px * var(--phone-radius-scale))}
+:root #open-phone-tasks,:root #open-phone-drawer,:root #chat-view .composer #chat-model{border-radius:calc(20px * var(--phone-radius-scale))}
+:root #workspace #chat-view .composer{border-radius:calc(18px * var(--phone-radius-scale))}
+:root #chat-view .composer textarea{border-radius:calc(16px * var(--phone-radius-scale));font-size:max(16px,1rem)}
+:root #chat-view .composer .primary{border-radius:calc(22px * var(--phone-radius-scale))}
+:root #phone-model-sheet,:root #phone-studio-model-sheet{border-radius:calc(20px * var(--phone-radius-scale)) calc(20px * var(--phone-radius-scale)) 0 0}
+.phone-appearance-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:5px 0;border-top:1px solid var(--line);margin-top:8px}
+.phone-appearance-row label{font-size:.9rem;min-width:0;gap:2px;flex:1}
+.phone-appearance-row output{font-size:.78rem;color:var(--muted)}
+.phone-appearance-value{display:flex;align-items:center;gap:7px;flex:0 1 50%;min-width:0}
+.phone-appearance-value input[type=range]{width:100%;min-width:45px;accent-color:var(--accent);padding:0}
+.phone-appearance-value input[type=color]{width:48px;min-width:48px;min-height:44px;padding:5px;cursor:pointer}
+.phone-appearance-value button{min-width:44px;min-height:44px;padding:4px;font-size:1.25rem;color:var(--accent)}
+#phone-accent-preview{width:14px;height:14px;border:1px solid var(--line);border-radius:50%;flex:none}
+.phone-appearance-note{font-size:.78rem;padding:0 0 4px}
+#phone-appearance-reset{margin-top:10px;width:100%}
+@media(max-width:430px){:root .bar:has(#open-phone-tasks:not([hidden])) .brand{font-size:min(.9rem,15px)}:root #open-phone-tasks{font-size:min(.84rem,14px)}}
+
+/* Inline image progress: restrained, lightweight CSS dots, not a simulated image. */
+#chat-view .phone-chat-image-progress{width:min(86%,320px);align-self:flex-start;display:grid;gap:6px;flex:none;padding:0 1px;color:var(--phone-fg)}
+#chat-view .phone-image-stage{font-size:.86rem;color:var(--muted);line-height:1.3;padding-inline:2px}
+.phone-image-placeholder{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:4/3;border:1px solid var(--line);border-radius:calc(16px * var(--phone-radius-scale,1));background:color-mix(in srgb,var(--surface) 80%,var(--phone-bg));}
+.phone-image-dots{position:absolute;inset:-24px;pointer-events:none;background-image:radial-gradient(circle,color-mix(in srgb,var(--accent) 55%,transparent) .75px,transparent 1.8px),radial-gradient(circle,color-mix(in srgb,var(--accent) 35%,transparent) 1px,transparent 2px);background-size:16px 16px,23px 23px;animation:phone-image-drift 11s linear infinite;opacity:.8;mask-image:radial-gradient(ellipse at center,#000 12%,#000b 52%,#0005 100%)}
+@keyframes phone-image-drift{0%{transform:translate(-5px,-4px);opacity:.65}50%{transform:translate(7px,5px);opacity:.95}100%{transform:translate(-5px,-4px);opacity:.65}}
+.phone-image-meter{position:absolute;inset:auto 9px 9px auto;font-size:.75rem;font-weight:650;color:var(--phone-fg);background:var(--phone-control);border:1px solid var(--line);border-radius:99px;padding:5px 10px;font-variant-numeric:tabular-nums}
+.phone-chat-image-progress[data-stopping=true] .phone-image-dots{animation-play-state:paused;opacity:.45}
+#chat-view .phone-chat-image-result{width:min(86%,320px);max-width:86%;padding:7px 8px 8px}
+#chat-view .phone-chat-image-preview{margin-block:5px 0}
+#chat-view .phone-chat-image-preview figcaption{font-size:.75rem;line-height:1.3}
+#chat-view .phone-chat-image-preview img{width:100%;max-height:min(52dvh,420px);height:auto;object-fit:contain;animation:phone-image-reveal .24s ease-out;}
+#chat-view .phone-chat-image-preview .file-link{min-height:44px;font-size:.8rem;padding-inline:12px;background:transparent}
+@keyframes phone-image-reveal{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(max-width:580px){#chat-view .messages{gap:9px;padding-inline:1px}#chat-view .message:not(:has(figure)){padding:8px 11px;font-size:.95rem}#chat-view .phone-markdown p,#chat-view .phone-markdown blockquote{line-height:1.36}#chat-view .phone-markdown > * + *{margin-top:5px}#workspace #chat-view .composer textarea{font-size:max(16px,1rem)}}
+@media(prefers-reduced-motion:reduce){.phone-image-dots,#chat-view .phone-chat-image-preview img{animation:none!important}}
+
+/* Chat composer shares desktop's compact icon-only circular send affordance. */
+:root #workspace #chat-view .composer #send{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;flex:0 0 44px;padding:0;border-radius:50%;box-shadow:none}
+#send svg{pointer-events:none}#send:disabled{opacity:.5}
+
+/* Compact native attachment picker and draft chips; no network upload until Send. */
+.phone-attachment-plus{width:44px;min-width:44px;height:44px;padding:0;font-size:1.55rem;line-height:1;background:transparent;border:0;flex:none}
+.phone-attachment-menu{position:absolute;inset:auto auto calc(100% + 5px) 0;z-index:10;width:min(200px,90vw);display:grid;gap:3px;padding:7px;background:var(--surface);border:1px solid var(--line);border-radius:calc(16px * var(--phone-radius-scale,1));box-shadow:0 8px 24px #0004}
+.phone-attachment-menu button{justify-content:flex-start;background:transparent;border:0;min-height:44px;font-size:.95rem}
+.phone-attachment-chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 3px 0}
+.phone-attachment-chip{display:flex;align-items:center;gap:3px;padding-inline:8px 1px;background:var(--surface);border:1px solid var(--line);border-radius:calc(10px * var(--phone-radius-scale,1));max-width:100%;min-width:0}
+.phone-attachment-chip span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:.85rem;max-width:190px}
+.phone-attachment-chip button{border:0;background:none;min-width:36px;min-height:44px;padding:0;font-size:1.2rem}
+.phone-attachment-notice{font-size:.8rem;color:var(--phone-error);padding:3px}
+#compose{position:relative}.phone-attachment-plus{order:-2}
+@media(max-width:430px){#workspace #chat-view .composer .actions{gap:3px;flex-wrap:wrap}#workspace #chat-view .composer #phone-model-trigger{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;padding-inline:5px}.phone-attachment-plus{width:42px;min-width:42px}}
+
+/* Full-screen phone navigation; native modal supplies backdrop/focus isolation. */
+@media(max-width:580px){
+ #phone-drawer{inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) max(17px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(17px,env(safe-area-inset-left));background:var(--surface);color:var(--phone-fg)}
+ #phone-drawer .section-head{position:sticky;top:0;z-index:1;padding-bottom:7px;background:inherit}
+ #phone-drawer .phone-drawer-group button{border-color:transparent;font-size:1rem;min-height:44px;padding-block:7px}
+ #phone-drawer .phone-drawer-group button[aria-current=page]{background:color-mix(in srgb,var(--accent) 13%,var(--surface));border-color:transparent}
+ #phone-drawer .phone-drawer-group h2{font-size:.79rem}
+ #phone-drawer::backdrop{background:var(--phone-dim);backdrop-filter:none;-webkit-backdrop-filter:none}
+ @supports (backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px)){
+  #phone-drawer{background:color-mix(in srgb,var(--surface) 77%,transparent)}
+  #phone-drawer::backdrop{background:color-mix(in srgb,var(--phone-bg) 13%,transparent);backdrop-filter:blur(24px) saturate(125%);-webkit-backdrop-filter:blur(24px) saturate(125%)}
+ }
+ @media(prefers-reduced-transparency:reduce){#phone-drawer{background:var(--surface);color:var(--phone-fg)}#phone-drawer::backdrop{background:var(--phone-dim);backdrop-filter:none;-webkit-backdrop-filter:none}}
+}
+
+@media(max-width:580px){#workspace #chat-view #phone-model-trigger{flex:1 1 auto;min-width:0;max-width:43%}#phone-chat-create-trigger{padding-inline:8px}#workspace #chat-view .composer .primary{padding-inline:12px}}
+
+
+/* Full-screen phone navigation; native modal supplies backdrop/focus isolation. */
+@media(max-width:580px){
+ #phone-drawer{inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) max(17px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(17px,env(safe-area-inset-left));background:var(--surface);color:var(--phone-fg)}
+ #phone-drawer .section-head{position:sticky;top:0;z-index:1;padding-bottom:7px;background:inherit}
+ #phone-drawer .phone-drawer-group button{border-color:transparent;font-size:1rem;min-height:44px;padding-block:7px}
+ #phone-drawer .phone-drawer-group button[aria-current=page]{background:color-mix(in srgb,var(--accent) 13%,var(--surface));border-color:transparent}
+ #phone-drawer .phone-drawer-group h2{font-size:.79rem}
+ #phone-drawer::backdrop{background:var(--phone-dim);backdrop-filter:none;-webkit-backdrop-filter:none}
+ @supports (backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px)){
+  #phone-drawer{background:color-mix(in srgb,var(--surface) 77%,transparent)}
+  #phone-drawer::backdrop{background:color-mix(in srgb,var(--phone-bg) 13%,transparent);backdrop-filter:blur(24px) saturate(125%);-webkit-backdrop-filter:blur(24px) saturate(125%)}
+ }
+ @media(prefers-reduced-transparency:reduce){#phone-drawer{background:var(--surface);color:var(--phone-fg)}#phone-drawer::backdrop{background:var(--phone-dim);backdrop-filter:none;-webkit-backdrop-filter:none}}
+}
+
+/* Compact Models hub and chat-first translucent sidebar. */
+.phone-chat-header-actions{display:flex;gap:6px;align-items:center}.phone-chat-header-actions button{min-height:42px;padding:6px 9px;font-size:.84rem;white-space:nowrap}
+#phone-all-models-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(calc(100% - 16px),580px);max-height:min(80dvh,680px);padding:14px 14px calc(14px + env(safe-area-inset-bottom));color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:calc(20px * var(--phone-radius-scale,1)) calc(20px * var(--phone-radius-scale,1)) 0 0;overflow-y:auto;overscroll-behavior:contain}
+#phone-all-models-sheet::backdrop{background:var(--phone-dim);backdrop-filter:blur(8px)}#phone-all-models-status{font-size:.84rem;padding:7px 0}
+#phone-all-models-search{margin-bottom:8px}#phone-all-models-items{display:grid;gap:5px}.phone-all-category{display:grid;grid-template-columns:minmax(0,1fr) auto 12px;align-items:center;text-align:left;gap:8px;padding:10px;min-height:48px}.phone-all-category small{font-size:.72rem;color:var(--muted)}.phone-all-model-group{display:grid;gap:4px}.phone-all-model-group h3{font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+#phone-drawer:not([hidden])[open]{display:flex;flex-direction:column;gap:6px;overflow:hidden}.phone-drawer-history{flex:1;min-height:0;overflow:auto;padding:2px 0;overscroll-behavior:contain}#phone-drawer-history-status{font-size:.83rem;color:var(--muted);padding:8px 3px}#phone-drawer-history-list{display:grid;gap:3px}.phone-drawer-chat{justify-content:flex-start;min-height:44px;padding:8px 10px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:transparent;border-color:transparent}.phone-drawer-chat[aria-current=page]{background:color-mix(in srgb,var(--accent) 15%,var(--surface));border-color:transparent}.phone-drawer-history #phone-drawer-new-chat{background:var(--accent);color:var(--phone-on-accent);border-color:transparent;min-height:44px}
+.phone-drawer-workspaces{flex:0 1 55%;min-height:0;overflow:auto;border-top:1px solid var(--line);overscroll-behavior:contain;animation:drawer-workspaces-in .22s ease-out;}.phone-drawer-footer{margin-top:auto;flex:none;display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line)}#phone-drawer-toggle{flex:1;justify-content:space-between;min-height:46px}#phone-drawer-settings{min-height:46px} @keyframes drawer-workspaces-in{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.phone-drawer-workspaces{animation:none}}
+@media(max-width:430px){.phone-chat-header-actions button{font-size:.8rem;padding-inline:8px}#phone-all-models-sheet{width:calc(100% - 10px)}}
+
+.phone-drawer-workspaces.phone-workspaces-closing{animation:drawer-workspaces-out .19s ease-in forwards;pointer-events:none}@keyframes drawer-workspaces-out{to{opacity:0;transform:translateY(15px)}}
+
+
+/* The hamburger is a compact left navigation drawer, not a replacement
+   screen. Keep the current workspace visible and tappable on the right. */
+#phone-drawer{
+ position:fixed;inset:0 auto 0 0;margin:0;width:min(82vw,360px);max-width:none;
+ box-sizing:border-box;height:100dvh;max-height:none;border:0;border-right:1px solid var(--line);
+ border-radius:0 20px 20px 0;padding:max(14px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ background:var(--surface);color:var(--phone-fg);box-shadow:7px 0 32px #0003;animation:drawer-in .20s ease-out;
+}
+#phone-drawer::backdrop{background:#0005;backdrop-filter:none;-webkit-backdrop-filter:none}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ #phone-drawer{background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(21px) saturate(125%);-webkit-backdrop-filter:blur(21px) saturate(125%)}
+}
+#phone-drawer .section-head{background:transparent}
+#phone-drawer button,#open-phone-drawer{min-height:44px}
+#phone-drawer .section-head button{min-width:44px}
+#phone-drawer .phone-drawer-footer{flex-wrap:wrap}
+#phone-drawer-toggle{min-width:0;flex:1 1 132px;white-space:normal;text-align:left;gap:6px}
+#phone-drawer-settings{flex:0 0 auto;min-width:72px}
+#phone-drawer.phone-drawer-dismissing{animation:phone-drawer-slide-out .19s ease-in forwards}
+#phone-drawer.phone-drawer-dismissing::backdrop{animation:phone-drawer-dim-out .19s ease-in forwards}
+@keyframes phone-drawer-slide-out{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@keyframes phone-drawer-dim-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#phone-drawer,#phone-drawer.phone-drawer-dismissing,#phone-drawer.phone-drawer-dismissing::backdrop{animation:none}}
+@media(prefers-reduced-transparency:reduce){#phone-drawer{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+.phone-catalog-model-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 8px;min-height:44px;border-bottom:1px solid var(--line);color:var(--phone-fg)}.phone-catalog-model-row span{overflow-wrap:anywhere}.phone-catalog-model-row small{flex:0 0 auto;font-size:.74rem;color:var(--muted);white-space:nowrap}
+
+/* Smaller microphone glyph only; leave all other composer controls alone. */
+#workspace #chat-view #compose .phone-compose-submit-rail #phone-dictate svg{width:17px;height:17px}
+#workspace #chat-view .phone-chat-status-rail{display:flex;align-items:center;gap:6px;padding-inline:4px;min-width:0}
+#workspace #chat-view .phone-chat-status-rail:has(> #chat-status[hidden]):has(> #stop[hidden]){display:none}
+#workspace #chat-view .phone-chat-status-rail #chat-status{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+#workspace #chat-view .phone-chat-status-rail #stop{margin-inline-start:auto;min-height:44px;min-width:44px;font-size:.76rem;font-weight:600;padding-inline:10px;background:transparent;color:var(--muted);border:0;box-shadow:none;border-radius:12px}
+#workspace #chat-view .phone-chat-status-rail #stop:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+
+/* Photo selection is a local draft sheet, never an imitation of iOS's
+   private camera roll. Device files are chosen only through All Photos. */
+#phone-photos-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(calc(100% - 12px),520px);max-height:min(53dvh,510px);box-sizing:border-box;padding:10px 14px calc(13px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:24px 24px 0 0;background:var(--surface);color:var(--phone-fg);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -9px 40px #0003}
+#phone-photos-sheet[open]{display:flex;flex-direction:column;gap:8px;animation:phone-photos-in .22s ease-out}
+#phone-photos-sheet::backdrop{background:#0005;backdrop-filter:none}
+.phone-photos-grip{align-self:center;flex:none;width:37px;height:4px;border-radius:6px;background:var(--muted);opacity:.54}
+.phone-photos-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.phone-photos-heading h2{font-size:1.12rem;margin:0}
+#phone-photos-done,#phone-photos-choose{min-height:44px;flex:none}
+#phone-photos-done{border:0;background:transparent;color:var(--accent);padding-inline:12px}
+#phone-photos-choose{background:var(--accent);color:var(--phone-on-accent);border:0;border-radius:20px;align-self:stretch}
+.phone-photos-info,.phone-photos-status{font-size:.8rem;line-height:1.3;color:var(--muted);margin:0}
+.phone-photos-status:empty{display:none}
+.phone-photos-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-height:76px;flex:none}
+.phone-photos-empty{grid-column:1/-1;text-align:center;color:var(--muted);font-size:.85rem;padding:14px 8px}
+.phone-photos-cell{position:relative;min-width:0;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--phone-bg);border:1px solid var(--line)}
+.phone-photos-cell img{width:100%;height:100%;object-fit:cover;display:block;margin:0}
+.phone-photos-fallback{position:absolute;inset:0;display:grid;place-content:center;font-size:.76rem;margin:0;text-align:center;color:var(--muted)}
+.phone-photos-filename{position:absolute;bottom:0;left:0;right:0;background:#0009;color:white;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.69rem}
+.phone-photos-remove{position:absolute;top:0;right:0;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;color:white;text-shadow:0 0 3px #000;font-size:1.2rem}
+.phone-photos-remove:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+@keyframes phone-photos-in{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#phone-photos-sheet[open]{animation:none}}
+
+
+/* Local image attachments appear as small rounded previews above the text.
+   The X has a 44px hit area although the visible circle is compact. */
+#phone-chat-attachment-chips{align-items:flex-start}
+.phone-draft-image-chip{position:relative;flex:none;width:82px;height:82px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--phone-bg)}
+.phone-draft-image-chip img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;margin:0}
+.phone-draft-image-fallback{padding:8px;overflow-wrap:anywhere;font-size:.65rem;display:block}
+.phone-draft-image-chip button{position:absolute;top:0;right:0;min-width:44px;min-height:44px;padding:3px 3px 17px 17px;display:grid;place-items:center;background:transparent;border:0;box-shadow:none;color:white}
+.phone-draft-image-chip button span{display:grid;place-content:center;width:22px;height:22px;border-radius:50%;background:#222c;font-size:1.1rem;line-height:1}
+.phone-draft-image-chip button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+
+.phone-attachment-hint{font-size:.75rem;color:var(--muted);margin:2px 2px 4px}
+
+
+/* Real progress and remaining-time labels are compact, theme-aware, and distinct from elapsed time. */
+.phone-task-progress-label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);margin:6px 0 3px}.phone-task-eta{font-size:.78rem;color:var(--muted);line-height:1.3;margin:2px 0 5px}.phone-task progress{height:7px;accent-color:var(--accent)}
+.phone-image-eta{font-size:.73rem;color:var(--muted);line-height:1.3;padding-inline:2px}.phone-image-stage-bar{position:absolute;inset:auto 10px 6px;width:calc(100% - 20px);height:4px;border:0;accent-color:var(--accent);opacity:.9}.phone-image-meter{bottom:17px}
+.phone-image-stage-bar:indeterminate,.phone-task progress:indeterminate{color:var(--accent)}@media(prefers-reduced-motion:reduce){.phone-image-stage-bar:indeterminate,.phone-task progress:indeterminate{animation:none}}
+
+/* Header-anchored compact task flyout. Full task workspace remains available. */
+#phone-tasks-flyout{position:fixed;inset:var(--tasks-top,70px) var(--tasks-right,12px) auto auto;margin:0;width:min(350px,calc(100vw - 20px));max-height:min(60dvh,520px);padding:0;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--phone-fg);border:1px solid var(--line);border-radius:calc(16px * var(--phone-radius-scale,1));box-shadow:0 12px 40px #0005}
+#phone-tasks-flyout::backdrop{background:color-mix(in srgb,var(--phone-bg) 12%,transparent)}#phone-tasks-flyout #job-monitor{margin:0;padding:12px;border:0;border-radius:0;background:none;max-height:none}#phone-tasks-flyout #job-monitor>p{font-size:.8rem;line-height:1.3;margin-top:5px}#phone-tasks-flyout .phone-task{padding:7px 0}#phone-tasks-flyout #close-tasks{min-height:40px;padding:4px 9px;font-size:.82rem}.phone-task-flyout-controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.phone-task-flyout-controls button{min-height:44px;font-size:.8rem;padding:6px 9px}.phone-task-flyout-controls p{width:100%}
+
+#phone-tasks-flyout #job-monitor>h3,#phone-tasks-flyout #downloads-list{display:none}#phone-tasks-flyout .phone-task-flyout-controls{margin-top:5px;margin-bottom:5px}
+
+#phone-device-approval{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}#phone-device-approval button{min-height:44px;width:100%}#phone-device-request-result{margin-top:9px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}#phone-device-request-phrase{display:block;font-size:1.25rem;text-align:center;letter-spacing:.03em;padding:6px}#phone-device-request-status{font-size:.88rem;color:var(--muted)}
+
+
+/* Phone-only message details, with no timestamp clutter at rest. */
+#chat-view #messages{overflow-x:hidden;touch-action:pan-y pinch-zoom;--phone-time-drag:0px;--phone-time-reveal:0}
+#chat-view .phone-message-row{position:relative;display:flex;flex-direction:column;align-items:flex-start;width:100%;min-width:0;flex:none}
+#chat-view .phone-message-row-user{align-items:flex-end}
+#chat-view .phone-message-body{max-width:100%;width:100%;min-width:0;display:flex;align-items:flex-start;flex-direction:column;position:relative;z-index:1}
+#chat-view .phone-message-row-user .phone-message-body{align-items:flex-end}
+#chat-view .phone-message-row-timed .phone-message-body{transition:transform .23s cubic-bezier(.22,.85,.32,1)}
+#chat-view .phone-message-row-user.phone-message-row-timed .phone-message-body{transform:translateX(calc(-1 * var(--phone-time-drag)))}
+#chat-view .phone-message-row-assistant.phone-message-row-timed .phone-message-body{transform:translateX(calc(-.08 * var(--phone-time-drag)))}
+#chat-view .phone-message-row-timed .message{max-width:min(calc(100% - 76px),88%)}
+#chat-view .phone-message-row-timed .message.assistant{max-width:min(calc(100% - 69px),82%)}
+#chat-view .phone-message-time{position:absolute;right:2px;top:0;bottom:0;height:max-content;margin-block:auto;color:var(--muted);font-size:.72rem;line-height:1.2;white-space:nowrap;opacity:0;transform:translateX(16px);transition:opacity .18s ease,transform .23s cubic-bezier(.22,.85,.32,1);pointer-events:none}
+#chat-view .phone-time-scrubbing .phone-message-body{transition:none}
+#chat-view .phone-time-scrubbing .phone-message-time{opacity:var(--phone-time-reveal);transform:translateX(calc(16px - var(--phone-time-drag) * .205));transition:none}
+#chat-view .phone-message-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:13px}
+#chat-view .phone-message-row:focus-visible .phone-message-time{opacity:1;transform:none}
+#chat-view .phone-message-row-user:focus-visible .phone-message-body{transform:translateX(-78px)}
+#chat-view .phone-reply-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;color:var(--muted);padding-inline:3px;margin-top:1px}
+#chat-view .phone-reply-duration,#chat-view .phone-reply-feedback{font-size:.76rem;color:var(--muted)}
+#chat-view .phone-reply-more-trigger{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;background:transparent;border:0;padding:0;color:var(--muted);cursor:pointer;border-radius:10px;font-weight:700;font-size:1.25rem;line-height:1;user-select:none;-webkit-user-select:none}
+#chat-view .phone-reply-more-trigger:hover,#chat-view .phone-reply-more-trigger[aria-expanded="true"]{background:var(--phone-control);color:var(--phone-fg)}
+#chat-view .phone-reply-more-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+body>.phone-reply-more-menu{position:fixed;z-index:950;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:5px;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--phone-fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.27)}
+body>.phone-reply-more-menu button{display:block;width:100%;flex:none;min-height:44px;font-size:.88rem;padding:7px 10px;text-align:left;border:0;background:transparent;color:inherit;white-space:normal}body>.phone-reply-more-menu button:hover,body>.phone-reply-more-menu button:focus-visible{background:var(--phone-control);outline:1px solid var(--accent);outline-offset:-2px}
+#chat-view .phone-reply-feedback:empty{display:none}
+.phone-reply-copy-buffer{position:fixed;top:0;left:0;opacity:0;width:1px;height:1px;pointer-events:none}
+#chat-view .phone-chat-working{display:flex;flex:none;align-self:flex-start;align-items:center;gap:6px;color:var(--muted);font-size:.83rem;padding:4px 11px;min-height:20px}
+#chat-view .phone-chat-working-dots{letter-spacing:2px;animation:phone-working-pulse 1.4s ease-in-out infinite}
+@keyframes phone-working-pulse{50%{opacity:.33}}
+@media(prefers-reduced-motion:reduce){#chat-view .phone-message-body,#chat-view .phone-message-time{transition:none!important}#chat-view .phone-chat-working-dots{animation:none}}
+
+.phone-saved-attachments{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.phone-saved-attachment{font-size:.75rem;padding:4px 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid currentColor;border-radius:8px;opacity:.9}
+
+
+/* A quiet moving highlight across the real Thinking label only. Solid readable
+   text is the fallback and remains the reduced-motion/forced-colors mode. */
+#chat-view .phone-thinking-glimmer{display:inline-block;color:var(--muted)}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ #chat-view .phone-thinking-glimmer{background-image:linear-gradient(105deg,var(--muted) 35%,var(--phone-fg) 47%,var(--accent) 51%,var(--muted) 64%);background-size:260% 100%;background-repeat:no-repeat;background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:phone-thinking-glimmer 1.8s ease-in-out infinite}
+ @keyframes phone-thinking-glimmer{0%{background-position:100% 50%}100%{background-position:0% 50%}}
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){#chat-view .phone-thinking-glimmer{animation:none!important;background:none;color:var(--muted);-webkit-text-fill-color:currentColor}}
+
+/* Keep the moved Stop action a modest, outlined control outside the composer. */
+#workspace #chat-view .phone-chat-status-rail #stop{border:1px solid var(--line);border-color:color-mix(in srgb,var(--muted) 36%,var(--line));border-radius:12px;color:var(--phone-fg)}
+#workspace #chat-view .phone-chat-status-rail #stop:not(:disabled):hover{border-color:color-mix(in srgb,var(--accent) 72%,var(--line));background:var(--phone-control)}
+#workspace #chat-view .phone-chat-status-rail #stop:disabled{color:var(--muted)}
+
+/* A separate model-family quantization dropdown; only a ready exact variant
+   can be applied here. Uninstalled variants direct the owner to the PC. */
+.phone-quant-panel{display:grid;gap:5px;margin:6px 0;padding:9px;border:1px solid var(--line);border-radius:calc(13px * var(--phone-radius-scale,1));background:var(--phone-control)}
+.phone-quant-panel>label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.86rem;margin:0}
+.phone-quant-panel select{min-width:0;width:min(66%,210px);min-height:44px;padding:7px;font-size:16px}
+.phone-quant-detail{font-size:.76rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.phone-quant-use{min-height:44px;font-size:.83rem}
+#phone-model-quant-holder[hidden]{display:none}

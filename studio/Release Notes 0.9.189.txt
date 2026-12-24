@@ -1,0 +1,1 @@
+WorldGen connector uses upstream low-VRAM mesh mode and exports PLY. Its installed WSL CUDA environment, dependencies and gated FLUX weights are not bundled. HunyuanWorld remains available. No hosted model or credentials.

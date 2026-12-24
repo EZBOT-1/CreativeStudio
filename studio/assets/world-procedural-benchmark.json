@@ -1,0 +1,65 @@
+{
+  "scope": "Real procedural geometry generation via Blender 5.2 on a Windows test workstation, local on-demand tests; NOT AI model benchmarks. VRAM/RAM peak not sampled.",
+  "tests": [
+    {
+      "theme": "city",
+      "seconds_including_Blender_startup": 1.913,
+      "editable_mesh_objects": 1000,
+      "triangle_estimate": 12000,
+      "blend_bytes": 175603,
+      "glb_bytes": 225692,
+      "peak_vram": null,
+      "peak_ram": null
+    },
+    {
+      "theme": "dystopian",
+      "seconds_including_Blender_startup": 1.911,
+      "editable_mesh_objects": 1088,
+      "triangle_estimate": 13056,
+      "blend_bytes": 181393,
+      "glb_bytes": 246812,
+      "peak_vram": null,
+      "peak_ram": null
+    },
+    {
+      "theme": "fantasy",
+      "seconds_including_Blender_startup": 1.622,
+      "editable_mesh_objects": 624,
+      "triangle_estimate": 7456,
+      "blend_bytes": 157252,
+      "glb_bytes": 165868,
+      "peak_vram": null,
+      "peak_ram": null
+    },
+    {
+      "theme": "industrial",
+      "seconds_including_Blender_startup": 1.487,
+      "editable_mesh_objects": 440,
+      "triangle_estimate": 5280,
+      "blend_bytes": 140480,
+      "glb_bytes": 122752,
+      "peak_vram": null,
+      "peak_ram": null
+    },
+    {
+      "theme": "landscape",
+      "seconds_including_Blender_startup": 1.696,
+      "editable_mesh_objects": 150,
+      "triangle_estimate": 5188,
+      "blend_bytes": 182472,
+      "glb_bytes": 389288,
+      "peak_vram": null,
+      "peak_ram": null
+    },
+    {
+      "theme": "interior",
+      "seconds_including_Blender_startup": 1.156,
+      "editable_mesh_objects": 46,
+      "triangle_estimate": 552,
+      "blend_bytes": 101599,
+      "glb_bytes": 16100,
+      "peak_vram": null,
+      "peak_ram": null
+    }
+  ]
+}

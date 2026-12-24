@@ -1,0 +1,2971 @@
+{
+  "sources": [
+    {
+      "repository": "Aero-Ex/ComfyUI-Trellis2-GGUF",
+      "revision": "b3b9e951874c5fb5c936566c93b908299be08b2c",
+      "directory": "ComfyUI-Trellis2-GGUF",
+      "files": [
+        {
+          "name": ".gitignore",
+          "size": 188,
+          "git_sha1": "5e8020abbdf3f8a7771a304d54d3311dc163da7b"
+        },
+        {
+          "name": "LICENSE",
+          "size": 1140,
+          "git_sha1": "79656060de00aa4659ad2c276d5be8830664d544"
+        },
+        {
+          "name": "__init__.py",
+          "size": 8533,
+          "git_sha1": "2181302daca65201228cfdd0b5512d31c3b200d2"
+        },
+        {
+          "name": "install.py",
+          "size": 12571,
+          "git_sha1": "4d886a2baf55b6799d8810dd3e14ed1c19ebe92d"
+        },
+        {
+          "name": "model_manager.py",
+          "size": 16858,
+          "git_sha1": "d92aa7a124cb0fb2969eca3e5df99fbee7824c99"
+        },
+        {
+          "name": "nodes.py",
+          "size": 193795,
+          "git_sha1": "5875ed4f3a5bba450552c91e59142e52e83b9d3d"
+        },
+        {
+          "name": "patch/flexible_dual_grid.py",
+          "size": 18309,
+          "git_sha1": "fda97c5fa33fb7b2df9584ad5e675789245a271a"
+        },
+        {
+          "name": "patch/remeshing.py",
+          "size": 56114,
+          "git_sha1": "1d238563ef4f0f24b904914c1ba26ad25413168d"
+        },
+        {
+          "name": "prestartup_script.py",
+          "size": 1049,
+          "git_sha1": "6e0bf661f79f595317996af602683ef4df2dab9f"
+        },
+        {
+          "name": "pyproject.toml",
+          "size": 558,
+          "git_sha1": "818340bc646da74ccd8b15a4f9d2ab62ebabd99a"
+        },
+        {
+          "name": "requirements.txt",
+          "size": 173,
+          "git_sha1": "b7cb6a50c44bd9543504da2d3a208d6cb0eef78e"
+        },
+        {
+          "name": "spectrum_trellis2_patch.py",
+          "size": 9438,
+          "git_sha1": "2c53c5b2ae29b15b74cbf6f8496acb17877d3f91"
+        },
+        {
+          "name": "trellis2_gguf/__init__.py",
+          "size": 141,
+          "git_sha1": "20d240afc9c26a21aee76954628b3d4ef9a1ccbd"
+        },
+        {
+          "name": "trellis2_gguf/datasets/__init__.py",
+          "size": 1697,
+          "git_sha1": "b8f7d9487d8d83f085146d037ccd5291bfb9419b"
+        },
+        {
+          "name": "trellis2_gguf/datasets/components.py",
+          "size": 7433,
+          "git_sha1": "6c593cee959ed91de1c3c11b8930b98ec0967582"
+        },
+        {
+          "name": "trellis2_gguf/datasets/flexi_dual_grid.py",
+          "size": 6764,
+          "git_sha1": "a65204ad6bdbc9927db966d921f9a8c7ccbfa79f"
+        },
+        {
+          "name": "trellis2_gguf/datasets/sparse_structure_latent.py",
+          "size": 5876,
+          "git_sha1": "498e1158c429f0eed723c36f263a56719e9124fa"
+        },
+        {
+          "name": "trellis2_gguf/datasets/sparse_voxel_pbr.py",
+          "size": 11805,
+          "git_sha1": "af2419d75bdc75b77c915b1ba579537a5a47a3ad"
+        },
+        {
+          "name": "trellis2_gguf/datasets/structured_latent.py",
+          "size": 8270,
+          "git_sha1": "f92f2159b85c6c9fdc283389ef47e6076f0f6225"
+        },
+        {
+          "name": "trellis2_gguf/datasets/structured_latent_shape.py",
+          "size": 3762,
+          "git_sha1": "1d84f1f0a99d0b5eda54bb4ebab2aa35966fd43b"
+        },
+        {
+          "name": "trellis2_gguf/datasets/structured_latent_svpbr.py",
+          "size": 12021,
+          "git_sha1": "5c85891ae2ba091965c86fd852888e93c45223d1"
+        },
+        {
+          "name": "trellis2_gguf/models/__init__.py",
+          "size": 17527,
+          "git_sha1": "2a748039fd07941daae02dcf096c38cbaef6cfbc"
+        },
+        {
+          "name": "trellis2_gguf/models/sc_vaes/fdg_vae.py",
+          "size": 6177,
+          "git_sha1": "e0947f2aa29c862e44226125bb628c3ff3107846"
+        },
+        {
+          "name": "trellis2_gguf/models/sc_vaes/sparse_unet_vae.py",
+          "size": 27795,
+          "git_sha1": "e37a3ea6f32f3fcdf3287fef7538839780f02809"
+        },
+        {
+          "name": "trellis2_gguf/models/sparse_elastic_mixin.py",
+          "size": 882,
+          "git_sha1": "66d204c89bedabc2afd1795cdfc6f5d58a6b1ac0"
+        },
+        {
+          "name": "trellis2_gguf/models/sparse_structure_flow.py",
+          "size": 15402,
+          "git_sha1": "c2a02ab91a08234b3706858c8e94e9f32fbe1ac1"
+        },
+        {
+          "name": "trellis2_gguf/models/sparse_structure_vae.py",
+          "size": 9741,
+          "git_sha1": "51578823d6cd2c7d6adc3581d4f1f62575fcb2ce"
+        },
+        {
+          "name": "trellis2_gguf/models/structured_latent_flow.py",
+          "size": 10725,
+          "git_sha1": "bf338685927b1e2ab692b7733f2c0156434cd85c"
+        },
+        {
+          "name": "trellis2_gguf/modules/attention/__init__.py",
+          "size": 135,
+          "git_sha1": "95a7e79b058b4f73de0daa12b111136b1c350ead"
+        },
+        {
+          "name": "trellis2_gguf/modules/attention/config.py",
+          "size": 724,
+          "git_sha1": "a6d5180cfc92d0121aa9edd8b7f07f72c4f7ad9f"
+        },
+        {
+          "name": "trellis2_gguf/modules/attention/full_attn.py",
+          "size": 5389,
+          "git_sha1": "e2f9b2af8dfb90f43298042f607c16258516df4c"
+        },
+        {
+          "name": "trellis2_gguf/modules/attention/modules.py",
+          "size": 4208,
+          "git_sha1": "492784c7ba8f572c4820b604f51c924ed564ab00"
+        },
+        {
+          "name": "trellis2_gguf/modules/attention/proj_attention.py",
+          "size": 4176,
+          "git_sha1": "77011c1189e596e3c926ed31a94cfa2d14d6fe46"
+        },
+        {
+          "name": "trellis2_gguf/modules/attention/rope.py",
+          "size": 1986,
+          "git_sha1": "1cf6c5b321c2417443ffad3804df97ff5fbe6658"
+        },
+        {
+          "name": "trellis2_gguf/modules/image_feature_extractor.py",
+          "size": 5250,
+          "git_sha1": "b676330854e2da12e91f38331d3d5d4c19a96fce"
+        },
+        {
+          "name": "trellis2_gguf/modules/norm.py",
+          "size": 2626,
+          "git_sha1": "d212b55af3cc757a6cc705e8ff2969d402abc0b7"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/__init__.py",
+          "size": 2234,
+          "git_sha1": "e73f232abc6f31cafeac4172a96150906ba20b7b"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/attention/__init__.py",
+          "size": 106,
+          "git_sha1": "c297c9c1169ec58ae8f996722be2d165d266234e"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/attention/full_attn.py",
+          "size": 11595,
+          "git_sha1": "395d6833b52484545d508869a1ffce1612e0096a"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/attention/modules.py",
+          "size": 6411,
+          "git_sha1": "c0ba896c51443ed00c1cc813864c39c0f229ba04"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/attention/proj_attention.py",
+          "size": 4461,
+          "git_sha1": "d194f3a18a52e2947c54820ffee93e887560fbdb"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/attention/rope.py",
+          "size": 2626,
+          "git_sha1": "fb877291f3430f2cff4329a67b3592e0e3c3f137"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/attention/windowed_attn.py",
+          "size": 9227,
+          "git_sha1": "043078899833e52ebf29d3ba1898cbd90e03f1d4"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/basic.py",
+          "size": 31307,
+          "git_sha1": "880973b8dd6bdafcfca4ca7c529308d2ef2ad266"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/config.py",
+          "size": 1255,
+          "git_sha1": "a5f4d532316efcf989ab70b9b5218ba962bafe07"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/conv/__init__.py",
+          "size": 73,
+          "git_sha1": "a7f5911f2cb266f93e52cfcdea9f63f39be172c6"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/conv/config.py",
+          "size": 337,
+          "git_sha1": "574b38bda1d848a3f2aa850019397c1c2c02c282"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/conv/conv.py",
+          "size": 1346,
+          "git_sha1": "4c7d40707a24e26ba2a11a90c41dbc9eb11e7ab2"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/conv/conv_flex_gemm.py",
+          "size": 2681,
+          "git_sha1": "d25619475e4bf39307f97d47b3828b19c48cd7da"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/conv/conv_spconv.py",
+          "size": 4444,
+          "git_sha1": "10ce7d5c4534961f424a1ff4943daf4bed8056a0"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/conv/conv_torchsparse.py",
+          "size": 1425,
+          "git_sha1": "5234bd15553aa8d71df280672475a898ffe56af7"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/linear.py",
+          "size": 1139,
+          "git_sha1": "bc51f798523970c119a76fa6c9ab1278f047533d"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/nonlinearity.py",
+          "size": 875,
+          "git_sha1": "950e5c03c997905162e39fec701db49a2640700c"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/norm.py",
+          "size": 2216,
+          "git_sha1": "95711203f0adbae1c7ea845e2500a3823997d652"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/spatial/__init__.py",
+          "size": 52,
+          "git_sha1": "e27425f165d271fd16a2c6f7b7684d4a81202ebd"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/spatial/basic.py",
+          "size": 4279,
+          "git_sha1": "eaeb8afefd889d8a94812c579383e528b8b56699"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/spatial/spatial2channel.py",
+          "size": 4417,
+          "git_sha1": "577f36d208726f64422f8774c3556a1d643f1e2d"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/transformer/__init__.py",
+          "size": 46,
+          "git_sha1": "b08b0d4e5bc24060a2cdc8df75d06dce122972bd"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/transformer/blocks.py",
+          "size": 4848,
+          "git_sha1": "9d1ec600404fba490894872109d44be6b6477186"
+        },
+        {
+          "name": "trellis2_gguf/modules/sparse/transformer/modulated.py",
+          "size": 8332,
+          "git_sha1": "9f5e33d00ed6e36c90d12faa72b984f946d09eb3"
+        },
+        {
+          "name": "trellis2_gguf/modules/spatial.py",
+          "size": 1763,
+          "git_sha1": "79e268d36c2ba49b0275744022a1a1e19983dae3"
+        },
+        {
+          "name": "trellis2_gguf/modules/transformer/__init__.py",
+          "size": 46,
+          "git_sha1": "b08b0d4e5bc24060a2cdc8df75d06dce122972bd"
+        },
+        {
+          "name": "trellis2_gguf/modules/transformer/blocks.py",
+          "size": 6287,
+          "git_sha1": "fb6f5eb5462fec62aa5edc062104f643fca03bfa"
+        },
+        {
+          "name": "trellis2_gguf/modules/transformer/modulated.py",
+          "size": 10223,
+          "git_sha1": "be029d05bf99809022dd4d1845e157b89da44fc6"
+        },
+        {
+          "name": "trellis2_gguf/modules/utils.py",
+          "size": 3604,
+          "git_sha1": "f60f0521ac268289705c9c9a37793dd0900dab8b"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/__init__.py",
+          "size": 1581,
+          "git_sha1": "9bb68352304f064cf21feb22b2aa9e39b1db396d"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/base.py",
+          "size": 3553,
+          "git_sha1": "6d65f0a27ca68658af4d9051039eb0d28cb38cce"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/rembg/BiRefNet.py",
+          "size": 1270,
+          "git_sha1": "c71a99274823aefe6f18ab921a5beb074177de18"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/rembg/__init__.py",
+          "size": 24,
+          "git_sha1": "fc1eed1ba0c962478fc48132432f2e649fe03411"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/samplers/__init__.py",
+          "size": 655,
+          "git_sha1": "2d724e41574b0bee59d336a7fa85de51b1f284ab"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/samplers/base.py",
+          "size": 286,
+          "git_sha1": "1966ce787009a5ee0c1ed06dce491525ff1dbcbf"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/samplers/classifier_free_guidance_mixin.py",
+          "size": 1373,
+          "git_sha1": "8c7a4da4c1324bed5319f89916b532a159471d84"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/samplers/flow_euler.py",
+          "size": 29511,
+          "git_sha1": "990740ef716e0930e98e28742d78e0eae8aa7875"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/samplers/guidance_interval_mixin.py",
+          "size": 543,
+          "git_sha1": "3f57869a17d1626f5b2c58eb3c477127bf464abf"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/trellis2_image_to_3d.py",
+          "size": 156970,
+          "git_sha1": "2f0c202ab2826ba4fa68b4d1db881ff2f2e73a1b"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/trellis2_image_to_3d.py.orig",
+          "size": 141533,
+          "git_sha1": "6a3a76598665dbdc07e2a3634b6b2b718fee6fb9"
+        },
+        {
+          "name": "trellis2_gguf/pipelines/trellis2_texturing.py",
+          "size": 19064,
+          "git_sha1": "848c3db05359712754550627d51b21bc6aa4f25e"
+        },
+        {
+          "name": "trellis2_gguf/renderers/__init__.py",
+          "size": 976,
+          "git_sha1": "de3203d1bb16065f912bff039e431f609911782d"
+        },
+        {
+          "name": "trellis2_gguf/renderers/mesh_renderer.py",
+          "size": 24183,
+          "git_sha1": "e20efc59c26fadcbd9c11cbafa2e31b78eec395c"
+        },
+        {
+          "name": "trellis2_gguf/renderers/pbr_mesh_renderer.py",
+          "size": 22451,
+          "git_sha1": "b3b465532cb15ec69c651a3814cd9b42dfb3171e"
+        },
+        {
+          "name": "trellis2_gguf/renderers/voxel_renderer.py",
+          "size": 2096,
+          "git_sha1": "dfe28ad8d341ed62c1d7a5ab739fed6cace30a5f"
+        },
+        {
+          "name": "trellis2_gguf/representations/__init__.py",
+          "size": 866,
+          "git_sha1": "0e7d9299f866c344e81e27f748f837e5ce81ed8b"
+        },
+        {
+          "name": "trellis2_gguf/representations/mesh/__init__.py",
+          "size": 128,
+          "git_sha1": "aff4c99a97f764a7c695d87d6a60bd03d61e2106"
+        },
+        {
+          "name": "trellis2_gguf/representations/mesh/base.py",
+          "size": 9673,
+          "git_sha1": "e9b9c7b9eae4907e327f8a82d6967ad27ba49f17"
+        },
+        {
+          "name": "trellis2_gguf/representations/voxel/__init__.py",
+          "size": 30,
+          "git_sha1": "b5792ea14b2371a96c4130371eb976f0aff4b5dd"
+        },
+        {
+          "name": "trellis2_gguf/representations/voxel/voxel_model.py",
+          "size": 1532,
+          "git_sha1": "9317ab22db61c5da96514ca46a780378392f3cc8"
+        },
+        {
+          "name": "trellis2_gguf/trainers/__init__.py",
+          "size": 2476,
+          "git_sha1": "8f25130f045b255496364d0f4b95d66ef8cddaab"
+        },
+        {
+          "name": "trellis2_gguf/trainers/basic.py",
+          "size": 40108,
+          "git_sha1": "c8e4b4c56247e33a0a73917ea010acf684e6d700"
+        },
+        {
+          "name": "trellis2_gguf/trainers/flow_matching/flow_matching.py",
+          "size": 13631,
+          "git_sha1": "7b4390e0fd5bb611f407887db0f3586b15ac741c"
+        },
+        {
+          "name": "trellis2_gguf/trainers/flow_matching/mixins/classifier_free_guidance.py",
+          "size": 2349,
+          "git_sha1": "548e007bbf3122d818fe05041fba171665d7e450"
+        },
+        {
+          "name": "trellis2_gguf/trainers/flow_matching/mixins/image_conditioned.py",
+          "size": 8865,
+          "git_sha1": "ab8da4007f909a158d6d190b231ba15de036a262"
+        },
+        {
+          "name": "trellis2_gguf/trainers/flow_matching/mixins/text_conditioned.py",
+          "size": 2449,
+          "git_sha1": "85f1dcf2582c07edd9b629c07181265f24a90134"
+        },
+        {
+          "name": "trellis2_gguf/trainers/flow_matching/sparse_flow_matching.py",
+          "size": 13504,
+          "git_sha1": "c6735d08740ef4548116e46f0d594724e07def6d"
+        },
+        {
+          "name": "trellis2_gguf/trainers/utils.py",
+          "size": 2724,
+          "git_sha1": "23e4286d02b6fc102c364d2ef7571ef97c9fcd41"
+        },
+        {
+          "name": "trellis2_gguf/trainers/vae/pbr_vae.py",
+          "size": 11480,
+          "git_sha1": "552723652714a7bc0fc9eeec7620992d4d07a2b5"
+        },
+        {
+          "name": "trellis2_gguf/trainers/vae/shape_vae.py",
+          "size": 11359,
+          "git_sha1": "f9441fabd0d9629f69e540f9b627e67950e56f48"
+        },
+        {
+          "name": "trellis2_gguf/trainers/vae/sparse_structure_vae.py",
+          "size": 4939,
+          "git_sha1": "5563641c2423b578a487fe98e22f09abf2524202"
+        },
+        {
+          "name": "trellis2_gguf/utils/__init__.py",
+          "size": 0,
+          "git_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        {
+          "name": "trellis2_gguf/utils/data_utils.py",
+          "size": 8887,
+          "git_sha1": "805b6cc118106857e7ef767ab4bfd133dbd78e6f"
+        },
+        {
+          "name": "trellis2_gguf/utils/dist_utils.py",
+          "size": 2533,
+          "git_sha1": "348799c064804ed3ae1a98144249bd9b6bfb9915"
+        },
+        {
+          "name": "trellis2_gguf/utils/elastic_utils.py",
+          "size": 8022,
+          "git_sha1": "cba3cf83836e5b58f5bc3333e809ffc932375a04"
+        },
+        {
+          "name": "trellis2_gguf/utils/general_utils.py",
+          "size": 13486,
+          "git_sha1": "589c103de8a777aea9994a899f97431cbab5447a"
+        },
+        {
+          "name": "trellis2_gguf/utils/gguf_utils.py",
+          "size": 39486,
+          "git_sha1": "5be71181022028166b245b32011968b07fab614f"
+        },
+        {
+          "name": "trellis2_gguf/utils/grad_clip_utils.py",
+          "size": 3285,
+          "git_sha1": "990a4352e24fc73bf732d8eb0f8ca9a07365b49e"
+        },
+        {
+          "name": "trellis2_gguf/utils/loss_utils.py",
+          "size": 2983,
+          "git_sha1": "52049f69543f2700bc5525b09cbf2fb25c08aa9e"
+        },
+        {
+          "name": "trellis2_gguf/utils/mesh_utils.py",
+          "size": 9776,
+          "git_sha1": "a9f1451ebd8b89879eee79cc61a6f4161136f245"
+        },
+        {
+          "name": "trellis2_gguf/utils/random_utils.py",
+          "size": 867,
+          "git_sha1": "5b668c277b51f4930991912a80573adc79364028"
+        },
+        {
+          "name": "trellis2_gguf/utils/render_utils.py",
+          "size": 5981,
+          "git_sha1": "d6fb3e9c3b0d826f77ff56d65ccf4adbc247cf0d"
+        },
+        {
+          "name": "trellis2_gguf/utils/sdnq_fast_loader.py",
+          "size": 15402,
+          "git_sha1": "c3914d755fcb96e2cd8b8ac230ec39691d15135c"
+        },
+        {
+          "name": "trellis2_gguf/utils/sdnq_utils.py",
+          "size": 5569,
+          "git_sha1": "85f12712eafdaa8c79e391227316a91f38612ace"
+        },
+        {
+          "name": "trellis2_gguf/utils/unwrap_utils.py",
+          "size": 5653,
+          "git_sha1": "f42a651fac83519c1ad5fd8183ce46dba9f63498"
+        },
+        {
+          "name": "trellis2_gguf/utils/vis_utils.py",
+          "size": 1297,
+          "git_sha1": "0e5f58e564aea50e4d80b0265220ee3fb382cd69"
+        }
+      ]
+    },
+    {
+      "repository": "city96/ComfyUI-GGUF",
+      "revision": "6ea2651e7df66d7585f6ffee804b20e92fb38b8a",
+      "directory": "ComfyUI-GGUF",
+      "files": [
+        {
+          "name": ".gitignore",
+          "size": 3184,
+          "git_sha1": "44fe82fdbad306e07e27f784d6c906f0708956e2"
+        },
+        {
+          "name": "LICENSE",
+          "size": 11357,
+          "git_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+        },
+        {
+          "name": "__init__.py",
+          "size": 300,
+          "git_sha1": "a03726e3b0a08957ded67cdd21beb9544a3f6e4d"
+        },
+        {
+          "name": "dequant.py",
+          "size": 12338,
+          "git_sha1": "78f5f266aaffd1a7f2502e0bf924a8260e7cf9b4"
+        },
+        {
+          "name": "loader.py",
+          "size": 21152,
+          "git_sha1": "7cefb113bb7f9d85585f6478ebbece9f5f3e9919"
+        },
+        {
+          "name": "nodes.py",
+          "size": 13649,
+          "git_sha1": "468351467cf0edb3070f2c1d48319631fcc39bb4"
+        },
+        {
+          "name": "ops.py",
+          "size": 12201,
+          "git_sha1": "88a352e2abc78055a7a6e3933fc46b77b8a5c4ac"
+        },
+        {
+          "name": "pyproject.toml",
+          "size": 419,
+          "git_sha1": "8b8cf53b0c1e5cbb2ee37c7dfc7326e2cdd48313"
+        },
+        {
+          "name": "requirements.txt",
+          "size": 71,
+          "git_sha1": "f49905c79e1ea579a8e4fde0fbec966dcff2f2f8"
+        },
+        {
+          "name": "tools/convert.py",
+          "size": 13466,
+          "git_sha1": "5029c874277358559f8855d3f1032963437a3e91"
+        },
+        {
+          "name": "tools/fix_5d_tensors.py",
+          "size": 2786,
+          "git_sha1": "0e61d1c2e5f2572c3d9fa12eba38c84f13689a53"
+        },
+        {
+          "name": "tools/fix_lines_ending.py",
+          "size": 987,
+          "git_sha1": "346e3501fb7682fa3754f175965aa750241fe4ac"
+        },
+        {
+          "name": "tools/lcpp.patch",
+          "size": 21278,
+          "git_sha1": "92396e17b4ecf281265f07603232d23111ee9baa"
+        },
+        {
+          "name": "tools/read_tensors.py",
+          "size": 509,
+          "git_sha1": "1bdff028a787c09b38e5616ef75a2f070c672445"
+        }
+      ]
+    },
+    {
+      "repository": "visualbruno/ComfyUI-UltraTex",
+      "revision": "8137da52ed8352305cb7825b39c36a250bf2507a",
+      "directory": "ComfyUI-UltraTex",
+      "files": [
+        {
+          "name": ".gitignore",
+          "size": 12,
+          "git_sha1": "bee8a64b79a99590d5303307144172cfe824fbf7"
+        },
+        {
+          "name": "LICENSE",
+          "size": 1067,
+          "git_sha1": "739e7109b4d169ee9e6918265cdc8f49905ea52f"
+        },
+        {
+          "name": "__init__.py",
+          "size": 132,
+          "git_sha1": "39a8c6bf593f484470ded4f9172655157d6845db"
+        },
+        {
+          "name": "nodes.py",
+          "size": 30429,
+          "git_sha1": "10b3697a67f547e5a435e709f326afe35a7d0ab7"
+        },
+        {
+          "name": "pyproject.toml",
+          "size": 1480,
+          "git_sha1": "f7ccd4318a728af4c59ad9202962cde25d4f7ffa"
+        },
+        {
+          "name": "requirements.txt",
+          "size": 30,
+          "git_sha1": "ed221d915c2508a47d1ee0409c2779b8c9b080fd"
+        },
+        {
+          "name": "ultratex_core/__init__.py",
+          "size": 0,
+          "git_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        {
+          "name": "ultratex_core/bake.py",
+          "size": 9410,
+          "git_sha1": "5016b4791288ffb1df92f569ecfb363eae9cefe5"
+        },
+        {
+          "name": "ultratex_core/lora.py",
+          "size": 2692,
+          "git_sha1": "4e5bdd800c9ad020769ee1426a6a077fe0e39776"
+        },
+        {
+          "name": "ultratex_core/optim.py",
+          "size": 8399,
+          "git_sha1": "43734ea3d015767026cd2149a59e2ab0f46415f3"
+        },
+        {
+          "name": "ultratex_core/prep.py",
+          "size": 9741,
+          "git_sha1": "180dd2bbf38fae40682f991a1c14b14d5d55f43f"
+        },
+        {
+          "name": "ultratex_core/render.py",
+          "size": 10179,
+          "git_sha1": "9662e8dedf0d88581aaff792f2597aded520ae2f"
+        },
+        {
+          "name": "ultratex_core/sampling.py",
+          "size": 17432,
+          "git_sha1": "b943983a539407f30fa4ffcc38d64b0d2267559e"
+        },
+        {
+          "name": "ultratex_core/sparse_attention/LICENSE.txt",
+          "size": 11368,
+          "git_sha1": "5dd3c40513dd44ba55e78376d531c8c7624b5e65"
+        },
+        {
+          "name": "ultratex_core/sparse_attention/__init__.py",
+          "size": 644,
+          "git_sha1": "d2404137219469f0d869c27d6edf87dba396d0db"
+        },
+        {
+          "name": "ultratex_core/sparse_attention/core.py",
+          "size": 3252,
+          "git_sha1": "268135bedf0028f4da9c93596d4008d93bca0d39"
+        },
+        {
+          "name": "ultratex_core/sparse_attention/kernel.py",
+          "size": 11648,
+          "git_sha1": "ad36825676c2a6bb10b28cf7aae8af3915e413a2"
+        },
+        {
+          "name": "ultratex_core/sparse_attention/utils.py",
+          "size": 2486,
+          "git_sha1": "63517823bfc616a4f9f364ff2cb021d8421a0207"
+        }
+      ]
+    },
+    {
+      "repository": "Mstafa-awad/UltraTex-ComfyUI-nodes",
+      "revision": "8d434a2104be520ea699a9baac2327d124387111",
+      "directory": "comfyui_ultratex_modular",
+      "files": [
+        {
+          "name": "LICENSE",
+          "size": 35149,
+          "git_sha1": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+        },
+        {
+          "name": "__init__.py",
+          "size": 278,
+          "git_sha1": "36d638d59964c72fefa44830e72a3813fe4fb188"
+        },
+        {
+          "name": "comfyui_ultratex_modular/LICENSE",
+          "size": 35149,
+          "git_sha1": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+        },
+        {
+          "name": "comfyui_ultratex_modular/__init__.py",
+          "size": 440,
+          "git_sha1": "9b2a176132d1648237fcea3588a6acd8abf79b44"
+        },
+        {
+          "name": "comfyui_ultratex_modular/component_manifest.json",
+          "size": 5631,
+          "git_sha1": "d016b264ae3e9fb58476f2bcf773c55346860a29"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/__init__.py",
+          "size": 63,
+          "git_sha1": "fed22d0f69c7dc01d80aaad5ceb2ea56ed8cfcda"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/adaptive.py",
+          "size": 9773,
+          "git_sha1": "d78e77418495fadbc24a3ff88502870433656ab3"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/bake.py",
+          "size": 25577,
+          "git_sha1": "edbadded79c843b03a6a82a93076631db9f61a4a"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/conditions.py",
+          "size": 12466,
+          "git_sha1": "e362b4246789f0d7922fdbd7e1b6f0d2821ceba8"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/contracts.py",
+          "size": 4491,
+          "git_sha1": "8e82270f87222ba20e9bdc4e2eac7cc3a3875ec2"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/decode.py",
+          "size": 8734,
+          "git_sha1": "e406a2b49a46e29a9807890779c5a34df0e3c951"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/diagnostics.py",
+          "size": 14614,
+          "git_sha1": "3067d625ead686c1be0d5841ca66e6f7995703d8"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/fastbake.py",
+          "size": 71966,
+          "git_sha1": "6458f150ad4c1e1d966bc76ad93f0e59b80c81d3"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/geometry.py",
+          "size": 14204,
+          "git_sha1": "87e1f3347ebbc3e13e184e33f7983a2897e5f1ba"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/gguf_load.py",
+          "size": 3825,
+          "git_sha1": "ef4aa84bf1012d5775047269276ae92447095c47"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/gguf_lora_probe.py",
+          "size": 11494,
+          "git_sha1": "90a2cda88e0550c757f0fb3116751a2ef304493b"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/gpu_budget.py",
+          "size": 2972,
+          "git_sha1": "b1ffe328970ca3944ec89e213c7b748c0fdbf6e8"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/guidance.py",
+          "size": 2236,
+          "git_sha1": "4ab9383089583d27eaa9023712fe4242fee4ff47"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/materials.py",
+          "size": 8763,
+          "git_sha1": "d03c59ec6fa3b180cab266ec19d5e65a19b35d6c"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/mathlab_converter.py",
+          "size": 11302,
+          "git_sha1": "5cd9e61325e4a043653f7455cd0a4d21598f41ac"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/mathlab_diag.py",
+          "size": 9675,
+          "git_sha1": "4385f62940e2164f8a4b67008264e2be727873f9"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/models.py",
+          "size": 8326,
+          "git_sha1": "76ddaf9df0a4be54112be5ec60da9f0b48168983"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/render.py",
+          "size": 8262,
+          "git_sha1": "217893f0cf4448d8f6660961da8448a1e464c340"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/runtime.py",
+          "size": 7347,
+          "git_sha1": "37698a0bd9dd475a8762005d9d0fc788ecd50824"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/sampling.py",
+          "size": 23091,
+          "git_sha1": "f64dd5f220ff0ba62c033336fd8b0359572aca9f"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/storage.py",
+          "size": 3222,
+          "git_sha1": "c1b73bbe8e46bbc5efe16cfc8c67eb77aaab7e75"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/vae_consuming.py",
+          "size": 2286,
+          "git_sha1": "2638b61690b96bbda407fd71c78c502fbdef8302"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/vae_conv.py",
+          "size": 2818,
+          "git_sha1": "04d449ab6f210de7315284c0708b41343c80b86c"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/vae_full_context.py",
+          "size": 4058,
+          "git_sha1": "e81e5a4c3f41a2fe143d7596851ecf5825e8483e"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/vae_polyphase.py",
+          "size": 1923,
+          "git_sha1": "9996cdbeabf79d3f6e2984f911cc45b687e0665c"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/vae_tiles.py",
+          "size": 3775,
+          "git_sha1": "68c09439666ab74be6ab36b90e1027debd4bad7b"
+        },
+        {
+          "name": "comfyui_ultratex_modular/core/visibility_v3.py",
+          "size": 5695,
+          "git_sha1": "06ade52e1703c63ff7348653da58d6ed1ed8ecd4"
+        },
+        {
+          "name": "comfyui_ultratex_modular/extension.py",
+          "size": 25091,
+          "git_sha1": "bcdbf6fb42afad0d530056bc5d683e5352306b29"
+        },
+        {
+          "name": "comfyui_ultratex_modular/fast_baker.py",
+          "size": 7331,
+          "git_sha1": "be3026449d447aa1f4df39d50fbc77a127f2d217"
+        },
+        {
+          "name": "comfyui_ultratex_modular/mesh_loader_v2.py",
+          "size": 9223,
+          "git_sha1": "e110ff5b34f928d8b063fccb697c320759791979"
+        },
+        {
+          "name": "comfyui_ultratex_modular/prestartup_script.py",
+          "size": 148,
+          "git_sha1": "30875669a635cb098038f7b0804a9f127e18cada"
+        },
+        {
+          "name": "comfyui_ultratex_modular/pyproject.toml",
+          "size": 466,
+          "git_sha1": "dcc142110e206bfa54767fa69f40ad7e94439f3f"
+        },
+        {
+          "name": "comfyui_ultratex_modular/requirements.txt",
+          "size": 345,
+          "git_sha1": "b7027005556c85415bbc8ee9da48c1054ad66746"
+        },
+        {
+          "name": "comfyui_ultratex_modular/simple.py",
+          "size": 35876,
+          "git_sha1": "6537199f61c2afbeeeb8e2a6bc7082942c70a9ff"
+        },
+        {
+          "name": "comfyui_ultratex_modular/startup.py",
+          "size": 783,
+          "git_sha1": "6eeb3fdf0918c1b715f216ef27d12409d33b737d"
+        },
+        {
+          "name": "comfyui_ultratex_modular/tools/Start-UltraTex.ps1",
+          "size": 2580,
+          "git_sha1": "e950113f1345c54d545904f0874fd1b310ee5003"
+        },
+        {
+          "name": "comfyui_ultratex_modular/utx_cache_cleaner.py",
+          "size": 10775,
+          "git_sha1": "96903097da0cb50ffda914fb0f3280262c90c523"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/UPSTREAM_LICENSE",
+          "size": 1067,
+          "git_sha1": "739e7109b4d169ee9e6918265cdc8f49905ea52f"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/__init__.py",
+          "size": 103,
+          "git_sha1": "90533307093c5604e0050bc861cde63999ef74c2"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/gguf_tiled_lora.py",
+          "size": 6730,
+          "git_sha1": "7bc7363ded4d6db063d47a6c4957056d00ab3dab"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/optim.py",
+          "size": 23087,
+          "git_sha1": "8f96c4d20c1cb57564c8d49d54594b357f155200"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/rope_exact.py",
+          "size": 2041,
+          "git_sha1": "0a834bda7df646d900b819f9a23f1e164a7c7cfc"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/sparse_attention/LICENSE.txt",
+          "size": 11368,
+          "git_sha1": "5dd3c40513dd44ba55e78376d531c8c7624b5e65"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/sparse_attention/__init__.py",
+          "size": 644,
+          "git_sha1": "d2404137219469f0d869c27d6edf87dba396d0db"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/sparse_attention/core.py",
+          "size": 3252,
+          "git_sha1": "268135bedf0028f4da9c93596d4008d93bca0d39"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/sparse_attention/kernel.py",
+          "size": 11648,
+          "git_sha1": "ad36825676c2a6bb10b28cf7aae8af3915e413a2"
+        },
+        {
+          "name": "comfyui_ultratex_modular/vendor/sparse_attention/utils.py",
+          "size": 4724,
+          "git_sha1": "765d3037081011043862a5cdb27f8b9e4b24ed74"
+        },
+        {
+          "name": "component_manifest.json",
+          "size": 5631,
+          "git_sha1": "d016b264ae3e9fb58476f2bcf773c55346860a29"
+        },
+        {
+          "name": "core/__init__.py",
+          "size": 63,
+          "git_sha1": "fed22d0f69c7dc01d80aaad5ceb2ea56ed8cfcda"
+        },
+        {
+          "name": "core/adaptive.py",
+          "size": 9773,
+          "git_sha1": "d78e77418495fadbc24a3ff88502870433656ab3"
+        },
+        {
+          "name": "core/bake.py",
+          "size": 25577,
+          "git_sha1": "edbadded79c843b03a6a82a93076631db9f61a4a"
+        },
+        {
+          "name": "core/conditions.py",
+          "size": 12466,
+          "git_sha1": "e362b4246789f0d7922fdbd7e1b6f0d2821ceba8"
+        },
+        {
+          "name": "core/contracts.py",
+          "size": 4491,
+          "git_sha1": "8e82270f87222ba20e9bdc4e2eac7cc3a3875ec2"
+        },
+        {
+          "name": "core/decode.py",
+          "size": 8734,
+          "git_sha1": "e406a2b49a46e29a9807890779c5a34df0e3c951"
+        },
+        {
+          "name": "core/diagnostics.py",
+          "size": 14614,
+          "git_sha1": "3067d625ead686c1be0d5841ca66e6f7995703d8"
+        },
+        {
+          "name": "core/fastbake.py",
+          "size": 71966,
+          "git_sha1": "6458f150ad4c1e1d966bc76ad93f0e59b80c81d3"
+        },
+        {
+          "name": "core/geometry.py",
+          "size": 14204,
+          "git_sha1": "87e1f3347ebbc3e13e184e33f7983a2897e5f1ba"
+        },
+        {
+          "name": "core/gguf_load.py",
+          "size": 3825,
+          "git_sha1": "ef4aa84bf1012d5775047269276ae92447095c47"
+        },
+        {
+          "name": "core/gguf_lora_probe.py",
+          "size": 11494,
+          "git_sha1": "90a2cda88e0550c757f0fb3116751a2ef304493b"
+        },
+        {
+          "name": "core/gpu_budget.py",
+          "size": 2972,
+          "git_sha1": "b1ffe328970ca3944ec89e213c7b748c0fdbf6e8"
+        },
+        {
+          "name": "core/guidance.py",
+          "size": 2236,
+          "git_sha1": "4ab9383089583d27eaa9023712fe4242fee4ff47"
+        },
+        {
+          "name": "core/materials.py",
+          "size": 8763,
+          "git_sha1": "d03c59ec6fa3b180cab266ec19d5e65a19b35d6c"
+        },
+        {
+          "name": "core/mathlab_converter.py",
+          "size": 11302,
+          "git_sha1": "5cd9e61325e4a043653f7455cd0a4d21598f41ac"
+        },
+        {
+          "name": "core/mathlab_diag.py",
+          "size": 9675,
+          "git_sha1": "4385f62940e2164f8a4b67008264e2be727873f9"
+        },
+        {
+          "name": "core/models.py",
+          "size": 8326,
+          "git_sha1": "76ddaf9df0a4be54112be5ec60da9f0b48168983"
+        },
+        {
+          "name": "core/render.py",
+          "size": 8262,
+          "git_sha1": "217893f0cf4448d8f6660961da8448a1e464c340"
+        },
+        {
+          "name": "core/runtime.py",
+          "size": 7347,
+          "git_sha1": "37698a0bd9dd475a8762005d9d0fc788ecd50824"
+        },
+        {
+          "name": "core/sampling.py",
+          "size": 23091,
+          "git_sha1": "f64dd5f220ff0ba62c033336fd8b0359572aca9f"
+        },
+        {
+          "name": "core/storage.py",
+          "size": 3222,
+          "git_sha1": "c1b73bbe8e46bbc5efe16cfc8c67eb77aaab7e75"
+        },
+        {
+          "name": "core/vae_consuming.py",
+          "size": 2286,
+          "git_sha1": "2638b61690b96bbda407fd71c78c502fbdef8302"
+        },
+        {
+          "name": "core/vae_conv.py",
+          "size": 2818,
+          "git_sha1": "04d449ab6f210de7315284c0708b41343c80b86c"
+        },
+        {
+          "name": "core/vae_full_context.py",
+          "size": 4058,
+          "git_sha1": "e81e5a4c3f41a2fe143d7596851ecf5825e8483e"
+        },
+        {
+          "name": "core/vae_polyphase.py",
+          "size": 1923,
+          "git_sha1": "9996cdbeabf79d3f6e2984f911cc45b687e0665c"
+        },
+        {
+          "name": "core/vae_tiles.py",
+          "size": 3775,
+          "git_sha1": "68c09439666ab74be6ab36b90e1027debd4bad7b"
+        },
+        {
+          "name": "core/visibility_v3.py",
+          "size": 5695,
+          "git_sha1": "06ade52e1703c63ff7348653da58d6ed1ed8ecd4"
+        },
+        {
+          "name": "extension.py",
+          "size": 24933,
+          "git_sha1": "f2c569917e4349c35ce7dd98eff8716af4ef62b5"
+        },
+        {
+          "name": "fast_baker.py",
+          "size": 7331,
+          "git_sha1": "be3026449d447aa1f4df39d50fbc77a127f2d217"
+        },
+        {
+          "name": "mesh_loader_v2.py",
+          "size": 9223,
+          "git_sha1": "e110ff5b34f928d8b063fccb697c320759791979"
+        },
+        {
+          "name": "prestartup_script.py",
+          "size": 148,
+          "git_sha1": "30875669a635cb098038f7b0804a9f127e18cada"
+        },
+        {
+          "name": "pyproject.toml",
+          "size": 466,
+          "git_sha1": "8b4bd44bafbf4d8011f3fe8e1b51f2ff67f28586"
+        },
+        {
+          "name": "requirements.txt",
+          "size": 345,
+          "git_sha1": "b7027005556c85415bbc8ee9da48c1054ad66746"
+        },
+        {
+          "name": "simple.py",
+          "size": 35876,
+          "git_sha1": "6537199f61c2afbeeeb8e2a6bc7082942c70a9ff"
+        },
+        {
+          "name": "startup.py",
+          "size": 783,
+          "git_sha1": "6eeb3fdf0918c1b715f216ef27d12409d33b737d"
+        },
+        {
+          "name": "tools/Start-UltraTex.ps1",
+          "size": 2580,
+          "git_sha1": "e950113f1345c54d545904f0874fd1b310ee5003"
+        },
+        {
+          "name": "vendor/UPSTREAM_LICENSE",
+          "size": 1067,
+          "git_sha1": "739e7109b4d169ee9e6918265cdc8f49905ea52f"
+        },
+        {
+          "name": "vendor/__init__.py",
+          "size": 103,
+          "git_sha1": "90533307093c5604e0050bc861cde63999ef74c2"
+        },
+        {
+          "name": "vendor/gguf_tiled_lora.py",
+          "size": 6730,
+          "git_sha1": "7bc7363ded4d6db063d47a6c4957056d00ab3dab"
+        },
+        {
+          "name": "vendor/optim.py",
+          "size": 23087,
+          "git_sha1": "8f96c4d20c1cb57564c8d49d54594b357f155200"
+        },
+        {
+          "name": "vendor/rope_exact.py",
+          "size": 2041,
+          "git_sha1": "0a834bda7df646d900b819f9a23f1e164a7c7cfc"
+        },
+        {
+          "name": "vendor/sparse_attention/LICENSE.txt",
+          "size": 11368,
+          "git_sha1": "5dd3c40513dd44ba55e78376d531c8c7624b5e65"
+        },
+        {
+          "name": "vendor/sparse_attention/__init__.py",
+          "size": 644,
+          "git_sha1": "d2404137219469f0d869c27d6edf87dba396d0db"
+        },
+        {
+          "name": "vendor/sparse_attention/core.py",
+          "size": 3252,
+          "git_sha1": "268135bedf0028f4da9c93596d4008d93bca0d39"
+        },
+        {
+          "name": "vendor/sparse_attention/kernel.py",
+          "size": 11648,
+          "git_sha1": "ad36825676c2a6bb10b28cf7aae8af3915e413a2"
+        },
+        {
+          "name": "vendor/sparse_attention/utils.py",
+          "size": 4724,
+          "git_sha1": "765d3037081011043862a5cdb27f8b9e4b24ed74"
+        },
+        {
+          "name": "workflows/MostAadTech_UltraTex_workflow.json",
+          "size": 28805,
+          "git_sha1": "456d5859a122a5ca66c2eb948cca0f38f692da54"
+        }
+      ]
+    },
+    {
+      "repository": "Mstafa-awad/WTiVo-WatertightVoxel-ComfyuiNode",
+      "revision": "fb9e9ea6a7deec965d3a4bf43ba7a4a9ff3856f3",
+      "directory": "WTiVo-WatertightVoxel-ComfyuiNode",
+      "files": [
+        {
+          "name": "CITATION.cff",
+          "size": 1056,
+          "git_sha1": "29f277d6cbbdf7b01aaced6c510edd0753efd7ff"
+        },
+        {
+          "name": "CMakeLists.txt",
+          "size": 2992,
+          "git_sha1": "0eaddd34ae2a116c92d07cc0e0899545e85dbd91"
+        },
+        {
+          "name": "LICENSE",
+          "size": 35149,
+          "git_sha1": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+        },
+        {
+          "name": "LICENSES/Apache-2.0.txt",
+          "size": 11358,
+          "git_sha1": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "name": "LICENSES/BSD-3-Clause.txt",
+          "size": 1552,
+          "git_sha1": "1d0e8c1bc0ae23146f328ddecfa82c7023085f3c"
+        },
+        {
+          "name": "LICENSES/CGAL-GPL-3.0-or-later.txt",
+          "size": 35149,
+          "git_sha1": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+        },
+        {
+          "name": "LICENSES/CelloCut-Apache-2.0.txt",
+          "size": 11358,
+          "git_sha1": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "name": "LICENSES/Eigen-MPL-2.0.txt",
+          "size": 16726,
+          "git_sha1": "14e2f777f6c395e7e04ab4aa306bbcc4b0c1120e"
+        },
+        {
+          "name": "LICENSES/FaithC-Apache-2.0.txt",
+          "size": 11358,
+          "git_sha1": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "name": "LICENSES/GPL-3.0-or-later.txt",
+          "size": 35149,
+          "git_sha1": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+        },
+        {
+          "name": "LICENSES/LGPL-3.0-or-later.txt",
+          "size": 7652,
+          "git_sha1": "0a041280bd00a9d068f503b8ee7ce35214bd24a1"
+        },
+        {
+          "name": "LICENSES/LICENSE_1_0.txt",
+          "size": 1361,
+          "git_sha1": "1dad8e9349f6f92ead16b213680e7f8b46a67a1e"
+        },
+        {
+          "name": "LICENSES/MIT.txt",
+          "size": 1068,
+          "git_sha1": "42aa899a690545549f497faf1f9a922d3e5ddbdc"
+        },
+        {
+          "name": "LICENSES/MPL-2.0.txt",
+          "size": 16726,
+          "git_sha1": "14e2f777f6c395e7e04ab4aa306bbcc4b0c1120e"
+        },
+        {
+          "name": "LICENSES/NumPy-BSD-3-Clause.txt",
+          "size": 1552,
+          "git_sha1": "1d0e8c1bc0ae23146f328ddecfa82c7023085f3c"
+        },
+        {
+          "name": "LICENSES/OpenVDB-12-Apache-2.0.txt",
+          "size": 11358,
+          "git_sha1": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "name": "LICENSES/Trimesh-MIT.txt",
+          "size": 1068,
+          "git_sha1": "42aa899a690545549f497faf1f9a922d3e5ddbdc"
+        },
+        {
+          "name": "LICENSES/oneTBB-Apache-2.0.txt",
+          "size": 11358,
+          "git_sha1": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "name": "LICENSES/pybind11-BSD-3-Clause.txt",
+          "size": 1552,
+          "git_sha1": "1d0e8c1bc0ae23146f328ddecfa82c7023085f3c"
+        },
+        {
+          "name": "LICENSES/vcpkg-MIT.txt",
+          "size": 1068,
+          "git_sha1": "42aa899a690545549f497faf1f9a922d3e5ddbdc"
+        },
+        {
+          "name": "NOTICE",
+          "size": 2109,
+          "git_sha1": "c94d6adaab2e90441ef3b01caa7039d53fbd0aee"
+        },
+        {
+          "name": "__init__.py",
+          "size": 258,
+          "git_sha1": "abb10c055e792a1acc99504b94f4d92891382b4b"
+        },
+        {
+          "name": "build/CELLOCUT-BACKEND-LICENSE-Apache-2.0.txt",
+          "size": 9798,
+          "git_sha1": "1ec73594d819bdc9b9c374a8e4c35adf96432fac"
+        },
+        {
+          "name": "build/cellocut_gpupr_fast.pyd",
+          "size": 314368,
+          "git_sha1": "0ae1bd3fcceb6f21ac8be7f84fe733d8aa91e74b"
+        },
+        {
+          "name": "build/cellocut_vdb_watertight.pyd",
+          "size": 5409792,
+          "git_sha1": "1b8f74227351b6618fe4ab522db5d732f07fb40a"
+        },
+        {
+          "name": "build/cppmodules.cp312-win_amd64.pyd",
+          "size": 8092160,
+          "git_sha1": "e3c6defda480f90c5b23c7d9ea04bf46e3c5415a"
+        },
+        {
+          "name": "build/libgmp-10.dll",
+          "size": 1273809,
+          "git_sha1": "69b7dbd81d3ed3f658749301ec8a2a8dd3bf124e"
+        },
+        {
+          "name": "build/tbb12.dll",
+          "size": 347648,
+          "git_sha1": "02a26b36ad8dfeae58936157708e325c1a9992b0"
+        },
+        {
+          "name": "build/tbbmalloc.dll",
+          "size": 114176,
+          "git_sha1": "98f22ccd2e8d35bc9e3dec0ff50bb7885ad63c81"
+        },
+        {
+          "name": "comfy_node.py",
+          "size": 7241,
+          "git_sha1": "6a855b7fd11ca3b430779afc815121017535f304"
+        },
+        {
+          "name": "inprocess.py",
+          "size": 6073,
+          "git_sha1": "4e1aa93b0a450c3757ce11163c8147484271bd6c"
+        },
+        {
+          "name": "wtivo.py",
+          "size": 48587,
+          "git_sha1": "368b4ebb0c46b90ae6a9be9487e6233baf20335b"
+        }
+      ]
+    },
+    {
+      "repository": "Mstafa-awad/ComfyUI-Mesh-Quad-Reconstruct",
+      "revision": "74048b3415537e26cc72b46b082a010cd0e357ce",
+      "directory": "ComfyUI-Mesh-Quad-Reconstruct",
+      "files": [
+        {
+          "name": "Install-Windows.cmd",
+          "size": 1035,
+          "git_sha1": "757d0fb3b4e8afac94dd0219bd31c39cc0260054"
+        },
+        {
+          "name": "LICENSE",
+          "size": 1087,
+          "git_sha1": "f4eef8cc697e4c16b07ae58659aafc93eac36158"
+        },
+        {
+          "name": "__init__.py",
+          "size": 133,
+          "git_sha1": "0015a1b667a47bb46b1ad8f3397f4b0af8abba50"
+        },
+        {
+          "name": "install.py",
+          "size": 4173,
+          "git_sha1": "15c54d2a803f1e1b310e4b052ee8530a92fb5deb"
+        },
+        {
+          "name": "nodes.py",
+          "size": 16217,
+          "git_sha1": "77605976e90361563816c3362cfbb36b0f63dbab"
+        },
+        {
+          "name": "requirements.txt",
+          "size": 20,
+          "git_sha1": "942d1deb3bff2fb900d1a48ff92b1ee3eb981dea"
+        }
+      ]
+    },
+    {
+      "repository": "Mstafa-awad/ComfyUI-CuMesh-Decimate",
+      "revision": "c4edeb96bf637239cecb731d2869469a3025d742",
+      "directory": "ComfyUI-CuMesh-Decimate",
+      "files": [
+        {
+          "name": "Install-CuMesh-Node.cmd",
+          "size": 1016,
+          "git_sha1": "8855cd705e59b7e3cc6999c955504f0fe31318ba"
+        },
+        {
+          "name": "LICENSE",
+          "size": 1069,
+          "git_sha1": "239b072f75f697345a05a4efda3cb0b648785016"
+        },
+        {
+          "name": "__init__.py",
+          "size": 132,
+          "git_sha1": "39a8c6bf593f484470ded4f9172655157d6845db"
+        },
+        {
+          "name": "install.py",
+          "size": 3229,
+          "git_sha1": "626b104f73cdc9fd345dd81371c6acff0a645854"
+        },
+        {
+          "name": "licenses/CUMESH-MIT.txt",
+          "size": 1071,
+          "git_sha1": "a8e98f166bf9b2d704d77329653aa2b3e7c3dd7b"
+        },
+        {
+          "name": "nodes.py",
+          "size": 10955,
+          "git_sha1": "6bacd9c720df043b671a932ecd1efaa0ace55867"
+        },
+        {
+          "name": "requirements.txt",
+          "size": 78,
+          "git_sha1": "8192d0285b2148a400e17722f7a941f3a0432760"
+        }
+      ]
+    },
+    {
+      "repository": "Mstafa-awad/ComfyUI-Memory-Cleaner",
+      "revision": "3357282290278c96ffa0da180d43bc5eac5f2286",
+      "directory": "ComfyUI-Memory-Cleaner",
+      "files": [
+        {
+          "name": "LICENSE",
+          "size": 30461,
+          "git_sha1": "2365d8234a2f0bdc77cf17edadbe5001a949cd4a"
+        },
+        {
+          "name": "__init__.py",
+          "size": 4086,
+          "git_sha1": "ea4da9cba2b7079e994f13f5c264babccbc7412b"
+        }
+      ]
+    },
+    {
+      "repository": "Mstafa-awad/LODTailor-The-Mesh-Trimmer-ComfyuiNode",
+      "revision": "3d25b7d4aa382fa5dac210eb5d8d0eadc4a4f183",
+      "directory": "LODTailor-The-Mesh-Trimmer-ComfyuiNode",
+      "files": [
+        {
+          "name": "LICENSE",
+          "size": 35149,
+          "git_sha1": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+        },
+        {
+          "name": "NOTICE.txt",
+          "size": 348,
+          "git_sha1": "65aa876fbda337e9f190d77c78aa5e79cafe8899"
+        },
+        {
+          "name": "__init__.py",
+          "size": 29900,
+          "git_sha1": "731abf20d059607dc24cbae5a843a5b92998c7b4"
+        },
+        {
+          "name": "decimate_only.py",
+          "size": 13906,
+          "git_sha1": "cc65a35c1369d0c8f43d59b9f80a54aebdd55ee7"
+        },
+        {
+          "name": "licenses/AEON-UNITY-TOOLS-MIT.txt",
+          "size": 1071,
+          "git_sha1": "937fc3c9a92c9eb88bb07e5de8c8dc5484014102"
+        },
+        {
+          "name": "licenses/NUMPY-LICENSE.txt",
+          "size": 47768,
+          "git_sha1": "284458b0bb0351e3212358af1640cfab29ef1de3"
+        },
+        {
+          "name": "licenses/TRIMESH-MIT.txt",
+          "size": 1090,
+          "git_sha1": "d0571124dc68ee63553001f17f043d19250159cc"
+        }
+      ]
+    },
+    {
+      "repository": "Mstafa-awad/WTiVo-FastMergeByDistance",
+      "revision": "5392949165ceed1e74448b1949d6e0dc9b34dd92",
+      "directory": "WTiVo-FastMergeByDistance",
+      "files": [
+        {
+          "name": "LICENSE",
+          "size": 1076,
+          "git_sha1": "e1fe0255e56e68c363f3b15853e99b48f37f53e2"
+        },
+        {
+          "name": "VERSION.txt",
+          "size": 6,
+          "git_sha1": "ae9a76b9249ada6741bd54810f9e944f1c7aaf74"
+        },
+        {
+          "name": "__init__.py",
+          "size": 131,
+          "git_sha1": "4542a828fd753d9a867d3c01fa08861f6ea6020b"
+        },
+        {
+          "name": "build/ALL_BUILD.vcxproj",
+          "size": 43177,
+          "git_sha1": "613807f8d5fc97f125767fc96e42145a89137fe2"
+        },
+        {
+          "name": "build/ALL_BUILD.vcxproj.filters",
+          "size": 358,
+          "git_sha1": "64193718ca30c619023ab54d5c9547ac4938d11d"
+        },
+        {
+          "name": "build/CMakeCache.txt",
+          "size": 13687,
+          "git_sha1": "e1a3906aade8fc635990167da64201207975a809"
+        },
+        {
+          "name": "build/CMakeFiles/1861a2f6b8c817692621d01b29a2d346/generate.stamp.rule",
+          "size": 24,
+          "git_sha1": "1caaab0513bbaacb68b66ce22e66f43ff35702ab"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CMakeCXXCompiler.cmake",
+          "size": 6373,
+          "git_sha1": "491b9fd09e58d4e5797ad829c01ad31067d2401e"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CMakeDetermineCompilerABI_CXX.bin",
+          "size": 52736,
+          "git_sha1": "fe374bd3b0d388f59fe4b54b47ffb43c790b06db"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CMakeRCCompiler.cmake",
+          "size": 212,
+          "git_sha1": "8e22c94b60080c2eb1141dbcb0297e30b6ee1a4c"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CMakeSystem.cmake",
+          "size": 395,
+          "git_sha1": "5a430f646530a339c9381215e1493e10d781b928"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/CMakeCXXCompilerId.cpp",
+          "size": 30605,
+          "git_sha1": "f80a851f9c890d8b1c4d7dfc39eb3209f80ab2a6"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/CompilerIdCXX.exe",
+          "size": 15360,
+          "git_sha1": "ac24f7b2489b535ac27b67fe587b2e7a45b19d1b"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/CompilerIdCXX.vcxproj",
+          "size": 2806,
+          "git_sha1": "7a4f792857e7d21ce4ddaff971622f8da6f5e8d6"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CMakeCXXCompilerId.obj",
+          "size": 2441,
+          "git_sha1": "c07754bbbb46af8034079c4b3ce08a8abfdbdbf8"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.exe.recipe",
+          "size": 401,
+          "git_sha1": "55f0783dc81f926d529e651e04fc5df725c68d56"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/CL.command.1.tlog",
+          "size": 1036,
+          "git_sha1": "72332855af20858f504227615323a5157a0cc392"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/CL.read.1.tlog",
+          "size": 652,
+          "git_sha1": "264c2e967c7906beeb744fad901b6a33c8ae1be4"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/CL.write.1.tlog",
+          "size": 676,
+          "git_sha1": "daffc69583074191ffc841b8b3b246bfa0188653"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/Cl.items.tlog",
+          "size": 335,
+          "git_sha1": "f599f222a50ec167d3d3b047ace028219efba793"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/CompilerIdCXX.lastbuildstate",
+          "size": 270,
+          "git_sha1": "774775e0061d437eeee457d3da8c2b3e6f4b7df3"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/link.command.1.tlog",
+          "size": 1184,
+          "git_sha1": "ddcdf041f3e2b9d416e6bd4485ded487af3d6c10"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/link.read.1.tlog",
+          "size": 3386,
+          "git_sha1": "b34d0cf94f6c5d0d54afc4cf6a1d208235b09832"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/link.secondary.1.tlog",
+          "size": 172,
+          "git_sha1": "f191614d2a71a532e1b227689113d327267be62c"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/CompilerIdCXX/Debug/CompilerIdCXX.tlog/link.write.1.tlog",
+          "size": 666,
+          "git_sha1": "2dd204d3d50ccbbc8775606ba49d9fba7018c00e"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/VCTargetsPath.txt",
+          "size": 48,
+          "git_sha1": "728eddba55f4a78d003967a0d3527c96a6bf9d32"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/VCTargetsPath.vcxproj",
+          "size": 1255,
+          "git_sha1": "4cd21d105510815df7aa34ffe84d1655b6905b15"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/VCTargetsPath/x64/Debug/VCTargetsPath.recipe",
+          "size": 393,
+          "git_sha1": "357546b0824ab645e6ac5b7745824fd372a81aea"
+        },
+        {
+          "name": "build/CMakeFiles/4.4.0-rc1/VCTargetsPath/x64/Debug/VCTargetsPath.tlog/VCTargetsPath.lastbuildstate",
+          "size": 256,
+          "git_sha1": "539d99766d04899c662d6c6aa962cd5da0b80bf9"
+        },
+        {
+          "name": "build/CMakeFiles/CMakeConfigureLog.yaml",
+          "size": 78188,
+          "git_sha1": "811db78af41a154099b948d21d4915f2b56b1d3b"
+        },
+        {
+          "name": "build/CMakeFiles/InstallScripts.json",
+          "size": 189,
+          "git_sha1": "08fdecea4e6176620c3426464b78c16dc7a4f1e8"
+        },
+        {
+          "name": "build/CMakeFiles/TargetDirectories.txt",
+          "size": 403,
+          "git_sha1": "6e8092422fd383aae649ec407901465310890593"
+        },
+        {
+          "name": "build/CMakeFiles/cmake.check_cache",
+          "size": 86,
+          "git_sha1": "56c437b9b7acb76284e54ca56e02374aac6338f5"
+        },
+        {
+          "name": "build/CMakeFiles/generate.stamp",
+          "size": 55,
+          "git_sha1": "204caab22d831cd8e0132a6382b8e683b53b211d"
+        },
+        {
+          "name": "build/CMakeFiles/generate.stamp.depend",
+          "size": 7981,
+          "git_sha1": "b591bcfb0ba2ee43854be1a91a7823f391ff4d32"
+        },
+        {
+          "name": "build/CMakeFiles/generate.stamp.list",
+          "size": 133,
+          "git_sha1": "256e3400449533894e229403d2edf24ffee550e8"
+        },
+        {
+          "name": "build/Release/wtivo_fast_weld_mt.dll",
+          "size": 38912,
+          "git_sha1": "4b55f636f1093d3f66d2a078356fb37f365ab35a"
+        },
+        {
+          "name": "build/Release/wtivo_fast_weld_mt.exp",
+          "size": 1114,
+          "git_sha1": "2ce2c25e93f92432491c11f0f7f46d9b3e9404b4"
+        },
+        {
+          "name": "build/Release/wtivo_fast_weld_mt.lib",
+          "size": 2380,
+          "git_sha1": "15359da56fd3c6f815514e193afab28c6bdd9925"
+        },
+        {
+          "name": "build/ZERO_CHECK.vcxproj",
+          "size": 43143,
+          "git_sha1": "6d4b33e3611046ae987f44f605c93efadbcc7fed"
+        },
+        {
+          "name": "build/ZERO_CHECK.vcxproj.filters",
+          "size": 597,
+          "git_sha1": "26b09b96e8fc4a30a6b4039aae0a4bb3b816fa8b"
+        },
+        {
+          "name": "build/cmake_install.cmake",
+          "size": 2127,
+          "git_sha1": "a8beab28cc0a3dcc4f2843f4edb039990bf9a004"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.obj",
+          "size": 569396,
+          "git_sha1": "2454a1b48998ddcae301f6c521d5315fbfcd3e0d"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/CL.command.1.tlog",
+          "size": 1066,
+          "git_sha1": "bfddb8eec3dd723e17e5a98b3bd83a002c2f4e6d"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/CL.read.1.tlog",
+          "size": 17412,
+          "git_sha1": "557f39d1e94a1a287acc75888241d08297c428b4"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/CL.write.1.tlog",
+          "size": 564,
+          "git_sha1": "1714783f50ae701dcc7ef30a1ed723a73a9676d0"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/Cl.items.tlog",
+          "size": 279,
+          "git_sha1": "564392f2d5e879a2b4eacb8a443bfd262d1d0979"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/CustomBuild.command.1.tlog",
+          "size": 709,
+          "git_sha1": "e90783783e4f0456d0bf401989659e99ee1e4061"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/CustomBuild.read.1.tlog",
+          "size": 7926,
+          "git_sha1": "5c10c7b295e4639e23f932b6ffd86cccd8da1024"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/CustomBuild.write.1.tlog",
+          "size": 254,
+          "git_sha1": "9cdd6c3229b134cb040ba60a242fb73439cbba26"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/link.command.1.tlog",
+          "size": 1836,
+          "git_sha1": "a46e4ceaa943761e60aaaf0399d250f7c2ef5985"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/link.read.1.tlog",
+          "size": 3440,
+          "git_sha1": "431e0524738700309c0f0a79f54f0eb6be84f133"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/link.secondary.1.tlog",
+          "size": 432,
+          "git_sha1": "af3651f652e89eb07772bfdde419aad732c48c8f"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/link.write.1.tlog",
+          "size": 590,
+          "git_sha1": "f738d6157a358699adceccb50f8abca9efee0d69"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld.tlog/wtivo_fast_weld.lastbuildstate",
+          "size": 237,
+          "git_sha1": "723b0338363ef2eec363da6a4f8128112196ed6a"
+        },
+        {
+          "name": "build/wtivo_fast_weld.dir/Release/wtivo_fast_weld_mt.dll.recipe",
+          "size": 579,
+          "git_sha1": "0c2df1bc29b5d04d4b8ebfd0a6b75ee6aab2c454"
+        },
+        {
+          "name": "build/wtivo_fast_weld.sln",
+          "size": 3130,
+          "git_sha1": "d259427dea0bdd689431af2a8bceb693dc2ed34d"
+        },
+        {
+          "name": "build/wtivo_fast_weld.vcxproj",
+          "size": 56908,
+          "git_sha1": "c50b59a52a15d81b0f19dc5ae94b679aa405c4a8"
+        },
+        {
+          "name": "build/wtivo_fast_weld.vcxproj.filters",
+          "size": 730,
+          "git_sha1": "e778a22e2d42f55e158169d17c5dfae965949f09"
+        },
+        {
+          "name": "build/x64/Release/ALL_BUILD/ALL_BUILD.recipe",
+          "size": 778,
+          "git_sha1": "230e892e02bea6c460ac7259ddc8263708798d2d"
+        },
+        {
+          "name": "build/x64/Release/ALL_BUILD/ALL_BUILD.tlog/ALL_BUILD.lastbuildstate",
+          "size": 237,
+          "git_sha1": "723b0338363ef2eec363da6a4f8128112196ed6a"
+        },
+        {
+          "name": "build/x64/Release/ALL_BUILD/ALL_BUILD.tlog/CustomBuild.command.1.tlog",
+          "size": 709,
+          "git_sha1": "e90783783e4f0456d0bf401989659e99ee1e4061"
+        },
+        {
+          "name": "build/x64/Release/ALL_BUILD/ALL_BUILD.tlog/CustomBuild.read.1.tlog",
+          "size": 7926,
+          "git_sha1": "5c10c7b295e4639e23f932b6ffd86cccd8da1024"
+        },
+        {
+          "name": "build/x64/Release/ALL_BUILD/ALL_BUILD.tlog/CustomBuild.write.1.tlog",
+          "size": 254,
+          "git_sha1": "9cdd6c3229b134cb040ba60a242fb73439cbba26"
+        },
+        {
+          "name": "build/x64/Release/ZERO_CHECK/ZERO_CHECK.recipe",
+          "size": 371,
+          "git_sha1": "01477babde6e69df2b53b18957d40121f8aa74d9"
+        },
+        {
+          "name": "build/x64/Release/ZERO_CHECK/ZERO_CHECK.tlog/CustomBuild.command.1.tlog",
+          "size": 804,
+          "git_sha1": "e22241f78c3408289b68bc32b7922aa5c90dc9b7"
+        },
+        {
+          "name": "build/x64/Release/ZERO_CHECK/ZERO_CHECK.tlog/CustomBuild.read.1.tlog",
+          "size": 8097,
+          "git_sha1": "8945d51c9fd8a229082443bbf222c91dadbb83e6"
+        },
+        {
+          "name": "build/x64/Release/ZERO_CHECK/ZERO_CHECK.tlog/CustomBuild.write.1.tlog",
+          "size": 305,
+          "git_sha1": "d7908d003b10ce5215f859f45f9bc42218985124"
+        },
+        {
+          "name": "build/x64/Release/ZERO_CHECK/ZERO_CHECK.tlog/ZERO_CHECK.lastbuildstate",
+          "size": 237,
+          "git_sha1": "723b0338363ef2eec363da6a4f8128112196ed6a"
+        },
+        {
+          "name": "build_windows.ps1",
+          "size": 375,
+          "git_sha1": "8179ec5da3b52be63456d7825850285587b1d957"
+        },
+        {
+          "name": "cpp/CMakeLists.txt",
+          "size": 607,
+          "git_sha1": "d19a83f8b4ff5675f96932bce074b44052443d2f"
+        },
+        {
+          "name": "cpp/wtivo_fast_weld.cpp",
+          "size": 10173,
+          "git_sha1": "d718ea76ae466fb57897ccbc243ec2d9d2ad8ab2"
+        },
+        {
+          "name": "native.py",
+          "size": 4361,
+          "git_sha1": "570d1d7c81a326cde50b44432608211af65101dc"
+        },
+        {
+          "name": "native/wtivo_fast_weld_mt.dll",
+          "size": 38912,
+          "git_sha1": "4b55f636f1093d3f66d2a078356fb37f365ab35a"
+        },
+        {
+          "name": "node.py",
+          "size": 38466,
+          "git_sha1": "db17521eddd19b8362a3774530e276262113c1cc"
+        },
+        {
+          "name": "python_weld.py",
+          "size": 3203,
+          "git_sha1": "54eaa3c84b9b114d28627d7f0e62c6f4b11de81b"
+        },
+        {
+          "name": "requirements.txt",
+          "size": 12,
+          "git_sha1": "9f161acad9345ad485c69c3900c8cbe263a3a9bd"
+        }
+      ]
+    },
+    {
+      "repository": "visualbruno/ComfyUI-Trellis2",
+      "revision": "b0e84c0f29857a444e8bcb5b9be2ea218e96efd0",
+      "directory": "ComfyUI-Trellis2",
+      "files": [
+        {
+          "name": ".gitignore",
+          "size": 136,
+          "git_sha1": "6b8062b6ad3eb21b89b4c045e104cdf80afb95f8"
+        },
+        {
+          "name": "LICENSE",
+          "size": 1140,
+          "git_sha1": "79656060de00aa4659ad2c276d5be8830664d544"
+        },
+        {
+          "name": "__init__.py",
+          "size": 148,
+          "git_sha1": "2e07cd2bc3cac7b9b294177090257ba19c0672ce"
+        },
+        {
+          "name": "blackwell_fix.py",
+          "size": 18474,
+          "git_sha1": "407f002cc74de68ff45219fd8f397ab086e1ea17"
+        },
+        {
+          "name": "moge/__init__.py",
+          "size": 0,
+          "git_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        {
+          "name": "moge/model/__init__.py",
+          "size": 555,
+          "git_sha1": "c919e3be42c0005752e8c800129bd5f724b47ff9"
+        },
+        {
+          "name": "moge/model/dinov2/__init__.py",
+          "size": 218,
+          "git_sha1": "ae847e46898077fe3d8701b8a181d7b4e3d41cd9"
+        },
+        {
+          "name": "moge/model/dinov2/hub/__init__.py",
+          "size": 195,
+          "git_sha1": "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+        },
+        {
+          "name": "moge/model/dinov2/hub/backbones.py",
+          "size": 4991,
+          "git_sha1": "53fe83719d5107eb77a8f25ef1814c3d73446002"
+        },
+        {
+          "name": "moge/model/dinov2/hub/utils.py",
+          "size": 1260,
+          "git_sha1": "9c6641404093652d5a2f19b4cf283d976ec39e64"
+        },
+        {
+          "name": "moge/model/dinov2/layers/__init__.py",
+          "size": 411,
+          "git_sha1": "05a0b61868e43abb821ca05a813bab2b8b43629e"
+        },
+        {
+          "name": "moge/model/dinov2/layers/attention.py",
+          "size": 3235,
+          "git_sha1": "c9f79d471fc099b1dcaa512dfdbdec8a9fc5908f"
+        },
+        {
+          "name": "moge/model/dinov2/layers/block.py",
+          "size": 9619,
+          "git_sha1": "fd5b8a7bb8527b74186af7c1e060e37bdb52c73d"
+        },
+        {
+          "name": "moge/model/dinov2/layers/dino_head.py",
+          "size": 2007,
+          "git_sha1": "0ace8ffd6297a1dd480b19db407b662a6ea0f565"
+        },
+        {
+          "name": "moge/model/dinov2/layers/drop_path.py",
+          "size": 1157,
+          "git_sha1": "1d640e0b969b8dcba96260243473700b4e5b24b5"
+        },
+        {
+          "name": "moge/model/dinov2/layers/layer_scale.py",
+          "size": 820,
+          "git_sha1": "51df0d7ce61f2b41fa9e6369f52391dd7fe7d386"
+        },
+        {
+          "name": "moge/model/dinov2/layers/mlp.py",
+          "size": 1269,
+          "git_sha1": "bbf9432aae9258612caeae910a7bde17999e328e"
+        },
+        {
+          "name": "moge/model/dinov2/layers/patch_embed.py",
+          "size": 2829,
+          "git_sha1": "8b7c0804784a42cf80c0297d110dcc68cc85b339"
+        },
+        {
+          "name": "moge/model/dinov2/layers/swiglu_ffn.py",
+          "size": 2188,
+          "git_sha1": "5ce211515774d42e04c8b51003bae53b88f14b35"
+        },
+        {
+          "name": "moge/model/dinov2/models/__init__.py",
+          "size": 1486,
+          "git_sha1": "3fdff20badbd5244bf79f16bf18dd2cb73982265"
+        },
+        {
+          "name": "moge/model/dinov2/models/vision_transformer.py",
+          "size": 15232,
+          "git_sha1": "f0bed9d0b7cdcff2b5e129121251c58e41c4c61d"
+        },
+        {
+          "name": "moge/model/dinov2/utils/__init__.py",
+          "size": 195,
+          "git_sha1": "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+        },
+        {
+          "name": "moge/model/dinov2/utils/cluster.py",
+          "size": 3010,
+          "git_sha1": "3df87dc3e1eb4f0f8a280dc3137cfef031886314"
+        },
+        {
+          "name": "moge/model/dinov2/utils/config.py",
+          "size": 2211,
+          "git_sha1": "c9de578787bbcb376f8bd5a782206d0eb7ec1f52"
+        },
+        {
+          "name": "moge/model/dinov2/utils/dtype.py",
+          "size": 1104,
+          "git_sha1": "80f4cd74d99faa2731dbe9f8d3a13d71b3f8e3a8"
+        },
+        {
+          "name": "moge/model/dinov2/utils/param_groups.py",
+          "size": 3761,
+          "git_sha1": "9a5d2ff627cddadc222e5f836864ee39c865208f"
+        },
+        {
+          "name": "moge/model/dinov2/utils/utils.py",
+          "size": 3240,
+          "git_sha1": "68f8e2c3be5f780bbb7e00359b5ac4fd0ba0785f"
+        },
+        {
+          "name": "moge/model/modules.py",
+          "size": 12150,
+          "git_sha1": "b36ad48d40a8715da375eb15c74416f34f4f9c04"
+        },
+        {
+          "name": "moge/model/utils.py",
+          "size": 1747,
+          "git_sha1": "c50761d8740d9d0a0284e129503b8931c6fe08c4"
+        },
+        {
+          "name": "moge/model/v1.py",
+          "size": 18925,
+          "git_sha1": "2513b863252e62b124253100ccc7f54c534949f3"
+        },
+        {
+          "name": "moge/model/v2.py",
+          "size": 13460,
+          "git_sha1": "5cf802805f04db87f91b37a87f91c31d09b37fec"
+        },
+        {
+          "name": "moge/scripts/__init__.py",
+          "size": 0,
+          "git_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        {
+          "name": "moge/scripts/app.py",
+          "size": 13475,
+          "git_sha1": "9a63e626b13f98ad1e790f6eb59da79d5a196c19"
+        },
+        {
+          "name": "moge/scripts/cli.py",
+          "size": 785,
+          "git_sha1": "45c3b9006bf56306e403f8da5b6d5068215221ee"
+        },
+        {
+          "name": "moge/scripts/eval_baseline.py",
+          "size": 8531,
+          "git_sha1": "8217d9e6500b1d72a00e1a0a225ba4c2134b892e"
+        },
+        {
+          "name": "moge/scripts/infer.py",
+          "size": 8983,
+          "git_sha1": "09990f34907cd77ddf5b57aeda4fcf27e07a5254"
+        },
+        {
+          "name": "moge/scripts/infer_baseline.py",
+          "size": 7553,
+          "git_sha1": "ef81bc4792fe8e860b190bdc8265d73984f7911b"
+        },
+        {
+          "name": "moge/scripts/infer_panorama.py",
+          "size": 8818,
+          "git_sha1": "525a8ad711417c0c4c7fd85e659105d89afbee12"
+        },
+        {
+          "name": "moge/scripts/train.py",
+          "size": 25750,
+          "git_sha1": "6d810cda18c3503eb7f56379ce5b84177e8c0398"
+        },
+        {
+          "name": "moge/scripts/vis_data.py",
+          "size": 3211,
+          "git_sha1": "fcca724b194cc534483304d5e9b09c53d21868e4"
+        },
+        {
+          "name": "moge/train/__init__.py",
+          "size": 0,
+          "git_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        {
+          "name": "moge/train/dataloader.py",
+          "size": 11819,
+          "git_sha1": "b08846d0f8cc4b74208ca55edc4dbea942b1a4a4"
+        },
+        {
+          "name": "moge/train/losses.py",
+          "size": 14832,
+          "git_sha1": "a568adf72d9191d2309bc59cd5eb066266b1a958"
+        },
+        {
+          "name": "moge/train/utils.py",
+          "size": 2504,
+          "git_sha1": "5f21e00876b927991381bf2f777a68b02c5b38cc"
+        },
+        {
+          "name": "moge/utils/__init__.py",
+          "size": 0,
+          "git_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        {
+          "name": "moge/utils/alignment.py",
+          "size": 21116,
+          "git_sha1": "3d6bb78766ec1a43a89a4fc931b64f70c5201e2d"
+        },
+        {
+          "name": "moge/utils/data_augmentation.py",
+          "size": 11821,
+          "git_sha1": "9fc4c9da8b64fa3e020436796ba63596711a275c"
+        },
+        {
+          "name": "moge/utils/download.py",
+          "size": 1971,
+          "git_sha1": "886edbccc81cc0c3daed4d858f641097bdfceee2"
+        },
+        {
+          "name": "moge/utils/geometry_numpy.py",
+          "size": 10110,
+          "git_sha1": "99de45cd34c85f6ebc73637321f1b2be576b75bb"
+        },
+        {
+          "name": "moge/utils/geometry_torch.py",
+          "size": 11844,
+          "git_sha1": "20b5632aa8605a7409a0cec97244ebd89865e3a6"
+        },
+        {
+          "name": "moge/utils/io.py",
+          "size": 9156,
+          "git_sha1": "47b16413e6635b6aa0949ba588dbf51c5d4be3e4"
+        },
+        {
+          "name": "moge/utils/panorama.py",
+          "size": 9712,
+          "git_sha1": "42d915ad324424bf4faf1a47b55d596753d9d3c6"
+        },
+        {
+          "name": "moge/utils/tools.py",
+          "size": 8784,
+          "git_sha1": "3687f6938fe34433d149a1a8405be7eed5f23c37"
+        },
+        {
+          "name": "moge/utils/vis.py",
+          "size": 2930,
+          "git_sha1": "cb9c2378b58ec26ac5067b7ffcbd749a8ad968ce"
+        },
+        {
+          "name": "moge/utils/webfile.py",
+          "size": 2223,
+          "git_sha1": "1e98abf8413e1c9f408849b74f4d2025d25511b6"
+        },
+        {
+          "name": "moge/utils/webzipfile.py",
+          "size": 5131,
+          "git_sha1": "25ed1d3cd34720335eb001d77a278539ffef569b"
+        },
+        {
+          "name": "nodes.py",
+          "size": 391101,
+          "git_sha1": "09e3c8cf4fba5a29e9c54d8f32b13ed3525f5a80"
+        },
+        {
+          "name": "projection/blender_render.py",
+          "size": 9363,
+          "git_sha1": "3a8e1b81f097c192f4fa6142fd821bd7b3ed0a14"
+        },
+        {
+          "name": "projection/camera_utils.py",
+          "size": 4728,
+          "git_sha1": "2a4dd0e705fe9c13321d985949f8f810f5a69075"
+        },
+        {
+          "name": "projection/texture_projection_multiview.py",
+          "size": 26134,
+          "git_sha1": "3dd2ca8f7628330d6cbf2da546be484d67631758"
+        },
+        {
+          "name": "pyproject.toml",
+          "size": 1560,
+          "git_sha1": "5128a07bd14d5a4703049ef844268b4b92cb2e71"
+        },
+        {
+          "name": "reconviagen_pipeline.json",
+          "size": 4380,
+          "git_sha1": "d5a6aaa87ad637b4554e9bdadf6a03e9557ff8c7"
+        },
+        {
+          "name": "requirements.txt",
+          "size": 66,
+          "git_sha1": "52c78697e94d90bc3e3b0e3ff3a5fb40b8453cdd"
+        },
+        {
+          "name": "trellis2/__init__.py",
+          "size": 141,
+          "git_sha1": "20d240afc9c26a21aee76954628b3d4ef9a1ccbd"
+        },
+        {
+          "name": "trellis2/datasets/__init__.py",
+          "size": 1697,
+          "git_sha1": "b8f7d9487d8d83f085146d037ccd5291bfb9419b"
+        },
+        {
+          "name": "trellis2/datasets/components.py",
+          "size": 7433,
+          "git_sha1": "6c593cee959ed91de1c3c11b8930b98ec0967582"
+        },
+        {
+          "name": "trellis2/datasets/flexi_dual_grid.py",
+          "size": 6774,
+          "git_sha1": "f870d83bfd3d51856943e1dec215bbf7d5b1924b"
+        },
+        {
+          "name": "trellis2/datasets/sparse_structure_latent.py",
+          "size": 5876,
+          "git_sha1": "498e1158c429f0eed723c36f263a56719e9124fa"
+        },
+        {
+          "name": "trellis2/datasets/sparse_voxel_pbr.py",
+          "size": 11825,
+          "git_sha1": "2149b5b0fd382d1e18855729ee1bfefdda6b6ee4"
+        },
+        {
+          "name": "trellis2/datasets/structured_latent.py",
+          "size": 8280,
+          "git_sha1": "2e18a275830cd331664f5e21bfcd5306d70079a1"
+        },
+        {
+          "name": "trellis2/datasets/structured_latent_shape.py",
+          "size": 3769,
+          "git_sha1": "e4a7d884b5a099aef9068017a407228b56d0002d"
+        },
+        {
+          "name": "trellis2/datasets/structured_latent_svpbr.py",
+          "size": 12028,
+          "git_sha1": "4c6711ed3544c02037219f0a0834782ccdec6ec5"
+        },
+        {
+          "name": "trellis2/models/__init__.py",
+          "size": 2908,
+          "git_sha1": "889b6c787b7ce1c26cc8a08214c682182185a511"
+        },
+        {
+          "name": "trellis2/models/sc_vaes/fdg_vae.py",
+          "size": 6177,
+          "git_sha1": "e0947f2aa29c862e44226125bb628c3ff3107846"
+        },
+        {
+          "name": "trellis2/models/sc_vaes/sparse_unet_vae.py",
+          "size": 27795,
+          "git_sha1": "e37a3ea6f32f3fcdf3287fef7538839780f02809"
+        },
+        {
+          "name": "trellis2/models/sparse_elastic_mixin.py",
+          "size": 882,
+          "git_sha1": "66d204c89bedabc2afd1795cdfc6f5d58a6b1ac0"
+        },
+        {
+          "name": "trellis2/models/sparse_structure_flow.py",
+          "size": 15091,
+          "git_sha1": "6e04de13c5ce275cb38124e06d93163a7283f9cf"
+        },
+        {
+          "name": "trellis2/models/sparse_structure_vae.py",
+          "size": 9741,
+          "git_sha1": "51578823d6cd2c7d6adc3581d4f1f62575fcb2ce"
+        },
+        {
+          "name": "trellis2/models/structured_latent_flow.py",
+          "size": 10725,
+          "git_sha1": "bf338685927b1e2ab692b7733f2c0156434cd85c"
+        },
+        {
+          "name": "trellis2/modules/attention/__init__.py",
+          "size": 135,
+          "git_sha1": "95a7e79b058b4f73de0daa12b111136b1c350ead"
+        },
+        {
+          "name": "trellis2/modules/attention/config.py",
+          "size": 724,
+          "git_sha1": "a6d5180cfc92d0121aa9edd8b7f07f72c4f7ad9f"
+        },
+        {
+          "name": "trellis2/modules/attention/full_attn.py",
+          "size": 5389,
+          "git_sha1": "e2f9b2af8dfb90f43298042f607c16258516df4c"
+        },
+        {
+          "name": "trellis2/modules/attention/modules.py",
+          "size": 4208,
+          "git_sha1": "492784c7ba8f572c4820b604f51c924ed564ab00"
+        },
+        {
+          "name": "trellis2/modules/attention/proj_attention.py",
+          "size": 4176,
+          "git_sha1": "77011c1189e596e3c926ed31a94cfa2d14d6fe46"
+        },
+        {
+          "name": "trellis2/modules/attention/rope.py",
+          "size": 1986,
+          "git_sha1": "1cf6c5b321c2417443ffad3804df97ff5fbe6658"
+        },
+        {
+          "name": "trellis2/modules/image_feature_extractor.py",
+          "size": 5250,
+          "git_sha1": "b676330854e2da12e91f38331d3d5d4c19a96fce"
+        },
+        {
+          "name": "trellis2/modules/norm.py",
+          "size": 2144,
+          "git_sha1": "2484c5420c14f4cd88bb87eb9e536b0b16cc1537"
+        },
+        {
+          "name": "trellis2/modules/sparse/__init__.py",
+          "size": 2234,
+          "git_sha1": "e73f232abc6f31cafeac4172a96150906ba20b7b"
+        },
+        {
+          "name": "trellis2/modules/sparse/attention/__init__.py",
+          "size": 106,
+          "git_sha1": "c297c9c1169ec58ae8f996722be2d165d266234e"
+        },
+        {
+          "name": "trellis2/modules/sparse/attention/full_attn.py",
+          "size": 11579,
+          "git_sha1": "49de3834c3e230d7b42a1e32fa544210e84a2132"
+        },
+        {
+          "name": "trellis2/modules/sparse/attention/modules.py",
+          "size": 6333,
+          "git_sha1": "d762b4b2e01335d26d856b3fe82eca31a2735123"
+        },
+        {
+          "name": "trellis2/modules/sparse/attention/proj_attention.py",
+          "size": 3504,
+          "git_sha1": "185c1dbf8bb480b1cc2267002c655f878e667afd"
+        },
+        {
+          "name": "trellis2/modules/sparse/attention/rope.py",
+          "size": 2626,
+          "git_sha1": "fb877291f3430f2cff4329a67b3592e0e3c3f137"
+        },
+        {
+          "name": "trellis2/modules/sparse/attention/windowed_attn.py",
+          "size": 9227,
+          "git_sha1": "043078899833e52ebf29d3ba1898cbd90e03f1d4"
+        },
+        {
+          "name": "trellis2/modules/sparse/basic.py",
+          "size": 34159,
+          "git_sha1": "c7dadb1a3e052de38ea2e22b5cc0cbcb0c4209c5"
+        },
+        {
+          "name": "trellis2/modules/sparse/config.py",
+          "size": 1255,
+          "git_sha1": "a5f4d532316efcf989ab70b9b5218ba962bafe07"
+        },
+        {
+          "name": "trellis2/modules/sparse/conv/__init__.py",
+          "size": 73,
+          "git_sha1": "a7f5911f2cb266f93e52cfcdea9f63f39be172c6"
+        },
+        {
+          "name": "trellis2/modules/sparse/conv/config.py",
+          "size": 344,
+          "git_sha1": "ac0848906703e7811300235e32d14e50ad5aac51"
+        },
+        {
+          "name": "trellis2/modules/sparse/conv/conv.py",
+          "size": 1346,
+          "git_sha1": "4c7d40707a24e26ba2a11a90c41dbc9eb11e7ab2"
+        },
+        {
+          "name": "trellis2/modules/sparse/conv/conv_flex_gemm.py",
+          "size": 2681,
+          "git_sha1": "d25619475e4bf39307f97d47b3828b19c48cd7da"
+        },
+        {
+          "name": "trellis2/modules/sparse/conv/conv_spconv.py",
+          "size": 4444,
+          "git_sha1": "10ce7d5c4534961f424a1ff4943daf4bed8056a0"
+        },
+        {
+          "name": "trellis2/modules/sparse/conv/conv_torchsparse.py",
+          "size": 1425,
+          "git_sha1": "5234bd15553aa8d71df280672475a898ffe56af7"
+        },
+        {
+          "name": "trellis2/modules/sparse/linear.py",
+          "size": 1139,
+          "git_sha1": "bc51f798523970c119a76fa6c9ab1278f047533d"
+        },
+        {
+          "name": "trellis2/modules/sparse/nonlinearity.py",
+          "size": 875,
+          "git_sha1": "950e5c03c997905162e39fec701db49a2640700c"
+        },
+        {
+          "name": "trellis2/modules/sparse/norm.py",
+          "size": 2216,
+          "git_sha1": "95711203f0adbae1c7ea845e2500a3823997d652"
+        },
+        {
+          "name": "trellis2/modules/sparse/spatial/__init__.py",
+          "size": 52,
+          "git_sha1": "e27425f165d271fd16a2c6f7b7684d4a81202ebd"
+        },
+        {
+          "name": "trellis2/modules/sparse/spatial/basic.py",
+          "size": 4279,
+          "git_sha1": "eaeb8afefd889d8a94812c579383e528b8b56699"
+        },
+        {
+          "name": "trellis2/modules/sparse/spatial/spatial2channel.py",
+          "size": 4417,
+          "git_sha1": "577f36d208726f64422f8774c3556a1d643f1e2d"
+        },
+        {
+          "name": "trellis2/modules/sparse/transformer/__init__.py",
+          "size": 46,
+          "git_sha1": "b08b0d4e5bc24060a2cdc8df75d06dce122972bd"
+        },
+        {
+          "name": "trellis2/modules/sparse/transformer/blocks.py",
+          "size": 4848,
+          "git_sha1": "9d1ec600404fba490894872109d44be6b6477186"
+        },
+        {
+          "name": "trellis2/modules/sparse/transformer/modulated.py",
+          "size": 8332,
+          "git_sha1": "9f5e33d00ed6e36c90d12faa72b984f946d09eb3"
+        },
+        {
+          "name": "trellis2/modules/spatial.py",
+          "size": 1763,
+          "git_sha1": "79e268d36c2ba49b0275744022a1a1e19983dae3"
+        },
+        {
+          "name": "trellis2/modules/transformer/__init__.py",
+          "size": 46,
+          "git_sha1": "b08b0d4e5bc24060a2cdc8df75d06dce122972bd"
+        },
+        {
+          "name": "trellis2/modules/transformer/blocks.py",
+          "size": 6287,
+          "git_sha1": "fb6f5eb5462fec62aa5edc062104f643fca03bfa"
+        },
+        {
+          "name": "trellis2/modules/transformer/modulated.py",
+          "size": 10223,
+          "git_sha1": "be029d05bf99809022dd4d1845e157b89da44fc6"
+        },
+        {
+          "name": "trellis2/modules/utils.py",
+          "size": 3604,
+          "git_sha1": "f60f0521ac268289705c9c9a37793dd0900dab8b"
+        },
+        {
+          "name": "trellis2/pipelines/__init__.py",
+          "size": 1581,
+          "git_sha1": "9bb68352304f064cf21feb22b2aa9e39b1db396d"
+        },
+        {
+          "name": "trellis2/pipelines/base.py",
+          "size": 2210,
+          "git_sha1": "bc9bd2f1b45b482c84749e1a37c4211d93b7cd0e"
+        },
+        {
+          "name": "trellis2/pipelines/rembg/BiRefNet.py",
+          "size": 1270,
+          "git_sha1": "c71a99274823aefe6f18ab921a5beb074177de18"
+        },
+        {
+          "name": "trellis2/pipelines/rembg/__init__.py",
+          "size": 24,
+          "git_sha1": "fc1eed1ba0c962478fc48132432f2e649fe03411"
+        },
+        {
+          "name": "trellis2/pipelines/samplers/__init__.py",
+          "size": 655,
+          "git_sha1": "2d724e41574b0bee59d336a7fa85de51b1f284ab"
+        },
+        {
+          "name": "trellis2/pipelines/samplers/base.py",
+          "size": 286,
+          "git_sha1": "1966ce787009a5ee0c1ed06dce491525ff1dbcbf"
+        },
+        {
+          "name": "trellis2/pipelines/samplers/classifier_free_guidance_mixin.py",
+          "size": 1373,
+          "git_sha1": "8c7a4da4c1324bed5319f89916b532a159471d84"
+        },
+        {
+          "name": "trellis2/pipelines/samplers/flow_euler.py",
+          "size": 38843,
+          "git_sha1": "22d8fbf10a1c313b6d1b957e903ca70facc45a41"
+        },
+        {
+          "name": "trellis2/pipelines/samplers/guidance_interval_mixin.py",
+          "size": 543,
+          "git_sha1": "3f57869a17d1626f5b2c58eb3c477127bf464abf"
+        },
+        {
+          "name": "trellis2/pipelines/trellis2_image_to_3d.py",
+          "size": 183704,
+          "git_sha1": "5d21f99152bf39414df8ccdf2b5b640144b7ea99"
+        },
+        {
+          "name": "trellis2/pipelines/trellis2_texturing.py",
+          "size": 16203,
+          "git_sha1": "c184b5e73ab49d5f29256e16ff900abc92be73be"
+        },
+        {
+          "name": "trellis2/renderers/__init__.py",
+          "size": 976,
+          "git_sha1": "de3203d1bb16065f912bff039e431f609911782d"
+        },
+        {
+          "name": "trellis2/renderers/mesh_renderer.py",
+          "size": 24183,
+          "git_sha1": "e20efc59c26fadcbd9c11cbafa2e31b78eec395c"
+        },
+        {
+          "name": "trellis2/renderers/pbr_mesh_renderer.py",
+          "size": 22451,
+          "git_sha1": "b3b465532cb15ec69c651a3814cd9b42dfb3171e"
+        },
+        {
+          "name": "trellis2/renderers/voxel_renderer.py",
+          "size": 2096,
+          "git_sha1": "dfe28ad8d341ed62c1d7a5ab739fed6cace30a5f"
+        },
+        {
+          "name": "trellis2/representations/__init__.py",
+          "size": 866,
+          "git_sha1": "0e7d9299f866c344e81e27f748f837e5ce81ed8b"
+        },
+        {
+          "name": "trellis2/representations/mesh/__init__.py",
+          "size": 128,
+          "git_sha1": "aff4c99a97f764a7c695d87d6a60bd03d61e2106"
+        },
+        {
+          "name": "trellis2/representations/mesh/base.py",
+          "size": 9675,
+          "git_sha1": "2c288988fcad108a520228907ab1d444c82542c5"
+        },
+        {
+          "name": "trellis2/representations/voxel/__init__.py",
+          "size": 30,
+          "git_sha1": "b5792ea14b2371a96c4130371eb976f0aff4b5dd"
+        },
+        {
+          "name": "trellis2/representations/voxel/voxel_model.py",
+          "size": 1532,
+          "git_sha1": "9317ab22db61c5da96514ca46a780378392f3cc8"
+        },
+        {
+          "name": "trellis2/trainers/__init__.py",
+          "size": 2476,
+          "git_sha1": "8f25130f045b255496364d0f4b95d66ef8cddaab"
+        },
+        {
+          "name": "trellis2/trainers/basic.py",
+          "size": 40108,
+          "git_sha1": "c8e4b4c56247e33a0a73917ea010acf684e6d700"
+        },
+        {
+          "name": "trellis2/trainers/flow_matching/flow_matching.py",
+          "size": 13631,
+          "git_sha1": "7b4390e0fd5bb611f407887db0f3586b15ac741c"
+        },
+        {
+          "name": "trellis2/trainers/flow_matching/mixins/classifier_free_guidance.py",
+          "size": 2349,
+          "git_sha1": "548e007bbf3122d818fe05041fba171665d7e450"
+        },
+        {
+          "name": "trellis2/trainers/flow_matching/mixins/image_conditioned.py",
+          "size": 9367,
+          "git_sha1": "f3889ae35fae3b4e6bd1908fd4d85d026d8e51df"
+        },
+        {
+          "name": "trellis2/trainers/flow_matching/mixins/image_conditioned_proj.py",
+          "size": 89160,
+          "git_sha1": "62ef6bca5dc1edb6bf8f06e9f9fedabea40c0228"
+        },
+        {
+          "name": "trellis2/trainers/flow_matching/mixins/text_conditioned.py",
+          "size": 2449,
+          "git_sha1": "85f1dcf2582c07edd9b629c07181265f24a90134"
+        },
+        {
+          "name": "trellis2/trainers/flow_matching/sparse_flow_matching.py",
+          "size": 13504,
+          "git_sha1": "c6735d08740ef4548116e46f0d594724e07def6d"
+        },
+        {
+          "name": "trellis2/trainers/utils.py",
+          "size": 2724,
+          "git_sha1": "23e4286d02b6fc102c364d2ef7571ef97c9fcd41"
+        },
+        {
+          "name": "trellis2/trainers/vae/pbr_vae.py",
+          "size": 11480,
+          "git_sha1": "552723652714a7bc0fc9eeec7620992d4d07a2b5"
+        },
+        {
+          "name": "trellis2/trainers/vae/shape_vae.py",
+          "size": 11359,
+          "git_sha1": "f9441fabd0d9629f69e540f9b627e67950e56f48"
+        },
+        {
+          "name": "trellis2/trainers/vae/sparse_structure_vae.py",
+          "size": 4939,
+          "git_sha1": "5563641c2423b578a487fe98e22f09abf2524202"
+        },
+        {
+          "name": "trellis2/utils/__init__.py",
+          "size": 0,
+          "git_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        {
+          "name": "trellis2/utils/camera.py",
+          "size": 1908,
+          "git_sha1": "3a9a87c8d264d37269e9a234f4926cec16974fce"
+        },
+        {
+          "name": "trellis2/utils/data_utils.py",
+          "size": 8887,
+          "git_sha1": "805b6cc118106857e7ef767ab4bfd133dbd78e6f"
+        },
+        {
+          "name": "trellis2/utils/dist_utils.py",
+          "size": 2533,
+          "git_sha1": "348799c064804ed3ae1a98144249bd9b6bfb9915"
+        },
+        {
+          "name": "trellis2/utils/elastic_utils.py",
+          "size": 8022,
+          "git_sha1": "cba3cf83836e5b58f5bc3333e809ffc932375a04"
+        },
+        {
+          "name": "trellis2/utils/general_utils.py",
+          "size": 13486,
+          "git_sha1": "589c103de8a777aea9994a899f97431cbab5447a"
+        },
+        {
+          "name": "trellis2/utils/grad_clip_utils.py",
+          "size": 3285,
+          "git_sha1": "990a4352e24fc73bf732d8eb0f8ca9a07365b49e"
+        },
+        {
+          "name": "trellis2/utils/loss_utils.py",
+          "size": 2983,
+          "git_sha1": "52049f69543f2700bc5525b09cbf2fb25c08aa9e"
+        },
+        {
+          "name": "trellis2/utils/mesh_utils.py",
+          "size": 9776,
+          "git_sha1": "a9f1451ebd8b89879eee79cc61a6f4161136f245"
+        },
+        {
+          "name": "trellis2/utils/mv_camera.py",
+          "size": 15993,
+          "git_sha1": "7b22789927db07a2ce762332a135467a3644d809"
+        },
+        {
+          "name": "trellis2/utils/random_utils.py",
+          "size": 867,
+          "git_sha1": "5b668c277b51f4930991912a80573adc79364028"
+        },
+        {
+          "name": "trellis2/utils/render_utils.py",
+          "size": 5981,
+          "git_sha1": "d6fb3e9c3b0d826f77ff56d65ccf4adbc247cf0d"
+        },
+        {
+          "name": "trellis2/utils/vis_utils.py",
+          "size": 1297,
+          "git_sha1": "0e5f58e564aea50e4d80b0265220ee3fb382cd69"
+        },
+        {
+          "name": "vggt/vggt/heads/camera_head.py",
+          "size": 6041,
+          "git_sha1": "153b0208c098224ef5bfc3cc3509ba9016970831"
+        },
+        {
+          "name": "vggt/vggt/heads/dpt_head.py",
+          "size": 17523,
+          "git_sha1": "c8c8af9a499eab6a715971947cda587af8f66960"
+        },
+        {
+          "name": "vggt/vggt/heads/head_act.py",
+          "size": 3741,
+          "git_sha1": "2dedfcf1180a653dddc99623e60df625e5897489"
+        },
+        {
+          "name": "vggt/vggt/heads/track_head.py",
+          "size": 4254,
+          "git_sha1": "9ec7199bd185060989c236997f93b93f4fc77825"
+        },
+        {
+          "name": "vggt/vggt/heads/track_modules/__init__.py",
+          "size": 198,
+          "git_sha1": "0952fcc3f57e34b3747962e9ebd6fc57aeea63fa"
+        },
+        {
+          "name": "vggt/vggt/heads/track_modules/base_track_predictor.py",
+          "size": 8027,
+          "git_sha1": "3ce8ec4b66fff236e015d1bcaf85c8237a52be7a"
+        },
+        {
+          "name": "vggt/vggt/heads/track_modules/blocks.py",
+          "size": 10030,
+          "git_sha1": "8e7763f4fd8f515662421db192594380dbb574e5"
+        },
+        {
+          "name": "vggt/vggt/heads/track_modules/modules.py",
+          "size": 6310,
+          "git_sha1": "4b090ddc4a9db01c8dd3564f9053e1ca9cdde93a"
+        },
+        {
+          "name": "vggt/vggt/heads/track_modules/utils.py",
+          "size": 8171,
+          "git_sha1": "51d01d39cdc10388a04dab5db7cf409b31bde766"
+        },
+        {
+          "name": "vggt/vggt/heads/utils.py",
+          "size": 3878,
+          "git_sha1": "d7af1f68fa0ce0a48d11a708d53aa20aa8f78ba2"
+        },
+        {
+          "name": "vggt/vggt/layers/__init__.py",
+          "size": 382,
+          "git_sha1": "8120f4bc83066cb3f825ce32daa3b437f88486f1"
+        },
+        {
+          "name": "vggt/vggt/layers/attention.py",
+          "size": 3146,
+          "git_sha1": "ab3089ce0c7493342ef0cf373dfe74a1df2b9563"
+        },
+        {
+          "name": "vggt/vggt/layers/block.py",
+          "size": 9519,
+          "git_sha1": "5f89e4da7121effca97151d1d8429586e422346e"
+        },
+        {
+          "name": "vggt/vggt/layers/drop_path.py",
+          "size": 1157,
+          "git_sha1": "1d640e0b969b8dcba96260243473700b4e5b24b5"
+        },
+        {
+          "name": "vggt/vggt/layers/layer_scale.py",
+          "size": 820,
+          "git_sha1": "51df0d7ce61f2b41fa9e6369f52391dd7fe7d386"
+        },
+        {
+          "name": "vggt/vggt/layers/mlp.py",
+          "size": 1269,
+          "git_sha1": "bbf9432aae9258612caeae910a7bde17999e328e"
+        },
+        {
+          "name": "vggt/vggt/layers/patch_embed.py",
+          "size": 2829,
+          "git_sha1": "8b7c0804784a42cf80c0297d110dcc68cc85b339"
+        },
+        {
+          "name": "vggt/vggt/layers/rope.py",
+          "size": 7676,
+          "git_sha1": "4d5d33304e55dbd05687bd86752a47a80e5f82df"
+        },
+        {
+          "name": "vggt/vggt/layers/swiglu_ffn.py",
+          "size": 2190,
+          "git_sha1": "54fe8e90b7bedf6fbdbf09c6215844e3cc63f857"
+        },
+        {
+          "name": "vggt/vggt/layers/vision_transformer.py",
+          "size": 15239,
+          "git_sha1": "120cbe6c26650d212e50aefc497669abdc937467"
+        },
+        {
+          "name": "vggt/vggt/models/aggregator.py",
+          "size": 12527,
+          "git_sha1": "50db93380683642b8f1dfe626f2db170b7763924"
+        },
+        {
+          "name": "vggt/vggt/models/vggt.py",
+          "size": 4485,
+          "git_sha1": "25790f2a10c03a7c29e52db582d1faf0de060163"
+        },
+        {
+          "name": "vggt/vggt/utils/geometry.py",
+          "size": 8515,
+          "git_sha1": "e9c3fdedf7fa644ba8d06f32f76de12b422169e7"
+        },
+        {
+          "name": "vggt/vggt/utils/load_fn.py",
+          "size": 4013,
+          "git_sha1": "1fa765a5dba0892573ab0d111dd1abea3f923109"
+        },
+        {
+          "name": "vggt/vggt/utils/pose_enc.py",
+          "size": 5543,
+          "git_sha1": "2f98b0878cb13451b8cdb80074349cbf2644c5fa"
+        },
+        {
+          "name": "vggt/vggt/utils/rotation.py",
+          "size": 4676,
+          "git_sha1": "657583e6915437c824c192d51939990b589a14fa"
+        },
+        {
+          "name": "vggt/vggt/utils/visual_track.py",
+          "size": 8354,
+          "git_sha1": "796c114ccba00b5f7850e04b9444a6cd5c44b154"
+        }
+      ]
+    }
+  ],
+  "wheels": {
+    "repository": "visualbruno/ComfyUI-Trellis2",
+    "revision": "b0e84c0f29857a444e8bcb5b9be2ea218e96efd0",
+    "files": [
+      {
+        "name": "wheels/Windows/Torch280/cumesh-1.0-cp312-cp312-win_amd64.whl",
+        "size": 3329339,
+        "git_sha1": "68e2001152617bb0bbc3b9c3bd1e177ad6e0f149"
+      },
+      {
+        "name": "wheels/Windows/Torch280/custom_rasterizer-0.1-cp312-cp312-win_amd64.whl",
+        "size": 129694,
+        "git_sha1": "3cd7d50b271be61bb31fbb4b13aae85abdf3e2fc"
+      },
+      {
+        "name": "wheels/Windows/Torch280/flex_gemm-0.0.1-cp312-cp312-win_amd64.whl",
+        "size": 216729,
+        "git_sha1": "2affe0d0fc25df0c9e082690c878adb827bc287f"
+      },
+      {
+        "name": "wheels/Windows/Torch280/nvdiffrast-0.4.0-cp312-cp312-win_amd64.whl",
+        "size": 1008274,
+        "git_sha1": "800fe38d603bf9424b81b3d260a67522bb74a83d"
+      },
+      {
+        "name": "wheels/Windows/Torch280/nvdiffrec_render-0.0.0-cp312-cp312-win_amd64.whl",
+        "size": 873055,
+        "git_sha1": "0477532bb6d664cc749697fc7daf7d35338478b3"
+      },
+      {
+        "name": "wheels/Windows/Torch280/o_voxel-0.0.1-cp312-cp312-win_amd64.whl",
+        "size": 240859,
+        "git_sha1": "2a535ee57cf1d3401e4826ee8750c31298f3ee9a"
+      }
+    ]
+  },
+  "python": "3.12",
+  "torch": "2.8.0",
+  "torchvision": "0.23.0",
+  "torchaudio": "2.8.0",
+  "cuda": "cu128",
+  "three": "0.187.0",
+  "natten": {
+    "repository": "visualbruno/ComfyUI-Trellis2",
+    "revision": "b0e84c0f29857a444e8bcb5b9be2ea218e96efd0",
+    "files": [
+      {
+        "name": "wheels/Windows/Torch280/Blackwell/natten-0.21.6-cp312-cp312-win_amd64.whl",
+        "size": 30308610,
+        "git_sha1": "f5c079f431d0d9a3bed0cb1826c7e11bfd3e3208",
+        "blackwell": true
+      },
+      {
+        "name": "wheels/Windows/Torch280/natten-0.21.6-cp312-cp312-win_amd64.whl",
+        "size": 27162252,
+        "git_sha1": "e7d448fb25b45775b027cb44b3af5f93892c108c",
+        "blackwell": false
+      }
+    ]
+  },
+  "naf": {
+    "repository": "valeoai/NAF",
+    "revision": "37f2dfc180f2de53d98bd601109c0da0dd6b0f43",
+    "checkpoint": {
+      "url": "https://github.com/valeoai/NAF/releases/download/model/naf_release.pth",
+      "size": 2664431,
+      "sha256": "c096c1ab2217a5c3ac136365f721685e2201379cb69d509cfb0261183847c98f"
+    }
+  },
+  "comfy_core": {
+    "repository": "Comfy-Org/ComfyUI",
+    "revision": "2c75dc1b379a59e0880619d029607af5169a62ef",
+    "version": "0.44.0",
+    "license": "GPL-3.0"
+  }
+}

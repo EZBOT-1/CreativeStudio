@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Creative Studio workflow connection</title>
+<script>
+(() => {
+ const allowed=new Set(['http://127.0.0.1:17862','http://127.0.0.1:17863']);
+ if(window.parent===window)return;
+ const get=async(path,options)=>{
+  const response=await fetch(path,{signal:AbortSignal.timeout(12000),...options});
+  if(!response.ok)throw new Error('ComfyUI returned HTTP '+response.status);
+  return response.json();
+ };
+ async function handle(command,value){
+  if(command==='inventory'){
+   const [types,schema]=await Promise.all([get('/models'),get('/object_info').catch(()=>null)]);
+   const folders=Object.create(null);
+   const keys=types.filter(name=>typeof name==='string'&&/^[a-z_0-9]+$/i.test(name)).slice(0,100);
+   for(let i=0;i<keys.length;i+=8)await Promise.all(keys.slice(i,i+8).map(async key=>{
+    try{const files=await get('/models/'+encodeURIComponent(key));if(Array.isArray(files))folders[key]=files.filter(f=>typeof f==='string')}catch{}
+   }));
+   return {folders,nodeTypes:schema?Object.keys(schema):null};
+  }
+  if(command==='save'||command==='load'){
+   if(typeof value?.filename!=='string'||!/^[A-Za-z0-9 _.-]{1,98}-[a-f0-9]{16}\.json$/.test(value.filename))throw new Error('Invalid import filename');
+   const path='/api/userdata/'+encodeURIComponent('workflows/CreativeStudio/Imports/'+value.filename);
+   if(command==='load')return get(path);
+   const body=JSON.stringify(value.graph);
+   if(body.length>5000000)throw new Error('Workflow is too large');
+   const result=await fetch(path+'?overwrite=false',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(12000)});
+   if(!result.ok&&result.status!==409)throw new Error('Could not save the workflow to ComfyUI (HTTP '+result.status+').');
+   return true;
+  }
+  if(['plan','start','status','cancel','resume'].includes(command)){
+   return get('/creative-studio/model-import/'+command,{method:'POST',headers:{'Content-Type':'application/json','X-Creative-Studio-Import':'1'},body:JSON.stringify(value)});
+  }
+  throw new Error('Unknown importer command');
+ }
+ window.addEventListener('message',async event=>{
+  if(event.source!==window.parent||!allowed.has(event.origin)||event.data?.type!=='studio-workflow-import')return;
+  const {id,command,value}=event.data;
+  try{window.parent.postMessage({type:'studio-workflow-import-result',id,result:await handle(command,value)},event.origin)}
+  catch(error){window.parent.postMessage({type:'studio-workflow-import-result',id,error:error.message||String(error)},event.origin)}
+ });
+ for(const origin of allowed)window.parent.postMessage({type:'studio-workflow-import-ready'},origin);
+})();
+</script>

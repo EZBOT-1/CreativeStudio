@@ -1,0 +1,21 @@
+/* Dedicated Voice Studio inherits the current theme and accent. */
+#page .voice-studio {min-width:0;max-width:100%;}
+#page .voice-mode-tabs {overflow-x:auto;flex-wrap:nowrap;max-width:100%;}
+#page .voice-mode-tabs button {white-space:nowrap;flex:0 0 auto;}
+#page .voice-mode[hidden],#page .voice-studio [hidden] {display:none!important;}
+#page .voice-mode {min-width:0;}
+#page .voice-top-links,#page .voice-actions {display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:10px 0;}
+#page .voice-work-grid {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start;}
+#page .voice-reference,#page .voice-library-entry {border:1px solid var(--line,#323549);border-radius:12px;padding:10px;margin:10px 0;display:grid;gap:8px;}
+#page .voice-control-grid,#page .voice-model-row {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end;}
+#page .voice-field {display:flex;flex-direction:column;gap:5px;min-width:0;margin:7px 0;}
+#page .voice-field:has(input[type=checkbox]) {flex-direction:row;align-items:center;gap:8px;}
+#page .voice-field input:not([type=checkbox]),#page .voice-field select,#page .voice-field textarea {width:100%;min-width:0;box-sizing:border-box;}
+#page .voice-preview {min-width:0;margin:8px 0;display:grid;gap:6px;}
+#page .voice-preview audio,#page .voice-preview canvas {width:100%;max-width:100%;}
+#page .voice-preview canvas {height:auto;cursor:crosshair;border-radius:10px;background:color-mix(in srgb,var(--accent,#9f92ff) 7%,transparent);}
+#page .voice-sequence-rows {display:grid;gap:10px;}
+#page .voice-line,#page .voice-output {min-width:0;}
+#page .voice-output progress {width:100%;}
+@media(max-width:880px){#page .voice-work-grid{grid-template-columns:minmax(0,1fr);}}
+#page .voice-changer-resynthesis {border-top:1px solid var(--line,#323549);margin-top:20px;padding-top:18px;min-width:0;}

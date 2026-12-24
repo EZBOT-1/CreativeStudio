@@ -1,0 +1,3 @@
+ZONOS3-Mini potential Windows CPU CLI distribution notices
+
+Source commit, submodule revisions, exact build-toolchain artifact hashes, and actual compiled crate licenses are recorded in runtime-notice-provenance.json. All copied license texts and upstream copyright notices originate from the exact staged source or distribution or official upstream URLs. Original third-party headers are included to preserve their embedded notices intact. The isolated GNU compatibility patch is included for transparency. No model weights, publisher voice presets, FFmpeg binary, toolchain binaries, or user recordings are included. Inspect final binary dependencies and any separately bundled runtime assets before shipping.

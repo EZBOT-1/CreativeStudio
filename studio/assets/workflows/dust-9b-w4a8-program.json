@@ -1,0 +1,50 @@
+{
+  "4": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "dust-research-v1-9b_w4a8_gptq.safetensors",
+      "type": "stable_diffusion",
+      "device": "default"
+    }
+  },
+  "5": {
+    "class_type": "DustGenerateText",
+    "inputs": {
+      "clip": [
+        "4",
+        0
+      ],
+      "form": "parts",
+      "joints": false,
+      "max_tokens": 4096,
+      "text": "A white ceramic teapot with a round body, curved spout, loop handle and a round lid knob.",
+      "temperature": 0.0,
+      "seed": 0,
+      "largest_dimension": 0
+    }
+  },
+  "9": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "5",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Receipt"
+    }
+  },
+  "10": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "5",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Generated Sand3D program (review only; do not execute)"
+    }
+  }
+}

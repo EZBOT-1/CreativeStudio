@@ -1,0 +1,1 @@
+Unmodified LibreHardwareMonitor 0.9.6 runtime libraries. Source, dependency attributions and upstream release: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6 . CpuTemperatureProbe reads CPU sensors only and uses supported, already-installed drivers.

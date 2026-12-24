@@ -1,0 +1,486 @@
+{
+  "scope": "Potential QA-only CPU CLI runtime distribution notices; no tools, weights, voices, private data, or app packaging. Not a legal clearance.",
+  "source": {
+    "url": "https://github.com/Zyphra/ZONOS3-Mini",
+    "revision": "77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74",
+    "license": "MIT; original NOTICE retained"
+  },
+  "submodules": [
+    {
+      "url": "https://github.com/ggml-org/ggml",
+      "revision": "a05c9922613c6a2230dbb1d0de679519ecafb4f0",
+      "license": "MIT; upstream official CMake ggml patches applied in isolated source checkout"
+    },
+    {
+      "url": "https://github.com/Zyphra/zyphra-textnorm.git",
+      "revision": "bc3157c0e213bed7ee608c36c4e102f76994383b",
+      "license": "MIT AND Apache-2.0 AND Unicode-3.0, from Cargo manifest"
+    }
+  ],
+  "vendored_files": {
+    "httplib.h": "cpp-httplib v0.18.3, MIT; exact upstream license and vendored header retained",
+    "json.hpp": "nlohmann/json v3.11.3, MIT with embedded third-party attributions (Apache-2.0 text included); full vendored header retained",
+    "pocketfft_hdronly.hpp": "BSD-3-Clause; full vendored header retained",
+    "lmdb": "Exact vendored COPYRIGHT and LICENSE retained",
+    "json-schema-validator": "exact vendored LICENSE retained"
+  },
+  "compiled_crates": [
+    {
+      "name": "aho-corasick",
+      "version": "1.1.5",
+      "license": "Unlicense OR MIT",
+      "repository": "https://github.com/BurntSushi/aho-corasick",
+      "archive_url": "https://static.crates.io/crates/aho-corasick/aho-corasick-1.1.5.crate",
+      "cargo_lock_sha256": "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba",
+      "files": [
+        "COPYING",
+        "LICENSE-MIT",
+        "UNLICENSE"
+      ]
+    },
+    {
+      "name": "bit-set",
+      "version": "0.8.0",
+      "license": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/contain-rs/bit-set",
+      "archive_url": "https://static.crates.io/crates/bit-set/bit-set-0.8.0.crate",
+      "cargo_lock_sha256": "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3",
+      "files": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT"
+      ]
+    },
+    {
+      "name": "bit-vec",
+      "version": "0.8.0",
+      "license": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/contain-rs/bit-vec",
+      "archive_url": "https://static.crates.io/crates/bit-vec/bit-vec-0.8.0.crate",
+      "cargo_lock_sha256": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
+      "files": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT"
+      ]
+    },
+    {
+      "name": "fancy-regex",
+      "version": "0.20.2",
+      "license": "MIT",
+      "repository": "https://github.com/fancy-regex/fancy-regex",
+      "archive_url": "https://static.crates.io/crates/fancy-regex/fancy-regex-0.20.2.crate",
+      "cargo_lock_sha256": "0a2e16b9a584b602f1e0e5e22c30ca0906786088c27500653e432d086def8b53",
+      "files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.3",
+      "license": "Unlicense OR MIT",
+      "repository": "https://github.com/BurntSushi/memchr",
+      "archive_url": "https://static.crates.io/crates/memchr/memchr-2.8.3.crate",
+      "cargo_lock_sha256": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "files": [
+        "COPYING",
+        "LICENSE-MIT",
+        "UNLICENSE"
+      ]
+    },
+    {
+      "name": "regex",
+      "version": "1.13.1",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/regex",
+      "archive_url": "https://static.crates.io/crates/regex/regex-1.13.1.crate",
+      "cargo_lock_sha256": "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d",
+      "files": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT"
+      ]
+    },
+    {
+      "name": "regex-automata",
+      "version": "0.4.18",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/regex",
+      "archive_url": "https://static.crates.io/crates/regex-automata/regex-automata-0.4.18.crate",
+      "cargo_lock_sha256": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2",
+      "files": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT"
+      ]
+    },
+    {
+      "name": "regex-syntax",
+      "version": "0.8.11",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/regex",
+      "archive_url": "https://static.crates.io/crates/regex-syntax/regex-syntax-0.8.11.crate",
+      "cargo_lock_sha256": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4",
+      "files": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT"
+      ]
+    }
+  ],
+  "toolchain": "Rust 1.100.1 x86_64-pc-windows-gnullvm and llvm-mingw 20261215 UCRT; static Rust library COPYRIGHT and licenses copied; LLVM distribution LICENSE.TXT copied. CMake/ninja/cargo/rustc compilers are build-only, not part of shipped CLI. Review any runtime DLLs before shipping; no FFmpeg or weight licenses granted here.",
+  "gnu_compatibility_patch": "Only changes Windows textnorm static library path to MSVC .lib vs GNU .a and links the Rust gnullvm native system libs on MINGW. Exact local patch and original source checksum retained.",
+  "copied_actual_files": [
+    {
+      "path": "zonos3/LICENSE",
+      "origin": "source/LICENSE",
+      "sha256": "a11c0e2e0942bd8f21f0fd43a764bd8528aae3d89e6b9bad0e34f62defa6b78e",
+      "size": 1090
+    },
+    {
+      "path": "zonos3/NOTICE",
+      "origin": "source/NOTICE",
+      "sha256": "ce6d1842ddfcbc31adacdc07ee2e9c8e9df2e195e7c4bd03cf3f289c62f9ae72",
+      "size": 3995
+    },
+    {
+      "path": "zonos3/third-party-licenses/fusealign-multilingual-Apache-2.0.txt",
+      "origin": "source/third_party/licenses/fusealign-multilingual-Apache-2.0.txt",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "size": 11560
+    },
+    {
+      "path": "zonos3/third-party-licenses/mini-sglang-MIT.txt",
+      "origin": "source/third_party/licenses/mini-sglang-MIT.txt",
+      "sha256": "07615930e9979d921d57ca4c426406b2ef4aff66c3fea4baea1c59f8d54cefe9",
+      "size": 1089
+    },
+    {
+      "path": "zonos3/third-party-licenses/mlx-lm-MIT.txt",
+      "origin": "source/third_party/licenses/mlx-lm-MIT.txt",
+      "sha256": "e93675e97d080c4fcfef6dd530448b9a6fd7c1ad43c736d593537079cd669d3d",
+      "size": 1087
+    },
+    {
+      "path": "zonos3/third-party-licenses/nemo-Apache-2.0.txt",
+      "origin": "source/third_party/licenses/nemo-Apache-2.0.txt",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "size": 11560
+    },
+    {
+      "path": "zonos3/third-party-licenses/sacremoses-MIT.txt",
+      "origin": "source/third_party/licenses/sacremoses-MIT.txt",
+      "sha256": "b7a0a2b2ad262b65979c1203151ffb98ad9e637520a4256f1b8b4e989ca58b37",
+      "size": 1087
+    },
+    {
+      "path": "zonos3/third-party-licenses/unicode-3.0.txt",
+      "origin": "source/third_party/licenses/unicode-3.0.txt",
+      "sha256": "dfcea32f9753cb85d1956a7fc8036f6f868d195fd2e9f14ce2d898f04902a57d",
+      "size": 2041
+    },
+    {
+      "path": "zonos3/third-party-licenses/z-speech-alignment-MIT.txt",
+      "origin": "source/third_party/licenses/z-speech-alignment-MIT.txt",
+      "sha256": "01b136ec0392688dec7d71b10b781aafb7020061d82b4fdcf983123b37d34bc9",
+      "size": 1093
+    },
+    {
+      "path": "ggml/LICENSE",
+      "origin": "source/servers/ggml/ggml/LICENSE",
+      "sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285",
+      "size": 1099
+    },
+    {
+      "path": "vendor/lmdb/LICENSE",
+      "origin": "source/servers/ggml/vendor/lmdb/LICENSE",
+      "sha256": "8c85bad5f17963cafe0e54a3b2075c6daf255407ab3833f67d4371a9e757f45c",
+      "size": 2261
+    },
+    {
+      "path": "vendor/lmdb/COPYRIGHT",
+      "origin": "source/servers/ggml/vendor/lmdb/COPYRIGHT",
+      "sha256": "2aee9b73fb2f4288adc6fc37f288ef87807ceffd26ae8434715257f08d436aa9",
+      "size": 735
+    },
+    {
+      "path": "vendor/json-schema-validator/LICENSE",
+      "origin": "source/servers/ggml/vendor/json-schema-validator/LICENSE",
+      "sha256": "d55b2bc6732786a983e3bcf072a9cc27b36c3875e626ca41e5cf72533c9986e8",
+      "size": 1189
+    },
+    {
+      "path": "vendor/header-source-with-notices/httplib.h",
+      "origin": "source/servers/ggml/vendor/httplib.h",
+      "sha256": "d47579b1d08cdc5eb9db17685502fcb7aff2cf869420053ebd1475d2e1ba90ac",
+      "size": 354552
+    },
+    {
+      "path": "vendor/header-source-with-notices/json.hpp",
+      "origin": "source/servers/ggml/vendor/json.hpp",
+      "sha256": "853b2eb3bf7632c949f4a2dd6fb8a629c5ff25cc0059d29c7d21915dc719487f",
+      "size": 944740
+    },
+    {
+      "path": "vendor/header-source-with-notices/pocketfft_hdronly.hpp",
+      "origin": "source/servers/ggml/vendor/pocketfft_hdronly.hpp",
+      "sha256": "bc0095b216ec71fd66686e6b7f4d572c2d1af7f2f44848dde8071426f5d5f16d",
+      "size": 125657
+    },
+    {
+      "path": "zyphra-textnorm/LICENSE",
+      "origin": "source/third_party/zyphra-textnorm/LICENSE",
+      "sha256": "a11c0e2e0942bd8f21f0fd43a764bd8528aae3d89e6b9bad0e34f62defa6b78e",
+      "size": 1090
+    },
+    {
+      "path": "zyphra-textnorm/NOTICE",
+      "origin": "source/third_party/zyphra-textnorm/NOTICE",
+      "sha256": "1336578bbe03556abdf022397351672eafff0e604354acc10f2d18de2c530424",
+      "size": 2052
+    },
+    {
+      "path": "zyphra-textnorm/licenses/nemo-Apache-2.0.txt",
+      "origin": "source/third_party/zyphra-textnorm/licenses/nemo-Apache-2.0.txt",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "size": 11560
+    },
+    {
+      "path": "zyphra-textnorm/licenses/sacremoses-MIT.txt",
+      "origin": "source/third_party/zyphra-textnorm/licenses/sacremoses-MIT.txt",
+      "sha256": "b7a0a2b2ad262b65979c1203151ffb98ad9e637520a4256f1b8b4e989ca58b37",
+      "size": 1087
+    },
+    {
+      "path": "zyphra-textnorm/licenses/unicode-3.0.txt",
+      "origin": "source/third_party/zyphra-textnorm/licenses/unicode-3.0.txt",
+      "sha256": "dfcea32f9753cb85d1956a7fc8036f6f868d195fd2e9f14ce2d898f04902a57d",
+      "size": 2041
+    },
+    {
+      "path": "cargo-crates/aho-corasick-1.1.5/COPYING",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/aho-corasick-1.1.5/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+      "size": 126
+    },
+    {
+      "path": "cargo-crates/aho-corasick-1.1.5/LICENSE-MIT",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/aho-corasick-1.1.5/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+      "size": 1081
+    },
+    {
+      "path": "cargo-crates/aho-corasick-1.1.5/UNLICENSE",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/aho-corasick-1.1.5/UNLICENSE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "size": 1211
+    },
+    {
+      "path": "cargo-crates/bit-set-0.8.0/LICENSE-APACHE",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.8.0/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+      "size": 10850
+    },
+    {
+      "path": "cargo-crates/bit-set-0.8.0/LICENSE-MIT",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.8.0/LICENSE-MIT",
+      "sha256": "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7",
+      "size": 1071
+    },
+    {
+      "path": "cargo-crates/bit-vec-0.8.0/LICENSE-APACHE",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/bit-vec-0.8.0/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+      "size": 10850
+    },
+    {
+      "path": "cargo-crates/bit-vec-0.8.0/LICENSE-MIT",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/bit-vec-0.8.0/LICENSE-MIT",
+      "sha256": "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7",
+      "size": 1071
+    },
+    {
+      "path": "cargo-crates/fancy-regex-0.20.2/LICENSE",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/fancy-regex-0.20.2/LICENSE",
+      "sha256": "3bc70e239e91272782006c638fc0452a714d384224f11f0923036b7be07cf9b5",
+      "size": 1081
+    },
+    {
+      "path": "cargo-crates/memchr-2.8.3/COPYING",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+      "size": 126
+    },
+    {
+      "path": "cargo-crates/memchr-2.8.3/LICENSE-MIT",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+      "size": 1081
+    },
+    {
+      "path": "cargo-crates/memchr-2.8.3/UNLICENSE",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/UNLICENSE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "size": 1211
+    },
+    {
+      "path": "cargo-crates/regex-1.13.1/LICENSE-APACHE",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/regex-1.13.1/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "size": 10847
+    },
+    {
+      "path": "cargo-crates/regex-1.13.1/LICENSE-MIT",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/regex-1.13.1/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+      "size": 1071
+    },
+    {
+      "path": "cargo-crates/regex-automata-0.4.18/LICENSE-APACHE",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.18/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "size": 10847
+    },
+    {
+      "path": "cargo-crates/regex-automata-0.4.18/LICENSE-MIT",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.18/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+      "size": 1071
+    },
+    {
+      "path": "cargo-crates/regex-syntax-0.8.11/LICENSE-APACHE",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.11/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "size": 10847
+    },
+    {
+      "path": "cargo-crates/regex-syntax-0.8.11/LICENSE-MIT",
+      "origin": "toolchain/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.11/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+      "size": 1071
+    },
+    {
+      "path": "rust-std/COPYRIGHT-library.html",
+      "origin": "toolchain/rust/share/doc/rust/COPYRIGHT-library.html",
+      "sha256": "626556344c12679d7cab2c1aa2ce80de01937b62c2c88c62f0650a469be18799",
+      "size": 1512515
+    },
+    {
+      "path": "rust-std/COPYRIGHT.html",
+      "origin": "toolchain/rust/share/doc/rust/COPYRIGHT.html",
+      "sha256": "d5a611d33c23248dec086ca86ce6123ecfc26b2b9666e34beaa4dda012d53e4b",
+      "size": 14304607
+    },
+    {
+      "path": "rust-std/licenses/Apache-2.0.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/Apache-2.0.txt",
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+      "size": 10280
+    },
+    {
+      "path": "rust-std/licenses/BSD-2-Clause.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/BSD-2-Clause.txt",
+      "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df",
+      "size": 1267
+    },
+    {
+      "path": "rust-std/licenses/CC-BY-SA-4.0.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/CC-BY-SA-4.0.txt",
+      "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2",
+      "size": 20137
+    },
+    {
+      "path": "rust-std/licenses/GCC-exception-3.1.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/GCC-exception-3.1.txt",
+      "sha256": "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54",
+      "size": 3320
+    },
+    {
+      "path": "rust-std/licenses/GPL-2.0-only.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/GPL-2.0-only.txt",
+      "sha256": "54b212ba1f97f6948fa5486239ab505dd820b02e50cbfd296b4062c8609a70af",
+      "size": 17642
+    },
+    {
+      "path": "rust-std/licenses/GPL-3.0-or-later.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/GPL-3.0-or-later.txt",
+      "sha256": "05315fce6c35f79b8a35454828995fa26336f235895ac64557abc028f4ffcea2",
+      "size": 34795
+    },
+    {
+      "path": "rust-std/licenses/ISC.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/ISC.txt",
+      "sha256": "0ff61769b238634e042ab759dddfd104a8e69d091e3600ae3410e401a6164381",
+      "size": 730
+    },
+    {
+      "path": "rust-std/licenses/LLVM-exception.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/LLVM-exception.txt",
+      "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e",
+      "size": 919
+    },
+    {
+      "path": "rust-std/licenses/MIT.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/MIT.txt",
+      "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0",
+      "size": 1078
+    },
+    {
+      "path": "rust-std/licenses/NCSA.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/NCSA.txt",
+      "sha256": "39cb0234065c92b9e6cee3830cbb52b1aa289aa8fe9ba2e66730fec5cf05c630",
+      "size": 1676
+    },
+    {
+      "path": "rust-std/licenses/OFL-1.1.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/OFL-1.1.txt",
+      "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd",
+      "size": 4016
+    },
+    {
+      "path": "rust-std/licenses/Unicode-3.0.txt",
+      "origin": "toolchain/rust/share/doc/rust/licenses/Unicode-3.0.txt",
+      "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443",
+      "size": 1995
+    },
+    {
+      "path": "llvm-mingw/LICENSE.TXT",
+      "origin": "toolchain/llvm/llvm-mingw-20261215-ucrt-x86_64/LICENSE.TXT",
+      "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee",
+      "size": 15141
+    },
+    {
+      "path": "build-provenance/toolchain-artifact-manifest.json",
+      "origin": "toolchain/Artifact Manifest.json",
+      "sha256": "14567deabb732cff6db748e5d28aee8f68a481f340c46906e7f2ff332c0cade6",
+      "size": 1501
+    },
+    {
+      "path": "build-provenance/CMake GNU Compatibility.patch",
+      "origin": "CMake GNU Compatibility.patch",
+      "sha256": "99c2de9d60e9529b8551b0747cd5bb4e7299b2b2cd8113c4c6f7f502371b110b",
+      "size": 1457
+    },
+    {
+      "path": "build-provenance/CMake GNU Compatibility Original.sha256",
+      "origin": "CMake GNU Compatibility Original.sha256",
+      "sha256": "94210d83af0a76abdaa5e70dce3ba4a0576738ffd894e079e32c8c4baa193669",
+      "size": 95
+    }
+  ],
+  "upstream_extra_license_provenance": [
+    {
+      "path": "vendor-upstream-licenses/cpp-httplib-v0.18.3-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/yhirose/cpp-httplib/v0.18.3/LICENSE",
+      "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b",
+      "bytes": 1075
+    },
+    {
+      "path": "vendor-upstream-licenses/nlohmann-json-v3.11.3-LICENSE.MIT.txt",
+      "url": "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/LICENSE.MIT",
+      "sha256": "86b998c792894ccb911a1cb7994f7a9652894e7a094c0b5e45be2f553f45cf14",
+      "bytes": 1076
+    },
+    {
+      "path": "vendor-upstream-licenses/nlohmann-json-v3.11.3-Apache-2.0.txt",
+      "url": "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/LICENSES/Apache-2.0.txt",
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+      "bytes": 10280
+    }
+  ]
+}

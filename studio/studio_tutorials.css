@@ -1,0 +1,19 @@
+.studio-tutorial-welcome{margin:12px 0;padding:16px 18px;border-color:color-mix(in srgb,var(--accent) 38%,var(--line))}
+.studio-tutorial-welcome h2,.studio-tutorial-tour h2{margin:0 0 .45rem;font-size:1.13rem}
+.studio-tutorial-welcome p,.studio-tutorial-tour p{margin:.35rem 0;line-height:1.48}
+.studio-tutorial-tour{position:fixed;z-index:61;right:clamp(12px,3vw,30px);bottom:clamp(12px,4vh,30px);width:min(368px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;color:var(--text);background:var(--panel);border:1px solid color-mix(in srgb,var(--accent) 52%,var(--line));border-radius:var(--studio-radius,14px);padding:16px;box-shadow:0 12px 32px #0006}
+.studio-tutorial-tour h3{margin:.55rem 0 .2rem;font-size:.98rem}
+.studio-tutorial-counter{color:var(--muted);font-weight:600;font-size:.78rem}
+.studio-tutorial-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:.6rem}
+.studio-tutorial-actions button{padding:.44rem .7rem;min-height:36px;font-size:.88rem}
+.studio-tutorial-actions button:focus-visible,.studio-tutorial-settings summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-studio-tour-focus]{outline:2px solid var(--accent)!important;outline-offset:3px}
+.studio-tutorial-settings{margin-block:18px;padding:14px;border:1px solid var(--line);border-radius:var(--studio-radius,14px);background:var(--panel)}
+.studio-tutorial-settings h3{margin:0 0 .45rem}
+.studio-tutorial-settings summary{cursor:pointer;width:fit-content;padding-block:6px}
+.studio-tutorial-settings input[type=search]{margin:.3rem 0;width:min(100%,300px)}
+.studio-tutorial-list{list-style:none;margin:.3rem 0;padding:0;max-height:310px;overflow:auto}
+.studio-tutorial-list li:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(4ch,auto) auto;align-items:center;gap:8px;padding:5px;border-bottom:1px solid var(--line)}
+.studio-tutorial-list li span{overflow-wrap:anywhere}
+@media(max-width:790px){.studio-tutorial-tour{width:min(320px,calc(100vw - 24px));padding:12px}.studio-tutorial-list li{gap:5px}}
+@media(prefers-reduced-motion:reduce){.studio-tutorial-tour,.studio-tutorial-welcome{animation:none!important;transition:none!important}}
