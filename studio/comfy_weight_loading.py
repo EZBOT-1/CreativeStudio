@@ -5,7 +5,7 @@ from pathlib import Path
 def _file_progress(path):
     # Report only to the client whose graph is executing. Ordinary mmap loads
     # report the file size but do not pretend to know the bytes resident in RAM.
-    def nothing(*_):pass
+    def nothing(*_,**__):pass
     try:
         server=sys.modules.get('server')
         instance=getattr(getattr(server,'PromptServer',None),'instance',None)

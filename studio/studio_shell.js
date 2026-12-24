@@ -116,7 +116,9 @@
  };
  window.addEventListener('resize',()=>{if(!drag)refreshWidth()});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&drag)finishDrag(false)},true);
- function compact(value){
+ const narrowSidebar=window.matchMedia('(max-width:600px)');
+ let compactPreference=localStorage.studioCompact==='true';
+ function compact(value,persist=true){
   finishDrag(false);
   for(const group of Object.values(groups)){if(group.tagName==='DETAILS')group.open=value||localStorage['studio-section-'+group.firstElementChild.textContent]!=='closed'}
   document.body.classList.toggle('sidebar-compact',value);split.hidden=value;split.tabIndex=value?-1:0;
@@ -124,10 +126,11 @@
   const label=value?'Expand sidebar':'Collapse sidebar';
   collapse.setAttribute('aria-label',label);collapse.title=label;
   collapse.replaceChildren(icon(value?'panel-open':'panel-close'));
-  localStorage.studioCompact=value;
+  if(persist&&!narrowSidebar.matches){compactPreference=value;localStorage.studioCompact=value}
  }
  collapse.onclick=()=>compact(!document.body.classList.contains('sidebar-compact'));
- refreshWidth();compact(localStorage.studioCompact==='true');
+ narrowSidebar.addEventListener('change',()=>compact(narrowSidebar.matches||compactPreference,false));
+ refreshWidth();compact(narrowSidebar.matches||compactPreference,false);
  const top=e('div',null,'sidebar-top');top.append(brand,collapse);
  const launcher=e('button',null,'studio-launcher');
  launcher.append(icon('stack'),e('span','Open a tool','tool-label'),e('kbd','Ctrl K'));

@@ -74,7 +74,7 @@
 
      }catch(error){busy=false;state.textContent=String(error)}
 
-     update();if(busy)setTimeout(poll,700);else void refreshDirectRelease();
+     update();if(busy)setTimeout(poll,700);
 
    }
 
@@ -84,15 +84,30 @@
 
  };
 
- const releaseNotice={key:'Direct3D-V3 1.1',release_url:'https://github.com/pixelartistry/PixelArtistry-Direct3D-V3-1.1'};
 
 
 
- let checking=false, modelUpdates=null, releaseReady=null, releaseCheckFailed=false;
- let releaseCheckInFlight=null, lastModelScan=0, openUpdateReview=null, unresolvedSources=0;
+ let checking=false, modelUpdates=null;
+ let lastModelScan=0, openUpdateReview=null, unresolvedSources=0;
  let appReport=null,appCheckInFlight=null;
  let appSettingsView=null;
- const visibleUpdates=()=>[...(appReport?.release?[appReport.release]:[]),...(releaseReady===false?[releaseNotice]:[]),...(modelUpdates||[])];
+ let appInstallState=null,appInstallPoll=null,installStarting=false;
+ const appInstalling=()=>installStarting||['downloading','verifying','launching'].includes(appInstallState?.status);
+ function installLabel(){return appInstallState?.status==='ready'?'Install now':appInstalling()?'Installing…':'Install Update'}
+ async function updateInstallPoll(){
+   appInstallPoll=null;
+   try{appInstallState=await pywebview.api.app_release_install_status();syncUpdateViews();if(appInstalling())appInstallPoll=setTimeout(updateInstallPoll,750)}catch{}
+ }
+ async function installAppRelease(row){
+   if(appInstalling()||!row?.sha256)return;
+   installStarting=true;syncUpdateViews();
+   try{appInstallState=await pywebview.api.app_release_install(row.revision,true)}catch(error){appInstallState={status:'failed',message:String(error)}}
+   finally{installStarting=false;syncUpdateViews();if(appInstalling()&&!appInstallPoll)appInstallPoll=setTimeout(updateInstallPoll,750)}
+ }
+ function installStatusText(){const state=appInstallState;if(!state||state.status==='idle')return '';return state.message+(state.status==='downloading'&&Number.isFinite(state.percent)?' '+state.percent+'%':'')}
+ function appInstallButton(row){const b=e('button',installLabel(),'primary');b.disabled=appInstalling()||!row.sha256;b.onclick=()=>installAppRelease(row);return b;}
+
+ const visibleUpdates=()=>[...(appReport?.release?[appReport.release]:[]),...(modelUpdates||[])];
  function refreshAppRelease(force=false){
    if(appCheckInFlight)return appCheckInFlight;
    appCheckInFlight=Promise.resolve().then(()=>pywebview.api.app_release_update(force)).then(report=>{
@@ -104,15 +119,18 @@
  window.studioMountAppReleaseSettings=()=>{
    const card=e('section',null,'card'),heading=e('h3','Application updates'),actions=e('div',null,'actions');
    card.id='studio-general-app-updates';
-   const check=e('button','Check for Updates','primary'),open=e('button','Open GitHub release'),state=e('p','Check GitHub for the latest CreativeStudio version.','note');
-   check.type=open.type='button';open.hidden=true;state.setAttribute('role','status');state.setAttribute('aria-live','polite');
+   const check=e('button','Check for Updates','primary'),install=e('button','Install Update','primary'),open=e('button','Open GitHub release'),state=e('p','Check GitHub for the latest CreativeStudio version.','note'),cancel=e('button','Cancel download');
+   check.type=install.type=open.type=cancel.type='button';open.hidden=install.hidden=cancel.hidden=true;state.setAttribute('role','status');state.setAttribute('aria-live','polite');
    let busy=false,opening=false;
    function paint(){
      if(!card.isConnected)return;
      const r=appReport,release=r?.release;
      open.hidden=!release;open.disabled=busy||opening;
+     install.hidden=!release||!release.sha256;install.disabled=busy||appInstalling();install.textContent=installLabel();
+     cancel.hidden=!['verifying','downloading','ready'].includes(appInstallState?.status);
      check.disabled=busy;check.textContent=busy?'Checking for updates...':'Check for Updates';
      if(busy){state.textContent='Checking the official GitHub releases...';return}
+     if(installStatusText()){state.textContent=installStatusText();return}
      if(!r)state.textContent='Check GitHub for the latest CreativeStudio version.';
      else if(r.status==='available')state.textContent='CreativeStudio '+r.release.version+(r.release.prerelease?' (beta)':'')+' is available. Installed: '+r.current+'.';
      else if(r.status==='current')state.textContent='CreativeStudio '+r.current+' is up to date.';
@@ -122,7 +140,8 @@
    }
    check.onclick=async()=>{if(busy)return;busy=true;paint();try{await refreshAppRelease(true)}finally{busy=false;paint()}};
    open.onclick=async()=>{const tag=appReport?.release?.revision;if(!tag||opening)return;opening=true;open.disabled=true;try{state.textContent=await pywebview.api.app_release_open(tag)}catch(error){state.textContent=String(error)}finally{opening=false;open.disabled=busy}};
-   actions.append(check,open);card.append(heading,actions,state);appSettingsView={card,paint};queueMicrotask(paint);return card;
+   install.onclick=()=>installAppRelease(appReport?.release);cancel.onclick=async()=>{appInstallState=await pywebview.api.app_release_install_cancel();syncUpdateViews()};
+   actions.append(check,install,open,cancel);card.append(heading,actions,state);card.append(e('p','Install Update verifies the installer, closes CreativeStudio when idle, and starts Windows setup. Windows may ask for approval.','note'));appSettingsView={card,paint};queueMicrotask(paint);return card;
  };
  function syncUpdateViews(){
    if(appSettingsView?.card.isConnected)appSettingsView.paint();else appSettingsView=null;
@@ -131,14 +150,7 @@
    const toast=document.getElementById('studio-update-notice');
    if(toast&&toast.dataset.revisions!==JSON.stringify(popupUpdates().map(revisionKey)))toast.remove();
  }
- function refreshDirectRelease(){
-   if(releaseCheckInFlight)return releaseCheckInFlight;
-   releaseCheckInFlight=Promise.resolve().then(()=>pywebview.api.direct3d11_setup_status()).then(status=>{
-     if(typeof status?.ready!=='boolean')throw new Error('Invalid local setup status.');
-     releaseReady=status.ready;releaseCheckFailed=false;syncUpdateViews();
-   }).catch(()=>{releaseCheckFailed=true;syncUpdateViews()}).finally(()=>{releaseCheckInFlight=null});
-   return releaseCheckInFlight;
- }
+
 
 
 
@@ -601,7 +613,7 @@
 
 
      list.replaceChildren();
-     if(releaseCheckFailed)list.append(e('p','Direct3D-V3 1.1 setup status could not be verified. Check again or open its setup from 3D Editing.','note'));
+
      if(unresolvedSources)list.append(e('p','Some publishers or local revisions could not be verified. Last known unresolved alerts remain until their exact installed revision can be checked.','note'));
      const appStatus=e('p',!appReport?'Checking GitHub for app updates…':appReport.status==='offline'?'Could not reach GitHub. Last known release information is shown if available.':appReport.status==='unknown_version'?'Installed app version could not be read.':appReport.status==='no_release'?'No compatible Windows installer could be found on GitHub.':appReport.status==='current'?'CreativeStudio '+appReport.current+' is up to date.':'CreativeStudio '+appReport.current+' → '+appReport.release.version+' available on GitHub.','note');
      list.append(e('h3','Application'),appStatus);
@@ -624,7 +636,7 @@
       if(row.kind==='app'){
        const details=e('div');details.append(e('b','CreativeStudio '+row.version+(row.prerelease?' (beta)':'')),e('p',row.asset_name+' • '+gb(row.bytes)+(row.sha256?' • GitHub SHA-256 available':''),'note'));
        go.textContent='Open GitHub release';go.onclick=async()=>{go.disabled=true;try{feedback.textContent=await pywebview.api.app_release_open(row.revision)}catch(error){feedback.textContent=String(error)}finally{go.disabled=false}};
-       line.append(details,go,feedback);list.insertBefore(line,modelHeading);list.insertBefore(e('p','Download the Windows installer from GitHub to update. Nothing is installed automatically.','note'),modelHeading);continue;
+       line.append(details,appInstallButton(row),go,feedback);list.insertBefore(line,modelHeading);list.insertBefore(e('p',installStatusText()||'Install Update downloads and verifies the installer and launches Windows setup only after you press it.','note'),modelHeading);continue;
       }
       if(row.release_url){
 
@@ -750,7 +762,7 @@
 
     openUpdateReview={modal:d.modal,paint};
     paint(items);refresh.onclick=refreshList;
-    void refreshDirectRelease();
+    
     void refreshAppRelease();
     if(modelUpdates===null||Date.now()-lastModelScan>30000)void refreshList();
 
@@ -769,7 +781,7 @@
 
 
  function scanModelUpdates(){
-   void refreshDirectRelease();
+   
    if(scanInFlight)return scanInFlight;
    scanInFlight=Promise.resolve().then(()=>pywebview.api.model_updates(true)).then(report=>{
     const identity=row=>JSON.stringify([row.key,row.tag]);
@@ -828,7 +840,7 @@
      }
      syncUpdateViews();
    }
-   if(direct){void refreshDirectRelease();return}
+   if(direct)return
    if(row.status==='finished')refreshAfterModelChange();
  }
  document.addEventListener('studiotasksnapshot',event=>{
@@ -862,7 +874,7 @@
 
 
 
-   await Promise.allSettled([scanModelUpdates(),refreshDirectRelease(),refreshAppRelease(manual===true)]);
+   await Promise.allSettled([scanModelUpdates(),refreshAppRelease(manual===true)]);
    const items=popupUpdates();showUpdateCount();
 
 
@@ -944,7 +956,7 @@
 
 
  function startModelUpdateNotices(){
-  void refreshDirectRelease();
+  
   setTimeout(()=>checkUpdates(false),15000);
 
 
@@ -3931,7 +3943,7 @@
 
 
   const workflowFiles=e('details',null,'card studio-workflow-catalog compact-workflow-dependencies');
-  workflowFiles.open=true;
+  workflowFiles.open=false;
   function refreshWorkflowFiles(){
    const rows=window.studioWorkflowModelEntries?.(models)||[];
    workflowFiles.hidden=!rows.length;
@@ -3981,14 +3993,17 @@
 
 
   const nativeGameAsset=e('button','GameAsset-Tex 4B setup');nativeGameAsset.onclick=()=>window.reviewGameAssetTexSetup?.();toolButtons.append(nativeGameAsset);
-  const gameassetCard=e('section',null,'card studio-workflow-catalog compact-workflow-dependencies'),gameassetStatus=e('p','Checking GameAsset-Tex files...','note'),gameassetReview=e('button','Review GameAsset-Tex setup');
+  const gameassetCard=e('section',null,'card studio-workflow-catalog compact-workflow-dependencies gameasset-library-card'),gameassetStatus=e('p','Checking GameAsset-Tex files…','note'),gameassetReview=e('button','Review setup'),gameassetMeta=e('div',null,'gameasset-library-meta');
+  gameassetReview.setAttribute('aria-label','Review GameAsset-Tex setup');
+  let gameassetInfo=null,gameassetAvailable=Boolean(pywebview.api.gameasset_tex_status);
+  function showGameasset(){const relevant=['All Models','3D','PixelArtistry'].includes(category),query=search.value.toLowerCase().trim(),matches=!query||'gameasset-tex 4b 3d texture model texturing'.includes(query),status=availability.value;gameassetCard.hidden=!gameassetAvailable||!relevant||!matches||(status==='installed'&&!gameassetInfo?.installed)||(status==='download'&&gameassetInfo?.installed===true);}
   gameassetCard.hidden=true;gameassetReview.onclick=()=>window.reviewGameAssetTexSetup?.(()=>checkGameasset());
-  gameassetCard.append(e('h3','GameAsset-Tex 4B | 3D texture model'),gameassetStatus,gameassetReview);
-  async function checkGameasset(){if(!pywebview.api.gameasset_tex_status)return;try{const info=await pywebview.api.gameasset_tex_status();if(!gameassetCard.isConnected)return;gameassetCard.hidden=false;gameassetStatus.textContent=(info.ready?'Runtime contract available':info.installed?'Files verified; runtime not ready':'Setup required')+' | '+info.message;}catch(error){gameassetStatus.textContent=String(error)}}
+  gameassetMeta.append(e('h3','GameAsset-Tex 4B · 3D texture model'),gameassetStatus);gameassetCard.append(gameassetMeta,gameassetReview);
+  async function checkGameasset(){if(!gameassetAvailable)return;showGameasset();try{const info=await pywebview.api.gameasset_tex_status();if(!gameassetCard.isConnected)return;gameassetInfo=info&&typeof info==='object'?info:null;const label=gameassetInfo?.ready?'Runtime available':gameassetInfo?.installed?'Files verified; runtime not ready':'Setup required';gameassetStatus.textContent=label+(typeof gameassetInfo?.message==='string'&&gameassetInfo.message?' · '+gameassetInfo.message:'');showGameasset();}catch(error){gameassetStatus.textContent='Setup status unavailable. Review setup to retry.';showGameasset()}}
   document.addEventListener('taskfinished',function latestGameasset(event){if(!gameassetCard.isConnected){document.removeEventListener('taskfinished',latestGameasset);return}if(event.detail?.section==='gameasset-tex-install')checkGameasset()});
   const nativeDirect3D=e('button','Direct3D 1.1 setup');nativeDirect3D.onclick=()=>window.studioDirect3D11Setup();toolButtons.append(nativeDirect3D);
 
-  library.append(heading,toolbar,tabs,options,imported,workflowFiles,gameassetCard,activity,status,info,list);void checkGameasset();window.studioRefreshRecommendationEntry?.(starter);
+  options.append(imported);library.append(heading,toolbar,tabs,options,workflowFiles,gameassetCard,activity,status,info,list);void checkGameasset();window.studioRefreshRecommendationEntry?.(starter);
 
 
 
@@ -5262,7 +5277,8 @@
 
 
 
-    trainingRows=await window.pywebview.api.training_model_list();
+    const loaded=await window.pywebview.api.training_model_list();
+    if(!Array.isArray(loaded))throw new Error('Training model list unavailable.');trainingRows=loaded;
 
 
 
@@ -5291,6 +5307,7 @@
 
 
    const query=search.value.toLowerCase().trim();
+   showGameasset();
 
 
 

@@ -286,8 +286,9 @@
     let priorModel='',changingConversation=false,pendingModelSwitch=null,sentModelSwitch=null;
     const restoreModel=()=>{
       if(!preferredModel)return;
-      if(!Array.from(models.options).some(option=>option.value===preferredModel))
-        models.add(new Option('Unavailable selected model',preferredModel));
+      if(!Array.from(models.options).some(option=>option.value===preferredModel)) {
+        const option=new Option('Checking selected model…',preferredModel);option.dataset.pendingModel='true';models.add(option);
+      }
       models.value=preferredModel;
     };
     function selectChatModel(id,announce=false,previous=models.value){
@@ -717,7 +718,8 @@
       modelList.append(pick);
     }
     if(!modelList.children.length)modelList.append(make('p','Install a language model in Manage Models.','note'));
-    modelPanel.append(make('p','Select model','chat-menu-label'),models,modelList);
+    const pickerEffort=make('button','Reasoning settings','chat-change-model');pickerEffort.type='button';pickerEffort.onclick=()=>{showModelPanel(false);syncModel()};
+    modelPanel.append(make('p','Select model','chat-menu-label'),pickerEffort,models,modelList);
     modelOptions.append(reasoningPanel,modelPanel);modelMenu.append(modelSummary,modelOptions);
     const quantName=make('span',null,'chat-current-quant');quantName.hidden=true;
     modelSummary.append(modelName,quantName,effortName,composerIcon(icons.chevron,12));
@@ -735,7 +737,7 @@
     }
     const supportsReasoning=()=>modelEffortControl().levels.length>0;
     const effortRequest=()=>modelEffortControl().levels[Number(effort.value)-1]?.value||0;
-    let catalogRows = [], selectedInstall = null, modelRefresh = false;
+    let catalogRows = [], selectedInstall = null, modelRefresh = false, installPlanning = false;
     const installStatus = make('p','','note');
     const museFamily='muse-glimmer-1.5',museLabel='Muse Glimmer 1.5';
     const museId=id=>typeof id==='string'&&id.toLowerCase().startsWith('ollama:hf.co/atomicchat/muse-glimmer-1.5-30b-uncensored-gguf:');
@@ -743,9 +745,21 @@
     const quantRows=()=>catalogRows.filter(row=>row?.family===museFamily&&typeof row.quantization==='string'&&row.quantization);
     const quantId=row=>row.key||row.id||row.quantization;
     const quantReady=row=>Boolean(row?.id&&!/failed|blocked|unavailable/i.test(row.status||''));
+    const quantBudget=row=>Number.isFinite(row?.vram_estimate_bytes)&&row.vram_estimate_bytes>0?'~'+(row.vram_estimate_bytes/1073741824).toFixed(1)+' GiB VRAM':'VRAM unmeasured';
+    const quantBadge=row=>Number.isFinite(row?.vram_estimate_bytes)&&row.vram_estimate_bytes>0?'~'+(row.vram_estimate_bytes/1073741824).toFixed(1)+' GiB':'Unmeasured';
+    const quantStatus=row=>quantReady(row)?'Installed':row.installable?'Not installed':row.status||'Unavailable';
     const activeQuant=()=>quantRows().find(row=>row.id&&row.id===models.value);
-    const quantPanel=make('section',null,'chat-quant-panel'),quantLabel=make('label','Quantization'),quantSelect=make('select'),quantDetail=make('p',null,'chat-quant-detail'),quantFit=make('p',null,'chat-quant-detail'),quantAction=make('button',null,'chat-quant-action');
-    quantLabel.append(quantSelect);quantSelect.setAttribute('aria-label','Muse Glimmer 1.5 quantization');
+    const quantPanel=make('section',null,'chat-quant-panel'),quantLabel=make('div',null,'chat-quant-field'),quantSelect=make('select'),quantDetail=make('p',null,'chat-quant-detail'),quantFit=make('p',null,'chat-quant-detail'),quantAction=make('button',null,'chat-quant-action');
+    const quantPicker=make('details',null,'chat-quant-picker'),quantSummary=make('summary',null,'chat-quant-summary'),quantSummaryName=make('span',null,'chat-quant-summary-name'),quantSummaryBudget=make('span',null,'chat-quant-vram'),quantList=make('div',null,'chat-quant-list'),quantHeader=make('div',null,'chat-quant-list-head');
+    quantSummary.setAttribute('aria-label','Choose quantization');quantSummary.append(quantSummaryName,quantSummaryBudget,composerIcon(icons.chevron,12));
+    quantHeader.append(make('span','Quantization'),make('span','Est. VRAM'));quantList.setAttribute('role','listbox');quantList.setAttribute('aria-label','Muse Glimmer quantizations');
+    quantPicker.append(quantSummary,quantHeader,quantList);quantSelect.hidden=true;quantSelect.setAttribute('aria-hidden','true');quantSelect.tabIndex=-1;
+    quantLabel.append(make('span','Quantization','chat-quant-field-label'),quantPicker,quantSelect);
+    const quantRowsInMenu=()=>[...quantList.querySelectorAll('button[data-quant]')];
+    quantSummary.onkeydown=event=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();quantPicker.open=true;(quantRowsInMenu().find(b=>b.getAttribute('aria-selected')==='true')||quantRowsInMenu()[0])?.focus()}else if(event.key==='Escape'&&quantPicker.open){event.preventDefault();event.stopPropagation();quantPicker.open=false;}};
+    quantList.onkeydown=event=>{const items=quantRowsInMenu(),i=items.indexOf(document.activeElement);let next;if(event.key==='ArrowDown')next=Math.min(items.length-1,i+1);else if(event.key==='ArrowUp')next=Math.max(0,i-1);else if(event.key==='Home')next=0;else if(event.key==='End')next=items.length-1;else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();quantPicker.open=false;quantSummary.focus();return}else return;event.preventDefault();items[next]?.focus()};
+    quantPicker.addEventListener('toggle',()=>{if(quantPicker.open)quantRowsInMenu().find(b=>b.getAttribute('aria-selected')==='true')?.scrollIntoView({block:'nearest'})});
+    modelMenu.addEventListener('toggle',()=>{if(!modelMenu.open)quantPicker.open=false});
     quantAction.type='button';quantPanel.append(quantLabel,quantDetail,quantFit,quantAction);quantPanel.hidden=true;
     reasoningPanel.insertBefore(quantPanel,effortTrack);
     let previewMuse=false,quantPreview='',quantSignature='';
@@ -757,10 +771,14 @@
       if(!show)return;
       const signature=JSON.stringify(rows.map(row=>[quantId(row),row.quantization,row.id,row.status]));
       if(signature!==quantSignature){
-        quantSignature=signature;quantSelect.replaceChildren(...rows.map(row=>new Option(row.quantization+' — '+(quantReady(row)?'Installed':row.installable?'Not installed':row.status||'Unavailable'),quantId(row))));
+        quantSignature=signature;quantSelect.replaceChildren(...rows.map(row=>new Option(row.quantization+' · '+quantBudget(row)+' · '+quantStatus(row),quantId(row))));
+        quantList.replaceChildren(...rows.map(row=>{const pick=make('button',null,'chat-quant-row'),name=make('span',null,'chat-quant-row-name');pick.type='button';pick.dataset.quant=quantId(row);pick.setAttribute('role','option');
+          name.append(make('strong',row.quantization),make('small',quantStatus(row)));const badge=make('span',quantBadge(row),'chat-quant-vram');badge.title=quantBudget(row);pick.append(name,badge);
+          pick.setAttribute('aria-label',row.quantization+' '+quantStatus(row)+', '+quantBudget(row));pick.onclick=()=>{quantSelect.value=quantId(row);quantSelect.dispatchEvent(new Event('change'));quantPicker.open=false;quantSummary.focus()};return pick;}));
       }
       if(!rows.some(row=>quantId(row)===quantPreview))quantPreview=active?quantId(active):quantId(rows.find(row=>quantReady(row)&&row.quantization==='Q4_K_M')||rows.find(quantReady)||rows[0]);
       quantSelect.value=quantPreview;const row=rows.find(item=>quantId(item)===quantPreview);
+      if(!row)return;quantSummaryName.replaceChildren(make('strong',row.quantization),make('small',quantStatus(row)));quantSummaryBudget.textContent=quantBadge(row);quantSummaryBudget.title=quantBudget(row);for(const pick of quantRowsInMenu())pick.setAttribute('aria-selected',String(pick.dataset.quant===quantPreview));
       const weights=gib(row.weight_bytes),projector=gib(row.projector_bytes),total=gib(row.bytes),estimate=gib(row.vram_estimate_bytes);
       quantDetail.textContent=[weights?'Model weights '+weights:'',projector?'Vision projector '+projector:'',total?'Package '+total:'',estimate?'Estimated full-GPU memory '+estimate:''].filter(Boolean).join(' · ')||'Verified memory estimate unavailable.';
       quantFit.textContent=[row.fit,estimate?'Estimate includes context/projector/runtime overhead; CPU offload may use RAM and be slower.':'',row.id?'':row.status||'Not installed'].filter(Boolean).join(' ');
@@ -773,7 +791,7 @@
         quantAction.textContent='Install '+row.quantization;quantAction.disabled=!!selectedInstall;
         quantAction.onclick=()=>installModel(row,quantAction);
       }else{
-        quantAction.textContent='Unavailable';quantAction.disabled=true;quantAction.onclick=null;
+        quantAction.textContent=row.backend_checking||/checking/i.test(row.status||'')?'Checking Ollama…':'Unavailable';quantAction.disabled=true;quantAction.onclick=null;
       }
     }
     quantSelect.onchange=()=>{quantPreview=quantSelect.value;syncQuantization();};
@@ -838,7 +856,7 @@
         button.append(title,check);button.setAttribute('aria-pressed',String(Boolean(chosen)));
         button.onclick=()=>{
           previewMuse=true;quantPreview=activeQuant()?quantId(activeQuant()):'';
-          reasoningPanel.hidden=false;modelPanel.hidden=true;modelOptions.classList.add('chat-effort-menu');syncModel();quantSelect.focus();
+          reasoningPanel.hidden=false;modelPanel.hidden=true;modelOptions.classList.add('chat-effort-menu');syncModel();quantSummary.focus();
         };
         item.append(button);target.append(item);
       }
@@ -847,7 +865,8 @@
         const select=make('button',null,'chat-menu-row');
         const label=make('span',row.name),check=composerIcon(icons.check,14);
         check.classList.add('chat-menu-check');select.append(label,check);
-        select.disabled=!row.id;
+        select.type='button';select.disabled=!row.id&&!row.installable||(!row.id&&(!!selectedInstall||installPlanning));
+        if(row.installable&&!row.id){item.classList.add('chat-catalog-downloadable');select.onclick=()=>installModel(row,select);select.setAttribute('aria-label','Review installation for '+row.name);const detail=gib(row.bytes);if(detail)label.append(make('small',detail+' · Not installed'));}
         if(row.id){
           available.add(row.id);select.dataset.model=row.id;
           const existing=Array.from(models.options).find(option=>option.value===row.id);
@@ -860,7 +879,7 @@
         if(row.installable){
           const install=make('button','Install','chat-model-install');
           install.setAttribute('aria-label','Install '+row.name);
-          install.disabled=!!selectedInstall;
+          install.type='button';install.disabled=!!selectedInstall||installPlanning;
           install.onclick=()=>installModel(row,install);
           item.append(install);
         }
@@ -919,27 +938,34 @@
           if(active.startsWith('openai-local:')&&!valid.has(active)){
             showError('The connected chat model is unavailable. Choose another model or Auto before sending.');
           }
-          catalogRows=rows;connectedRows=local;renderModelCatalog();
+          catalogRows=rows;connectedRows=local;
+          for(const option of [...models.options])if(option.dataset.pendingModel==='true'){
+            const present=rows.find(row=>row.id===option.value);
+            if(present){option.textContent=present.name;delete option.dataset.pendingModel;}
+            else{const checking=rows.some(row=>row.backend_checking);option.textContent=checking?'Checking selected model…':'Unavailable selected model';}
+          }
+          renderModelCatalog();
         }
       }catch(error){installStatus.textContent=String(error)}
       finally{modelRefresh=false}
     }
     async function installModel(row, button) {
-      button.disabled=true;
+      if(selectedInstall||installPlanning)return;installPlanning=true;button.disabled=true;
       try{
         const plan=await pywebview.api.chat_model_install_plan(row.key);
+        const setup=plan.backend_setup?' This also installs the official Ollama '+plan.backend_setup.version+' runtime ('+(plan.backend_setup.bytes/1e9).toFixed(2)+' GB).':'';
         const update=plan.runtime_update?' This also installs Ollama '+plan.runtime_update.version+
           ' ('+(plan.runtime_update.bytes/1e9).toFixed(2)+' GB) for Creative Studio.':'';
-        if((!plan.already_downloaded||update)&&!await askPermission(
-          'Install '+row.name+(plan.already_downloaded?'':' ('+(plan.bytes/1e9).toFixed(2)+' GB)')+'?'+update))return;
-        const result=await window.studioStartOllamaDownload(plan,()=>pywebview.api.chat_model_install(row.key,plan.revision,true));
+        if((!plan.already_downloaded||update||setup)&&!await askPermission(
+          'Install '+row.name+(plan.already_downloaded?'':' ('+(plan.bytes/1e9).toFixed(2)+' GB)')+'?'+setup+update))return;
+        const result=await window.studioStartOllamaDownload(plan,()=>pywebview.api.chat_model_install(row.key,plan.revision,true,!!plan.backend_setup));
         installStatus.textContent=result;
         if(result==='Added to Tasks.') {
           selectedInstall={tag:plan.tag,previousChoice:preferredModel};renderModelCatalog();
           void trackInstall();
         }
       }catch(error){installStatus.textContent=String(error);showError(String(error))}
-      finally{button.disabled=false}
+      finally{installPlanning=false;if(button.isConnected)button.disabled=!!selectedInstall}
     }
     async function trackInstall() {
       if(!selectedInstall||!card.isConnected)return;
@@ -966,16 +992,16 @@
       reasoningPanel.hidden=showModels;modelPanel.hidden=!showModels;
       modelOptions.classList.toggle('chat-effort-menu',!showModels);
     }
-    modelSummary.onclick=()=>{if(!modelMenu.open){showModelPanel(!supportsReasoning()&&!museId(models.value));syncModel();void readModelCatalog()}};
+    modelSummary.onclick=()=>{if(!modelMenu.open){showModelPanel(chatSimple()||!supportsReasoning()&&!museId(models.value));syncModel();void readModelCatalog()}};
     switchModel.onclick=()=>{showModelPanel(true);syncModel();modelList.querySelector('[aria-pressed=true]')?.focus()};
     function syncModel(){
-      const control=modelEffortControl(),reasoningSupported=control.levels.length>0;
+      const control=modelEffortControl(),reasoningSupported=control.levels.length>0;pickerEffort.hidden=!reasoningSupported&&!museId(models.value);
       const muse=museId(models.value),variant=activeQuant(),inspecting=previewMuse&&!muse;
       effortHeader.hidden=effortTrack.hidden=inspecting||!reasoningSupported;
       effortLevels=control.levels;
       const position=effortLevels.findIndex(row=>row.value===effortPreference);
       const fallback=effortLevels.findLastIndex(row=>row.value<=effortPreference);
-      effort.max=String(Math.max(1,effortLevels.length));effort.value=String(Math.max(0,position>=0?position:fallback)+1);
+      effortTrack.dataset.levelCount=String(effortLevels.length);effort.max=String(Math.max(1,effortLevels.length));effort.value=String(Math.max(0,position>=0?position:fallback)+1);
       if(ticks.children.length!==effortLevels.length)ticks.replaceChildren(...effortLevels.map(()=>make('i')));
       const level=effortLevels[Number(effort.value)-1],levelLabel=level?.label||'';
       const effortLabel=control.kind==='native'?'Thinking depth':control.kind==='budget'?'Response budget':'General effort';
@@ -1004,7 +1030,7 @@
       for(const pick of permissionRows.querySelectorAll('button'))pick.setAttribute('aria-pressed',String(pick.dataset.mode===mode.value));
       const fullModelName=models.value==='llm'?(hasModelCatalog?'Auto':'Default'):models.selectedOptions[0]?.textContent||'Choose model';
       modelName.textContent=muse?'Muse Glimmer 1.5':fullModelName;
-      switchName.textContent=inspecting?museLabel:fullModelName;
+      switchName.textContent=inspecting?museLabel:muse&&models.selectedOptions[0]?.dataset.pendingModel==='true'?museLabel+' · '+(catalogRows.some(row=>row.backend_checking)?'Checking Ollama':'Choose quantization'):fullModelName;
       modelSummary.title=reasoningSupported?fullModelName+" ("+effortReadout.textContent+")":fullModelName;
       effortName.hidden=!reasoningSupported;
       effortName.textContent=levelLabel;

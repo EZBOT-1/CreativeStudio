@@ -241,6 +241,28 @@ class Catalog:
 
                 return False
 
+        if e.get('template'):
+            # Workflow checkpoints are shared with ComfyUI, not stored in a separate
+            # generic catalog installation directory. Verify their exact recorded sizes
+            # and the corresponding runtime; graph/inference validation is still separate.
+            records=e.get('template_files')
+            if not isinstance(records,list) or not records or not all(isinstance(record,dict) for record in records):return False
+            if e.get('source_verified') is not True or not free_eligible(e):return False
+            portable=self.root/'ComfyUI_windows_portable'
+            if e.get('pixel_runtime'):
+                runtime_ok=(portable/'ComfyUI/main.py').is_file() and (self.root/'Runtimes/pixel-comfy/Scripts/python.exe').is_file() and (self.root/'PixelBackends/runtime-ready.json').is_file()
+            else:
+                from runtime_setup import portable_comfy_ready
+                managed=self.root/'Runtimes/comfy'
+                runtime_ok=portable_comfy_ready(portable) or ((portable/'ComfyUI/main.py').is_file() and (managed/'Scripts/python.exe').is_file() and (managed/'device-selection.json').is_file())
+            if not runtime_ok:return False
+            for record in records:
+                if not isinstance(record,dict) or type(record.get('size')) is not int or record['size']<=0:return False
+                directory,name=record.get('directory'),record.get('destination_name')
+                if not all(isinstance(v,str) and v and '\\' not in v and ':' not in v and not PurePosixPath(v).is_absolute() and all(part not in ('.','..','') for part in v.split('/')) for v in (directory,name)):return False
+                if not model_file(portable/'ComfyUI/models'/directory/name,record['size']):return False
+            return True
+
         if e.get('legacy_id') in self.groups:
 
             if e['legacy_id']=='rig_ai' and not all((self.root/'UniRig'/path).is_file() for path in (

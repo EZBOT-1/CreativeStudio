@@ -1,21 +1,21 @@
 {
-  "version": "0.9.263",
+  "version": "0.9.268",
   "scope": "Exact retained frozen input files only; additional associated source and documentation are distinguished",
-  "frozen_input_manifest_sha256": "6e464dbe8fd0bfae384d26fb5cb0d6ef864100596fe7c1209d2e4f15fd9f7776",
-  "original_candidate_source_sha256": "ed2625b4130e994269488108afcfb8972e7a1809a36d2a33de8a5652f158acf9",
+  "frozen_input_manifest_sha256": "e434cd82c15820ef58bf4b096a2c6eb98090ed9e991e31eb07ac7126789a1677",
+  "original_candidate_source_sha256": "7c598b4f9f16c2ca67c009d90bd0cb56da26ee11b25f45418f9f4cecf6f91bca",
   "installer": {
-    "filename": "Creative Studio Setup 0.9.263.exe",
-    "bytes": 153974420,
-    "sha256": "1fa3f81e367d11049c1097445c89f675de41e44fd7b4e3e7697fd75458cfeb13",
+    "filename": "Creative Studio Setup 0.9.268.exe",
+    "bytes": 154016901,
+    "sha256": "4fad19cc80c9d9c8963f91fa3b1f783c91b384e6503954be9cda5436b816d547",
     "signature": "Not digitally signed"
   },
-  "original_input_count": 620,
-  "retained_count": 581,
+  "original_input_count": 621,
+  "retained_count": 582,
   "omitted_count": 39,
   "retained": [
     {
       "path": "CreativeStudio.iss",
-      "sha256": "30c33bda40e0617b9f2e2bb3d2e192f32f23cc0243a5e1e87a01b02aba5eda07",
+      "sha256": "ac384588a8a392b4f3339b89fb7810c919f1c82a74156143bda6646dc22d52f6",
       "bytes": 13835
     },
     {
@@ -109,9 +109,9 @@
       "bytes": 2807
     },
     {
-      "path": "studio/Release Notes 0.9.263.txt",
-      "sha256": "a62cc1b5b7caaaf4b34642e9f13c4cc9f842b0b68b399411ba4c00b894961199",
-      "bytes": 323
+      "path": "studio/Release Notes 0.9.268.txt",
+      "sha256": "19eb563854ab6b328682179c876addfd3387083b251b355908f55070e5234623",
+      "bytes": 408
     },
     {
       "path": "studio/Start-Creative-Studio.bat",
@@ -137,6 +137,11 @@
       "path": "studio/app_settings.py",
       "sha256": "30c7243f5b4b71e5a6903fef01cbb3d772dc07c98c1ba53227578caaec2ee20a",
       "bytes": 10558
+    },
+    {
+      "path": "studio/app_update_install.py",
+      "sha256": "9101bbd407ce2d22f7920b9ae1d670b4e9ba5908b0b2d3f7b170d8c562c25541",
+      "bytes": 12387
     },
     {
       "path": "studio/appearance_editor.js",
@@ -1505,13 +1510,13 @@
     },
     {
       "path": "studio/catalog.js",
-      "sha256": "88a6bfd93c98923d0cdebe81f1da17e80832232239244c04abc4488b057ac383",
-      "bytes": 126573
+      "sha256": "60b774eeaf116915ea410b6f6d1046b317af06a25d99e19b89e221cbca7c35c0",
+      "bytes": 128710
     },
     {
       "path": "studio/catalog_service.py",
-      "sha256": "d19181cfeb5aaa435f2667a8636fa4659c63755fef88ee9d7423f59518cd6176",
-      "bytes": 71065
+      "sha256": "607780f07127b1051c0d1a06dc853ce6a66e8592c870cb970d795beb209e6987",
+      "bytes": 72901
     },
     {
       "path": "studio/character_library.py",
@@ -1530,8 +1535,8 @@
     },
     {
       "path": "studio/chat.js",
-      "sha256": "4857c75e1fd0c36f15d2f5b9d412095249ecef7ed5a8e1c975e7abbd7cf3bd1f",
-      "bytes": 177003
+      "sha256": "73848c5df7d832b453610f24c75d27ad09ffe0c3fd3e8a82b78d10911d4f4b9c",
+      "bytes": 182304
     },
     {
       "path": "studio/chat_attachments.py",
@@ -1580,8 +1585,8 @@
     },
     {
       "path": "studio/chat_model_registry.py",
-      "sha256": "0a6612767b697744cfbca779caeda81050140aefacb3a046a46ce1c1033feffc",
-      "bytes": 9521
+      "sha256": "d57e8a33d27b4369d43030e5bf7ee640dee3386b261854b2782284848f1d3ca7",
+      "bytes": 9632
     },
     {
       "path": "studio/chat_service.py",
@@ -1645,8 +1650,8 @@
     },
     {
       "path": "studio/comfy_weight_loading.py",
-      "sha256": "0dcf142937bda99e493e1862c1d544644ecd420be818e6ac960dedaa5c2521dc",
-      "bytes": 6961
+      "sha256": "6f337bc9f0201de46720d34ff1048a14a57e734b7306c9751609e453637e1f9f",
+      "bytes": 6966
     },
     {
       "path": "studio/creative_model_target.py",
@@ -2320,8 +2325,8 @@
     },
     {
       "path": "studio/readable.css",
-      "sha256": "6067dbd5b7f97ac34f3af446c708974d2ceb5ed314dc6103683c68fd06585c81",
-      "bytes": 220059
+      "sha256": "1d3e9cab8cbfc6a236ec3a31be150a8365af6acccb4b71da4eb19aa854e6bae8",
+      "bytes": 227058
     },
     {
       "path": "studio/recommended_models.js",
@@ -2355,8 +2360,8 @@
     },
     {
       "path": "studio/rife422_worker.py",
-      "sha256": "ab8ce0696cd9c699b977592daf78caea6e12b5cda1d889be6e9010fc7f7dc623",
-      "bytes": 1958
+      "sha256": "ad1b8afae37db2e3498d64a110f3ba22f473853263376006f871e5f02a1fe61f",
+      "bytes": 1995
     },
     {
       "path": "studio/rife_warp.py",
@@ -2420,8 +2425,8 @@
     },
     {
       "path": "studio/runtime_setup.py",
-      "sha256": "167834dbb4ce7fb9d3ca940bed4e83fab67f90ef57711ee4bcb1a7d53215fbbd",
-      "bytes": 47752
+      "sha256": "0b4df0c626d3881ba898abee04662c90bfb175b137fc4a63a69ae73313f2ad64",
+      "bytes": 48806
     },
     {
       "path": "studio/save_locations.py",
@@ -2490,13 +2495,13 @@
     },
     {
       "path": "studio/studio-version.ini",
-      "sha256": "77aa2a380a36e10fe1bc18383318aad021d1a68f6670449f121bcb299fad83f4",
+      "sha256": "042353e52f20f3dfec155f18bf68ca564761d5d9afbfb0a359d88115b4f340fd",
       "bytes": 36
     },
     {
       "path": "studio/studio.py",
-      "sha256": "853d4e3cd03805b458b86732c3802fb4218b5dfbece109be7ed7bc1e61fd7d38",
-      "bytes": 462592
+      "sha256": "15990dd34afaf01818944653bd3c771ff17bace72b3c933f0abd4a0b6da4f74d",
+      "bytes": 466059
     },
     {
       "path": "studio/studio_components.js",
@@ -2530,8 +2535,8 @@
     },
     {
       "path": "studio/studio_shell.js",
-      "sha256": "ce92fcb2922b0690a5e9eda8ee7db8171538998c161c34c69726706be582c920",
-      "bytes": 70798
+      "sha256": "93f98f8fb44d5bd13ecb5e6c4c38694fd7ea7d00e459dd16c50443eb2fc440ae",
+      "bytes": 71109
     },
     {
       "path": "studio/studio_tutorial_guides.js",
@@ -2675,8 +2680,8 @@
     },
     {
       "path": "studio/training_media_studio.js",
-      "sha256": "ba0c277ba1d6164955f1038d3fe81cb8b763f1fa6b31eb2b22f2d50ceaf5ea4a",
-      "bytes": 5657
+      "sha256": "fd0b3d3b912efd4192d6982698dd249fc890c4b30183e38b8f25ccfdf9a09716",
+      "bytes": 5832
     },
     {
       "path": "studio/training_model_catalog.js",
@@ -2805,8 +2810,8 @@
     },
     {
       "path": "studio/windows_integration.py",
-      "sha256": "77bae85f290f68879e6982c3515f1f4003eaf98dce70aab0335a28fcb01cfd26",
-      "bytes": 22634
+      "sha256": "7cc31c5c73239743193866514e2e82e21c900bbb9822501108138c72691312d6",
+      "bytes": 23004
     },
     {
       "path": "studio/workflow_canvas.js",

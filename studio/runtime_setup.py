@@ -363,9 +363,15 @@ class Setup:
                 (managed.parent.parent/'device-selection.json').write_text(json.dumps(choice),encoding='utf-8')
         workflow=base/'ComfyUI/user/default/workflows/Pixal3D-TRELLIS2.json';workflow.parent.mkdir(parents=True,exist_ok=True)
         if not workflow.exists():shutil.copy2(self.app/'assets/Pixal3D-TRELLIS2.json',workflow)
-    def llm(self):
+    def llm(self,reviewed=None):
         base=self.root/'Ollama';exe=base/'ollama.exe'
-        if not exe.is_file():self.unzip(self.release_asset('ollama/ollama',lambda n:n=='ollama-windows-amd64.zip'),base)
+        if not exe.is_file():
+            if reviewed is None:archive=self.release_asset('ollama/ollama',lambda n:n=='ollama-windows-amd64.zip')
+            else:
+                if reviewed!=ollama_chat_setup_plan():raise ValueError('The official Ollama release changed; review the setup again.')
+                archive=self.download(reviewed['url'],reviewed['name'],reviewed['sha256'])
+                if archive.stat().st_size!=reviewed['bytes']:raise ValueError('Ollama archive size did not match the reviewed release.')
+            self.unzip(archive,base)
         from model_storage import assistant_weights, managed_folder
         model=assistant_weights(self.root,self.app)
         if not model.is_file():return
@@ -661,6 +667,22 @@ def install_components(app, state, event, components):
     if event.is_set():
         raise Cancelled()
     return failures, skipped
+
+def ollama_chat_setup_plan():
+    """Pin reviewed official Windows runtime bytes before accepting model setup."""
+    import re
+    with requests.get('https://api.github.com/repos/ollama/ollama/releases/latest',timeout=(5,15),allow_redirects=False) as response:
+        response.raise_for_status();release=response.json()
+    tag=release.get('tag_name','')
+    if not isinstance(tag,str) or not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+',tag) or release.get('draft') or release.get('prerelease'):
+        raise ValueError('No verified stable Windows Ollama release was found.')
+    name='ollama-windows-amd64.zip';url='https://github.com/ollama/ollama/releases/download/'+tag+'/'+name
+    assets=[a for a in release.get('assets',[]) if a.get('name')==name and a.get('browser_download_url')==url and a.get('state')=='uploaded']
+    if len(assets)!=1:raise ValueError('The official Windows Ollama archive is unavailable.')
+    asset=assets[0];digest=asset.get('digest','');size=asset.get('size')
+    if not isinstance(digest,str) or not re.fullmatch(r'sha256:[a-fA-F0-9]{64}',digest) or type(size) is not int or not 0<size<8*1024**3:
+        raise ValueError('The Ollama archive has no verified size and SHA-256.')
+    return {'version':tag[1:],'name':name,'url':url,'sha256':digest[7:].lower(),'bytes':size}
 
 def setup_plan(kind,root,app):
     if kind=='pixel':

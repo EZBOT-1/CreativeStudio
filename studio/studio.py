@@ -9362,15 +9362,11 @@ class Api(TrainingStudioApi):
 
 
 
-            from transcribe_worker import installed
+            from transcribe_worker import installed as whisper_installed
 
-
-
-            rows=installed('Transcription')
-
-
-
-            if installed(root):rows.insert(0,{'id':'whisper-tiny-en','name':'Whisper Tiny English'})
+            rows=list(installed('Transcription'))
+            if whisper_installed(root) and not any(row['id'].removeprefix('catalog:')=='whisper-tiny-en' for row in rows):
+                rows.insert(0,{'id':'whisper-tiny-en','name':'Whisper Tiny English'})
 
 
 
@@ -12908,6 +12904,23 @@ class Api(TrainingStudioApi):
         from app_release_updates import open_release
         return open_release(APP_DIR,tag)
 
+    def _app_update_job(self):
+        if not hasattr(self,'_app_update_service'):
+            from app_update_install import UpdateJob,launch_after_exit
+            def busy():return any(row.get('status') in ('running','queued','paused') for row in gpu_tasks.snapshot()) or bool(state.get('running')) or getattr(self,'component_setup',{}).get('status')=='running'
+            self._app_update_service=UpdateJob(APP_DIR,busy,lambda path,row:launch_after_exit(APP_DIR,path,row,getattr(self,'_app_update_quit',None)))
+        return self._app_update_service
+
+    def app_release_install(self,tag,approved=False):
+        return self._app_update_job().start(tag,approved)
+
+    def app_release_install_status(self):
+        return self._app_update_job().snapshot()
+
+    def app_release_install_cancel(self):
+        return self._app_update_job().cancel()
+
+
     def model_updates(self,detailed=False):
 
         from ollama_library import candidates,verify,MUSE_REPO
@@ -13276,90 +13289,51 @@ class Api(TrainingStudioApi):
 
 
     def chat_model_install_plan(self,key):
-
-
-
-        from ollama_library import catalog_snapshot
-
-
-
+        from ollama_library import catalog_snapshot, verify, runtime_requirement, QWEN4_TAG
         rows={row['key']:row for row in catalog_snapshot(APP_DIR,hardware.snapshot())}
-
-
-
         if key not in rows:raise ValueError('Choose a model from the verified Chat catalog.')
-
-
-
         if not hasattr(self,'ollama_catalog_rows'):self.ollama_catalog_rows={}
-
-
-
         self.ollama_catalog_rows[key]=rows[key]
-
-
-
-        plan=self.ollama_catalog_plan(key)
-
-
-
-        if not ollama_executable().is_file():raise ValueError('Set up Ollama from Setup checks first.')
-
-
-
+        if not hasattr(self,'chat_backend_setup_plans'):self.chat_backend_setup_plans={}
+        self.chat_backend_setup_plans.pop(key,None)
+        if not ollama_executable().is_file():
+            from runtime_setup import ollama_chat_setup_plan
+            backend=ollama_chat_setup_plan();plan=verify(rows[key],hardware.snapshot())
+            if plan.get('state')!='Verified' or not plan.get('compatible'):raise ValueError('The selected model does not have a verified compatible download.')
+            if runtime_requirement(plan,backend['version']):raise ValueError('The current verified Ollama runtime does not support that model yet.')
+            store=ollama_store();parent=store
+            while not parent.exists() and parent.parent!=parent:parent=parent.parent
+            if shutil.disk_usage(parent).free<plan['bytes']+2*backend['bytes']+1_000_000_000:raise ValueError('More free disk space is required for this model and its runtime.')
+            self.ollama_catalog_rows[key]=plan;self.chat_backend_setup_plans[key]=(plan['revision'],backend)
+            return dict(plan,backend_setup={'version':backend['version'],'bytes':backend['bytes']},already_downloaded=False)
         from chat_model_registry import installed_tags
-
-
-
-        if plan['tag'] in installed_tags():
-
-
-
-            return dict(plan,already_downloaded=True)
-
-
-
-        storage=ollama_store()
-
-
-
-        free=shutil.disk_usage(storage if storage.is_dir() else root/'Ollama').free
-
-
-
-        if free<plan['bytes']+1_000_000_000:
-
-
-
-            raise ValueError('This model needs more free disk space on the Ollama drive.')
-
-
-
+        try:tags=installed_tags()
+        except (requests.RequestException,ValueError,OSError):
+            start_services(11435)
+            tags=None
+            for _ in range(20):
+                try:tags=installed_tags();break
+                except (requests.RequestException,ValueError,OSError):time.sleep(.5)
+            if tags is None:raise ValueError('Ollama is still starting. Try Install again shortly.')
+        plan=self.ollama_catalog_plan(key)
+        if plan['tag'] in tags:return dict(plan,already_downloaded=True)
+        storage=ollama_store();parent=storage
+        while not parent.exists() and parent.parent!=parent:parent=parent.parent
+        if shutil.disk_usage(parent).free<plan['bytes']+1_000_000_000:raise ValueError('This model needs more free disk space on the Ollama drive.')
         return plan
 
 
 
-    def chat_model_install(self,key,revision,approved=False):
-
-
-
+    def chat_model_install(self,key,revision,approved=False,setup_approved=False):
         if approved is not True:raise PermissionError('Approve the specific model download first.')
-
-
-
         row=getattr(self,'ollama_catalog_rows',{}).get(key)
-
-
-
-        if not row or row.get('revision')!=revision or row.get('state')!='Verified' or not row.get('compatible'):
-
-
-
-            raise ValueError('Verify the model and review its download size first.')
-
-
-
-        return self._ollama_catalog_queue([row],'chat-install')
+        if not row or row.get('revision')!=revision or row.get('state')!='Verified' or not row.get('compatible'):raise ValueError('Verify the model and review its download size first.')
+        backend=None
+        if not ollama_executable().is_file():
+            reviewed=getattr(self,'chat_backend_setup_plans',{}).get(key)
+            if setup_approved is not True or not reviewed or reviewed[0]!=revision:raise PermissionError('Review and approve the Ollama runtime setup first.')
+            backend=reviewed[1]
+        return self._ollama_catalog_queue([row],'chat-install',backend_setup=backend)
 
 
 
@@ -13551,7 +13525,7 @@ class Api(TrainingStudioApi):
 
 
 
-    def _ollama_catalog_queue(self,rows,action,*,task_panel_visible=True):
+    def _ollama_catalog_queue(self,rows,action,*,task_panel_visible=True,backend_setup=None):
 
 
 
@@ -13727,7 +13701,12 @@ class Api(TrainingStudioApi):
 
 
 
-                    if not ollama_executable().is_file():raise ValueError('Install the Ollama backend first.')
+                    if not ollama_executable().is_file():
+                        if action!='chat-install' or not backend_setup:raise ValueError('Install the Ollama backend first.')
+                        from runtime_setup import Setup
+                        state.update(message='Installing the reviewed Ollama runtime…',overall_percent=None)
+                        Setup(APP_DIR,state,event,approved=True).llm(backend_setup)
+                        if not ollama_executable().is_file():raise RuntimeError('Ollama setup did not produce a usable executable.')
 
 
 
@@ -22817,6 +22796,11 @@ if __name__ == '__main__':
     from startup_preferences import should_start_hidden,auto_start_connections
     start_hidden=should_start_hidden(load(APP_DIR),sys.argv,os.name)
     window=webview.create_window('Creative Studio',str(shell),js_api=api,width=1350,height=850,min_size=(900,600),hidden=start_hidden)
+    def quit_for_app_update():
+        from windows_integration import request_update_quit
+        request_update_quit(window.native)
+    api._app_update_quit=quit_for_app_update
+
     connection_start_once=threading.Event()
     def start_saved_connections(*args):
         if connection_start_once.is_set() or shutdown_requested.is_set():return

@@ -16,7 +16,8 @@
       const wrap=e('label',null,'training-label');wrap.append(e('span',title),input);parent.append(wrap);return input;
     }
     async function load() {
-      [capabilities,catalog]=await Promise.all([api('training_media_status'),api('training_media_voice_list')]);
+      const [info,rows]=await Promise.all([api('training_media_status'),api('training_media_voice_list')]);
+      if(!info||typeof info!=='object'||!Array.isArray(rows))throw Error('Could not load local training media information. Try reopening this tab.');capabilities=info;catalog=rows;
     }
     async function act(work) {
       if(busy)return;

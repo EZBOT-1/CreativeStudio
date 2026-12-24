@@ -120,7 +120,7 @@ def selector_rows(app, hardware, installed, reachable, tested=None, sizes=None, 
             used.add(existing)
         if revision:
             used_digests.add(revision)
-        engine_block = runtime_requirement(row,version) if not existing else ''
+        engine_block = runtime_requirement(row,version) if not existing and reachable else ''
         if key==QWEN4_TAG:
             summary='Qwenâ€™s multimodal mixture-of-experts release. The Q4_K_M package is about 37 GB.'
         check=(tested or {}).get('ollama:'+existing,{}) if existing else {}
@@ -133,7 +133,8 @@ def selector_rows(app, hardware, installed, reachable, tested=None, sizes=None, 
                      'status': 'Installed · last test failed' if failed else 'Installed' if existing else 'Checking Ollama' if not reachable else
                      engine_block or row.get('fit', row['state']) if engine_block or row.get('state') != 'Verified' or not row.get('compatible') else 'Not installed',
                      'fit': engine_block or row.get('fit'),
-                     'installable': reachable and (not engine_block or key==QWEN4_TAG) and not existing and row.get('state') == 'Verified' and row.get('compatible') is True,
+                     'installable': (not engine_block or key==QWEN4_TAG) and not existing and row.get('state') == 'Verified' and row.get('compatible') is True,
+                     'backend_setup_required':not backend, 'backend_checking':not reachable and bool(backend),
                      **{k:row[k] for k in ('family','family_name','quantization','quantization_group','quantization_tier','weight_bytes','projector_bytes','vram_estimate_bytes','reasoning_supported','license') if k in row},
                      **((controls.get(existing) or local_controls({},existing)) if existing else {})})
     for name, digest in installed.items():

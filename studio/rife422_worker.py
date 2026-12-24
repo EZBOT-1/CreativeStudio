@@ -21,7 +21,7 @@ def interpolate(weights, source, output):
         meta = next(frames)
         width, height = meta['size']
         writer = ffmpeg.write_frames(output, (width, height), fps=2*meta['fps'],
-                                     macro_block_size=1, pix_fmt_out='yuv444p', audio_path=source,
+                                     macro_block_size=1, pix_fmt_out='yuv444p', audio_path=source if meta.get('audio_codec') else None,
                                      audio_codec='aac')
         try:
             writer.send(None)

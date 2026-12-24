@@ -1,0 +1,4 @@
+CreativeStudio 0.9.268
+- Cleaner Manage Models workspace: all categories visible in wide layouts, compact workflow dependencies, and relevant-only GameAsset setup panel. Existing models and setup controls are preserved.
+- Narrow desktop screens now automatically use a compact sidebar, keep headings and system metrics readable, and preserve wide-window sidebar preference.
+- Includes all 0.9.267 fixes.

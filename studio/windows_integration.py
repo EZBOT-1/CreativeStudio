@@ -352,6 +352,7 @@ def _attach_close_behavior(form, tray, quit_item, resize_enabled, hide_to_tray, 
     form.Resize+=on_resize
     form.FormClosing+=on_close
     quit_item.Click+=explicit_quit
+    return explicit_quit
 
 
 def _native_tray_registered(tray):
@@ -364,6 +365,13 @@ def _native_tray_registered(tray):
         # Fail closed: keep a taskbar button if the shell cannot be verified.
         return False
 
+
+_update_quit_callbacks={}
+def request_update_quit(form):
+    from System import Action
+    callback=_update_quit_callbacks.get(form)
+    if not callback:raise RuntimeError('The desktop window is not ready for updating.')
+    form.BeginInvoke(Action(callback))
 
 def install_tray(form, enabled, *, directory=None, choose=_choose_close_behavior,
                  brand_icon=None, registration_check=_native_tray_registered, start_hidden=False):
@@ -441,6 +449,7 @@ def install_tray(form, enabled, *, directory=None, choose=_choose_close_behavior
 
     def dispose(*_):
         _tray_instances.pop(form,None)
+        _update_quit_callbacks.pop(form,None)
         tray.Visible=False
         tray.Dispose()
         menu.Dispose()
@@ -448,7 +457,7 @@ def install_tray(form, enabled, *, directory=None, choose=_choose_close_behavior
 
     show.Click+=restore
     tray.DoubleClick+=restore
-    _attach_close_behavior(form,tray,quit_app,minimize,hide_to_tray,directory=directory,choose=choose)
+    _update_quit_callbacks[form]=_attach_close_behavior(form,tray,quit_app,minimize,hide_to_tray,directory=directory,choose=choose)
     form.FormClosed+=dispose
     _tray_instances[form]=tray
     if start_hidden and not hide_to_tray():

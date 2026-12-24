@@ -5,7 +5,7 @@
 <h1 align="center">CreativeStudio</h1>
 <p align="center"><strong>Your all-in-one local AI creative suite.</strong></p>
 <p align="center">
-  <a href="https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.263"><strong>Download for Windows</strong></a> ·
+  <a href="https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.268"><strong>Download for Windows</strong></a> ·
   <a href="#release-trailer">Watch the trailer</a> ·
   <a href="https://github.com/EZBOT-1/CreativeStudio/issues">Share feedback</a>
 </p>
@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/f20d345a-bd94-4420-8745-55bfad8abd06
 
 ## Built around your hardware
 
-- **GitHub updates:** Get notified when a newer Windows installer is published or check manually at the top of Settings > General. Download and install it when you are ready.
+- **GitHub updates:** Get notified when a newer Windows installer is published or check manually at the top of Settings > General. Choose Install Update to download and verify the installer; Windows may ask for approval before installation.
 - **Local AI:** Run supported models on your own computer.
 - **One model library:** Discover and manage models, downloads and compatible backends.
 - **Creative control:** Choose the tools and settings that fit your project.
@@ -40,7 +40,7 @@ https://github.com/user-attachments/assets/f20d345a-bd94-4420-8745-55bfad8abd06
 
 ## Get started
 
-**[Download CreativeStudio v0.9.263](https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.263)** — Windows x64 beta
+**[Download CreativeStudio v0.9.268](https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.268)** — Windows x64 beta
 
 1. Open the release and download the Windows installer.
 2. Launch CreativeStudio and choose your workspace mode.
@@ -51,7 +51,7 @@ Model downloads and initial setup may require an internet connection. GPU and me
 
 ## Explore the project
 
-This repository shares the application source for v0.9.263, including the desktop interface, model management, chat, workflow tools, and backend integrations. You can explore how CreativeStudio works and review the code directly.
+This repository shares the application source for v0.9.268, including the desktop interface, model management, chat, workflow tools, and backend integrations. You can explore how CreativeStudio works and review the code directly.
 
 - [Build and setup guide](BUILD.md)
 - [Application source](studio/)
@@ -70,9 +70,9 @@ CreativeStudio is in active beta, and community feedback makes a difference. If 
 
 The Windows installer is currently unsigned. Windows may display a publisher warning; review the release and verify the installer checksum before running it.
 
-- Version: v0.9.263 (Beta)
-- Installer size: 153,974,420 bytes
-- SHA-256: `1FA3F81E367D11049C1097445C89F675DE41E44FD7B4E3E7697FD75458CFEB13`
+- Version: v0.9.268 (Beta)
+- Installer size: 154,016,901 bytes
+- SHA-256: `4FAD19CC80C9D9C8963F91FA3B1F783C91B384E6503954BE9CDA5436B816D547`
 
 Third-party models, code and dependencies have their own applicable licenses. See the [license notice](LICENSE-NOTICE.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
 

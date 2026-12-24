@@ -2414,3 +2414,78 @@ main>header{position:relative;z-index:1000}
 .studio-live-job>small{display:block;color:var(--muted);font-size:.72rem;margin-top:4px;font-variant-numeric:tabular-nums}
 .studio-live-job[data-status=failed] .studio-live-job-head>span{color:#ff7777}
 @media(prefers-reduced-motion:reduce){.studio-live-job .studio-progress-sweep,.studio-live-job .chat-waiting-text{animation:none!important}}
+
+/* Compact, connected install rows and containment of the quantization controls. */
+.chat-model-menu .chat-model-options{box-sizing:border-box;max-width:calc(100vw - 24px)}
+.chat-model-menu .chat-model-options:has(.chat-quant-panel:not([hidden])){width:min(365px,calc(100vw - 24px))}
+.chat-reasoning-panel,.chat-quant-panel{min-width:0;max-width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr)}
+.chat-quant-panel>label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;max-width:100%}
+.chat-quant-panel select,.chat-quant-panel .chat-quant-action{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chat-quant-detail{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.chat-catalog-option.chat-catalog-downloadable{display:flex;align-items:stretch;gap:0;border:1px solid var(--line);background:var(--raised);border-radius:calc(9px * var(--studio-round-scale,1));overflow:hidden;margin:2px 0;min-width:0}
+.chat-catalog-downloadable>.chat-menu-row{flex:1;min-width:0;border-radius:0!important;text-align:left;background:transparent!important}
+.chat-catalog-downloadable>.chat-menu-row>span{min-width:0;overflow-wrap:anywhere}
+.chat-catalog-downloadable>.chat-model-install{margin:0!important;border:0;border-inline-start:1px solid var(--line);border-radius:0!important;align-self:stretch;padding:5px 10px;flex:none}
+.chat-catalog-downloadable:is(:hover,:focus-within){border-color:var(--accent)}
+.chat-effort-track[data-level-count="2"] .chat-effort-thumb,.chat-effort-track[data-level-count="3"] .chat-effort-thumb{width:30px;height:30px}
+
+/* Quantization is an accessible themed list, not a native popover that escapes the chat menu. */
+.chat-quant-field{min-width:0;display:grid;gap:6px;color:var(--text);font-size:.78rem}
+.chat-quant-field-label{font-weight:650;color:var(--muted)}
+.chat-quant-panel select[hidden]{display:none!important}
+.chat-quant-picker{min-width:0;max-width:100%;border:1px solid var(--line);border-radius:calc(10px * var(--studio-round-scale,1));background:var(--panel);overflow:hidden}
+.chat-quant-summary{list-style:none;display:flex;align-items:center;gap:8px;padding:7px 8px;cursor:pointer;font-size:.8rem;min-width:0}
+.chat-quant-summary::-webkit-details-marker{display:none}
+.chat-quant-summary-name,.chat-quant-row-name{display:grid;min-width:0;flex:1;gap:2px;text-align:left}
+.chat-quant-summary-name strong,.chat-quant-row-name strong{font-weight:650;min-width:0;overflow-wrap:anywhere;font-size:.8rem}
+.chat-quant-summary-name small,.chat-quant-row-name small{color:var(--muted);font-size:.68rem;line-height:1.18}
+.chat-quant-vram{flex:none;white-space:nowrap;color:var(--text);font-size:.73rem;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--accent) 10%,var(--raised));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));padding:4px 7px;border-radius:6px}
+.chat-quant-picker[open] .chat-quant-summary{border-bottom:1px solid var(--line)}
+.chat-quant-picker[open] .chat-quant-summary>svg{transform:rotate(180deg)}
+.chat-quant-list-head{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.67rem;padding:6px 9px 3px}
+.chat-quant-list{max-height:min(240px,34vh);overflow:auto;display:grid;gap:1px;padding:3px 4px 5px;overscroll-behavior:contain}
+.chat-quant-list .chat-quant-row{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;width:100%;min-height:37px;padding:5px 6px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text)}
+.chat-quant-list .chat-quant-row:hover,.chat-quant-list .chat-quant-row:focus-visible{background:var(--raised);border-color:var(--line)}
+.chat-quant-list .chat-quant-row[aria-selected=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panel));border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.chat-model-menu .chat-model-options:has(.chat-quant-picker[open]){max-height:min(80vh,580px);overflow-y:auto;overflow-x:hidden}
+
+/* Model library navigation: keep contextual setup compact and preserve the full list. */
+.model-library .model-library-option-row>.compact-workflow-dependencies{
+ flex:0 1 auto;max-width:100%;min-width:0;padding:7px 10px;margin:0;background:transparent;border:1px solid var(--line);
+ border-radius:calc(8px * var(--studio-round-scale,1));
+}
+.model-library .model-library-option-row>.compact-workflow-dependencies[open]{
+ flex:1 1 100%;background:var(--panel);
+}
+.model-library .model-library-option-row>.compact-workflow-dependencies summary{font-size:.84rem;line-height:20px;min-height:20px;font-weight:500}
+.model-library .model-library-option-row{gap:8px;margin-bottom:10px}
+.model-library .gameasset-library-card:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:10px 12px;margin:0 0 8px
+}
+.model-library .gameasset-library-card[hidden]{display:none!important}
+.model-library .gameasset-library-meta{min-width:0;overflow-wrap:anywhere}
+.model-library .gameasset-library-meta h3{margin:0 0 3px;font-size:.94rem}
+.model-library .gameasset-library-meta p{margin:0;font-size:.81rem;line-height:1.35}
+.model-library .gameasset-library-card button{min-height:32px;padding:5px 10px;white-space:normal;max-width:100%}
+@media(min-width:1100px){.model-library .library-tabs{flex-wrap:wrap;overflow-x:visible;row-gap:4px}.model-library .library-tabs>button{padding:4px 8px;min-height:30px;font-size:.83rem}}
+@media(max-width:520px){.model-library .gameasset-library-card:not([hidden]){grid-template-columns:minmax(0,1fr)}.model-library .gameasset-library-card button{justify-self:start}}
+
+/* At phone-sized desktop widths, preserve the user's wide-window sidebar preference. */
+@media(max-width:600px){
+ body.sidebar-compact{--sidebar-width:60px}
+ body.sidebar-compact>aside{padding-inline:6px}
+ body.sidebar-compact .tool-row>.nav{min-height:34px;padding:6px}
+ main>header{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:10px 12px}
+ main>header>div:first-child{grid-column:1/-1;grid-row:1;min-width:0}
+ main>header>.studio-system-disclosure{grid-column:1;grid-row:2;min-width:0}
+ main>header>.studio-header-tools{grid-column:2;grid-row:2;min-width:0;gap:5px}
+ main>header #title{overflow-wrap:normal;word-break:normal}
+ main>header #subtitle{white-space:normal;text-overflow:clip;overflow:visible}
+ main>header .studio-system-strip{gap:3px 5px;padding:4px 7px}
+ main>header .studio-system-disclosure>.studio-live{inset-inline-start:0;inset-inline-end:auto;width:min(290px,calc(100vw - 80px))}
+}
+@media(max-width:600px){
+ main>header .studio-system-strip>.studio-system-chips,main>header .studio-system-strip .studio-stat-group{min-width:0;max-width:100%;flex-wrap:wrap}
+ main>header .studio-system-strip .studio-stat-chip{min-width:0;padding:2px 3px}
+ main>header .studio-system-strip .studio-stat-chip small{font-size:10px;letter-spacing:0}
+}
