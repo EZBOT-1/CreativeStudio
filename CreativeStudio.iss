@@ -1,7 +1,7 @@
 [Setup]
 AppId={{43AE3477-33CB-4E19-959C-080027F94C61}
 AppName=Creative Studio
-#define StudioVersion "0.9.282"
+#define StudioVersion "0.9.283"
 #ifndef StudioDist
   #define StudioDist "studio-dist"
 #endif
@@ -87,7 +87,7 @@ Source: "studio\Release Notes 0.9.199.txt"; DestDir: "{app}"; Flags: ignoreversi
 
 Source: "studio\Release Notes 0.9.200.txt"; DestDir: "{app}"; Flags: ignoreversion
 
-Source: "studio\Release Notes 0.9.282.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.283.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
 Type: files; Name: "{app}\CreativeStudio-Web.exe"

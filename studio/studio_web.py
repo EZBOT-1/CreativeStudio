@@ -20,7 +20,7 @@ import threading
 import time
 from urllib.parse import parse_qs, quote, urlsplit
 
-def phone_glb_preview_supported(stream):
+def phone_glb_preview_supported(stream, *, properties=False):
     """Bounded, embedded GLB 2.0 preview. Downloads are not restricted by this validator."""
     from io import BytesIO
     from struct import unpack
@@ -132,8 +132,55 @@ def phone_glb_preview_supported(stream):
         for mesh in meshes:
             primitives+=len(records(mesh,'primitives',512))
             if primitives>1024:return False
+        if properties:
+            # Counts and bounds are declared GLB mesh data, not an inspection of
+            # decoded positions, deduplicated vertices, or transformed scene.
+            import math
+            accessors=records(gltf,'accessors',4096)
+            vertex_entries=triangle_count=0
+            triangles_known=bounds_known=True
+            lower,upper=[float('inf')]*3,[float('-inf')]*3
+            def vector(value):
+                return (isinstance(value,list) and len(value)==3 and all(
+                    type(v) in (int,float) and -1e30<=v<=1e30 and math.isfinite(v) for v in value))
+            for mesh in meshes:
+                for primitive in mesh['primitives']:
+                    attributes=primitive.get('attributes')
+                    if not isinstance(attributes,dict):return False
+                    pos=attributes.get('POSITION')
+                    if not integer(pos,0,len(accessors)-1):return False
+                    row=accessors[pos]
+                    if row.get('type')!='VEC3':return False
+                    count=row['count'];vertex_entries+=count
+                    low,high=row.get('min'),row.get('max')
+                    if vector(low) and vector(high) and all(a<=b for a,b in zip(low,high)):
+                        lower=[min(a,b) for a,b in zip(lower,low)]
+                        upper=[max(a,b) for a,b in zip(upper,high)]
+                    else:bounds_known=False
+                    if 'indices' in primitive:
+                        ref=primitive['indices']
+                        if not integer(ref,0,len(accessors)-1):return False
+                        idx=accessors[ref]
+                        if idx.get('type')!='SCALAR' or idx.get('componentType') not in (5121,5123,5125):return False
+                        count=idx['count']
+                    mode=primitive.get('mode',4)
+                    if not integer(mode,0,6):return False
+                    if mode==4:
+                        if count%3 or count<3:return False
+                        triangle_count+=count//3
+                    elif mode in (5,6):
+                        if count<3:return False
+                        triangle_count+=count-2
+                    else:triangles_known=False
+            if not primitives:return False
+            return {'format':'GLB 2.0','size_bytes':size,'mesh_count':len(meshes),
+                    'primitive_count':primitives,'vertex_entries':vertex_entries,
+                    'triangle_count':triangle_count if triangles_known else None,
+                    'material_count':len(records(gltf,'materials',1024)),
+                    'texture_count':len(records(gltf,'textures',48)),
+                    'bounds':{'min':lower,'max':upper} if bounds_known else None}
         return True
-    except (UnicodeError,ValueError,TypeError,RecursionError,OSError,Image.DecompressionBombError):
+    except (UnicodeError,ValueError,TypeError,KeyError,IndexError,OverflowError,RecursionError,OSError,Image.DecompressionBombError):
         return False
     finally:
         stream.seek(0)
@@ -155,7 +202,9 @@ TASK_GROUPS={'mcp':'MCP workflow','external':'External local job','models':'Mode
              'media-processing':'Media processing','postprocessing':'Post-processing','pixel':'3D generation','image':'Image Studio'}
 ACTIONS = {'image', 'text-to-3d', 'image-to-3d', 'music', 'voice', 'video'}
 PHONE_NATIVE_IMAGE_EDIT={'image','dreamxl','dream8','sdxlturbo','sdturbo'}
-PHONE_IMAGE_JSON_LIMIT=16_100_000
+PHONE_IMAGE_JSON_LIMIT=18_200_000
+PHONE_IMAGE_MASK_BYTES=1_500_000
+PHONE_IMAGE_MASK_PIXELS=4_194_304
 PHONE_IMAGE_INPUT_BYTES=12_000_000
 PHONE_IMAGE_PIXELS=16_000_000
 PRIVATE = tuple(IPv4Network(block) for block in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))
@@ -325,7 +374,9 @@ class PhoneServer:
         from phone_eta import EtaSamples
         self.phone_eta=EtaSamples()
         self.dictation_lock = threading.Lock()
+        self.phone_audio_edit_lock=threading.Lock()
         self.phone_image_export_lock=threading.Lock()
+        self.phone_mesh_properties_lock=threading.Lock()
         self.large_chat_upload_lock=threading.Lock()
         self.pin = f'{secrets.randbelow(100_000_000):08d}'
         self.session = None
@@ -661,6 +712,12 @@ class PhoneServer:
         rows.append(state.get('workflows',{}).get('artifact'))
         return any(isinstance(row,dict) and row.get('kind')=='Image' and row.get('url')=='/file/'+ident for row in rows)
 
+    def phone_mesh_visible(self, ident):
+        state=self.state()
+        rows=[message.get('artifact') for message in state.get('messages',[])]
+        rows.append(state.get('workflows',{}).get('artifact'))
+        return any(isinstance(row,dict) and row.get('kind')=='3D model' and row.get('url')=='/file/'+ident for row in rows)
+
     def _phone_task_scope(self):
         # Dismissal is a paired view preference, not desktop administration.
         # Only known phone category records and observed owned creative jobs qualify.
@@ -904,7 +961,7 @@ class PhoneServer:
     def image_edit_actions(self):
         if not callable(getattr(self.api,'chat_image_action',None)):
             return []
-        actions=['resize','edit'] if self.image_edit_models() else ['resize']
+        actions=['resize','edit','remove'] if self.image_edit_models() else ['resize']
         if callable(getattr(self.api,'phone_cpu_background_available',None)) and self.api.phone_cpu_background_available():actions.append('background-cpu')
         if callable(getattr(self.api,'_studio_background_ready',None)) and self.api._studio_background_ready():actions.append('background')
         # The phone has its own built-in template service, not the desktop's
@@ -930,10 +987,12 @@ class PhoneServer:
             if any(type(v) is not int or not 1<=v<=4096 for v in (width,height)) or width*height>PHONE_IMAGE_PIXELS:
                 raise ValueError('Choose dimensions from 1 to 4096 pixels and up to 16 megapixels.')
             options.update(width=width,height=height)
-        elif action=='edit':
-            prompt,model=data.get('prompt'),data.get('model',self.phone_model_preferences(data).get('image-edit',{}).get('image'))
-            if not isinstance(prompt,str) or not 1<=len(prompt.strip())<=1800:
+        elif action in {'edit','remove'}:
+            prompt,model=data.get('prompt',''),data.get('model',self.phone_model_preferences(data).get('image-edit',{}).get('image'))
+            if not isinstance(prompt,str) or len(prompt.strip())>1800 or action=='edit' and not prompt.strip():
                 raise ValueError('Describe the edit in up to 1,800 characters.')
+            if set(data)-{'action','file','prompt','model','mask'}:
+                raise ValueError('Choose an image, installed model and optional selection.')
             if not isinstance(model,str) or model not in {row['id'] for row in self.image_edit_models()}:
                 raise ValueError('Choose a supported installed image editing model.')
             options.update(prompt=prompt.strip(),model=model)
@@ -955,8 +1014,43 @@ class PhoneServer:
                     raise ValueError('Unsupported image')
                 dimensions=picture.size
                 picture.verify()
+            # Read EXIF separately: PNG getexif may load pixels, so verify first.
+            normalized_dimensions=dimensions
+            if 'mask' in data or action=='remove':
+                with Image.open(io.BytesIO(content),formats=('PNG','JPEG','WEBP')) as picture:
+                    normalized_dimensions=dimensions[::-1] if picture.getexif().get(274,1) in {5,6,7,8} else dimensions
         except (OSError,ValueError,binascii.Error,Image.DecompressionBombError):
             raise ValueError('Choose a valid non-animated PNG, JPEG or WebP image up to 16 megapixels.') from None
+        if 'mask' in data or action=='remove':
+            if action not in {'edit','remove'}:
+                raise ValueError('Selections are only supported for AI edit or object removal.')
+            if set(file)!={'name','data'}:
+                raise ValueError('Choose one image from your phone.')
+            if normalized_dimensions[0]*normalized_dimensions[1]>PHONE_IMAGE_MASK_PIXELS or max(normalized_dimensions)>3072:
+                raise ValueError('For selected edits choose an image up to 4 megapixels and 3072 pixels per side.')
+            mask=data.get('mask')
+            prefix='data:image/png;base64,'
+            if not isinstance(mask,str) or not mask.startswith(prefix) or len(mask)>len(prefix)+((PHONE_IMAGE_MASK_BYTES+2)//3)*4:
+                raise ValueError('Brush or select an object first; the selection must be a PNG mask under 1.5 MB.')
+            try:
+                raw=base64.b64decode(mask[len(prefix):],validate=True)
+                if not raw or len(raw)>PHONE_IMAGE_MASK_BYTES:raise ValueError('Mask size')
+                with Image.open(io.BytesIO(raw),formats=('PNG',)) as selection:
+                    if (selection.size!=normalized_dimensions or selection.mode!='RGBA' or getattr(selection,'is_animated',False)
+                            or selection.getexif().get(274,1)!=1):
+                        raise ValueError('Mask dimensions or alpha')
+                    selection.load()
+                    alpha=selection.getchannel('A')
+                    lo,hi=alpha.getextrema()
+                    if hi==0 or lo!=0:raise ValueError('Select only the region to change.')
+                    # Re-encode the verified alpha with uniform RGB; no metadata,
+                    # extra frames or arbitrary mask data reaches the desktop engine.
+                    canonical=Image.new('RGBA',selection.size,(255,255,255,0));canonical.putalpha(alpha)
+                    output=io.BytesIO();canonical.save(output,'PNG')
+                    if output.tell()>PHONE_IMAGE_MASK_BYTES:raise ValueError('Mask size')
+                    options['mask']=prefix+base64.b64encode(output.getvalue()).decode('ascii')
+            except (OSError,ValueError,binascii.Error,Image.DecompressionBombError):
+                raise ValueError('Draw a nonempty selection inside the image. The transparent PNG mask must match the source dimensions.') from None
         if action=='upscale':
             if dimensions[0]*dimensions[1]>1_000_000 or max(dimensions)>2048:
                 raise ValueError('Choose an image up to 1 megapixel and 2048 pixels per side for 4x upscaling.')
@@ -972,7 +1066,8 @@ class PhoneServer:
                 self.phone_upscale_session=self.session
                 return template.start('media-real-esrgan','',{'preset':'Balanced'},queue_key=self.workflow_key,builtin_only=True,phone_upscale_input=content)
         # Scope the reference to the separate phone conversation. Caller cannot
-        # provide desktop paths, existing attachments, URLs, masks, or workflow IDs.
+        # provide desktop paths, existing attachments, URLs or workflow IDs.
+        # Only the exact bounded, re-encoded mask above may reach the edit adapter.
         service=self.api._chat(KIND)
         with service.lock:
             if service.state.get('running') or getattr(service,'creative_job',None):
@@ -992,6 +1087,9 @@ class PhoneServer:
 
     def options(self, action, catalog_rows=None, templates=None):
         from phone_model_inventory import select_options
+        if action=='voice-design':
+            rows=self.options('voice',catalog_rows,templates)
+            return {**rows,'media':[r for r in rows['media'] if 'design' in r.get('voice_tasks',[]) and r.get('supports_delivery') is True]}
         if action=='chat':return {'model':self.available_chat_models()}
         if action=='vision':return {'model':self.available_vision_models()}
         if action=='transcription':
@@ -1184,7 +1282,7 @@ class PhoneServer:
     def phone_model_preferences(data):
         from phone_model_inventory import identifier
         valid={'chat':{'model'},'vision':{'model'},'image':{'image'},'image-edit':{'image'},
-               'text-to-3d':{'image','mesh'},'image-to-3d':{'mesh'},'music':{'media'},'voice':{'media'},'video':{'media'}}
+               'text-to-3d':{'image','mesh'},'image-to-3d':{'mesh'},'music':{'media'},'voice':{'media'},'video':{'media'},'voice-design':{'media'}}
         prefs=data.get('model_preferences',{})
         if not isinstance(prefs,dict) or set(prefs)-set(valid):raise ValueError('Choose valid phone model categories.')
         result={}
@@ -1468,6 +1566,10 @@ class PhoneServer:
         if not isinstance(prompt, str):
             raise ValueError('Enter a prompt.')
         mesh_fields={'mesh_preset','mesh_texture'}
+        voice_fields={'voice_task','voice_instruction','voice_speed'}
+        if voice_fields & data.keys() and action!='voice':
+            raise ValueError('These voice settings are not supported for this action.')
+        voice_options={}
         if 'texture_options' in data:
             raise ValueError('Choose a supported phone 3D preset and texture choice.')
         if mesh_fields & data.keys() and (action not in {'text-to-3d','image-to-3d'} or preparation_only):
@@ -1526,6 +1628,18 @@ class PhoneServer:
                 mesh_options.update(use_ultratex=True,ultratex_backend={'ultratex-gguf':'gguf','ultratex-standard':'standard'}[texture])
         if action=='voice':
             selected=next(row for row in choices['media'] if row['id']==picked['media'])
+            if voice_fields & data.keys():
+                if not isinstance(data.get('media'),str) or data['media']!=picked['media']:raise ValueError('Choose the exact installed voice model.')
+                from voice_studio_service import validate_scoped_voice
+                requested=data.get('voice_task')
+                if not isinstance(requested,str):raise ValueError('Choose an explicit supported voice mode.')
+                instruction=data.get('voice_instruction','')
+                speed=data.get('voice_speed')
+                validate_scoped_voice(selected,requested,instruction,speed,bool(data.get('voice_ticket')))
+                if 'voice_speed' in data and speed is None:raise ValueError('Choose a supported speaking speed.')
+                voice_options={'voice_task':requested,'voice_instruction':instruction,**({'voice_speed':speed} if speed is not None else {})}
+            elif 'design' in selected.get('voice_tasks',[]) and 'tts' not in selected.get('voice_tasks',[]) and not data.get('voice_ticket'):
+                raise ValueError('Open Voice Design to describe the voice first.')
             if selected.get('reference_required') and not data.get('voice_ticket'):
                 raise ValueError('Choose an authorized reference recording.')
             if data.get('voice_ticket') and (data.get('voice_authorized') is not True or not (selected.get('reference_allowed') or selected.get('reference_required'))):
@@ -1549,7 +1663,7 @@ class PhoneServer:
         try:
             return self.api.chat_creative_start(action, prompt, image_id=image_id, kind=KIND,
                  mesh_model=picked.get('mesh'), image_model=picked.get('image'), media_model=picked.get('media'),
-                 voice_reference=data.get('voice_ticket'),
+                 voice_reference=data.get('voice_ticket'),**voice_options,
                  **({'texture_options':mesh_options} if mesh_options else {}),
                  **({'preparation_only':True} if preparation_only else {}))
         finally:
@@ -1895,7 +2009,8 @@ class PhoneServer:
                         return tracker.note
                     ready=self.options(action)['media']
                     pref=prefs.get(action,{}).get('media')
-                    selected=matches(named,ready) if named else ([r for r in ready if r['id']==pref] if pref else ready[:1])
+                    automatic=ready if action!='voice' else [r for r in ready if 'tts' in r.get('voice_tasks',[])]
+                    selected=matches(named,ready) if named else ([r for r in ready if r['id']==pref] if pref else automatic[:1])
                     if len(selected)!=1:
                         tracker.note=('Choose one compatible '+action+' model: '+', '.join(r['name'] for r in selected)+'.' if selected else 'The requested '+action+' model is not installed or compatible. Choose one in Models.')
                         return tracker.note
@@ -1903,7 +2018,10 @@ class PhoneServer:
                     if chosen.get('reference_required'):
                         tracker.note=chosen['name']+' requires a reference. Open '+('Voice' if action=='voice' else 'Video')+' Studio and choose the reference before generating.'
                         return tracker.note
-                    media_plan={'action':action,'prompt':subject,'media':chosen['id']}
+                    if action=='voice' and 'tts' not in chosen.get('voice_tasks',[]):
+                        tracker.note=chosen['name']+' needs Voice Design or an authorized reference in Voice Studio. No voice was substituted.'
+                        return tracker.note
+                    media_plan={'action':action,'prompt':subject,'media':chosen['id'],**({'voice_task':'tts'} if action=='voice' else {})}
                     tracker.pending_media=(time.monotonic()+120,rows(state),media_plan)
                     tracker.note='Use '+chosen['name']+' to create '+action+'? Reply yes to start.'
                     return tracker.note
@@ -2214,10 +2332,10 @@ class PhoneServer:
                                 return self.json(401,AUTH_REQUIRED)
                             return self.json(200,companion.task_summary())
                     if url.path == '/api/capabilities':
-                        return self.json(200,{'chat':True,'chat_effort':True,'model_inventory':True,'chat_picker':True,'conversation_models':True,'manage_catalog':True,'generation':sorted(ACTIONS),'installed_workflows':True,'file_transcription':True,'voice_library':callable(getattr(companion.api,'_voice_audio_tools',None)),
+                        return self.json(200,{'chat':True,'chat_effort':True,'model_inventory':True,'chat_picker':True,'conversation_models':True,'manage_catalog':True,'generation':sorted(ACTIONS),'installed_workflows':True,'file_transcription':True,'voice_library':callable(getattr(companion.api,'_voice_audio_tools',None)),'voice_design':True,
                             'job_summary':'redacted','cancel':'phone jobs only','media':'ticketed phone outputs',
                             'phone_history':'separate','administration':False,'model_pref_scope':companion.model_pref_scope(),
-                            'image_edit':companion.image_edit_actions(),'image_export_formats':['png','jpg','webp'],**companion.direct_availability()})
+                            'image_edit':companion.image_edit_actions(),'image_export_formats':['png','jpg','webp'],'mesh_properties':True,**companion.direct_availability()})
                     if url.path == '/api/phone-chats':
                         with companion.lock:
                             if not self.authorized():return self.json(401,AUTH_REQUIRED)
@@ -2283,7 +2401,7 @@ class PhoneServer:
                         return self.json(401,AUTH_REQUIRED)
                     limits={'/api/pair':512,'/api/resume':512,'/api/request-device':128,'/api/claim-device':128,'/api/forget':512,'/api/chat':33_000_000,'/api/new':1024,'/api/phone-chat-open':1024,'/api/phone-chat-new':1024,'/api/cancel':1024,'/api/phone-tasks-clear':128,'/api/chat-model-preference':1024,
                             '/api/generate':140_000_000,'/api/voice-reference':16_100_000,'/api/voice-profile':2048,'/api/transcription':16_100_000,'/api/phone-chat-delete':512,'/api/phone-chat-organize':1024,'/api/phone-chat-regenerate':2048,'/api/phone-message-change':128_000,
-                            '/api/image-edit':PHONE_IMAGE_JSON_LIMIT,'/api/image-export':512,'/api/voice-library':2048,
+                            '/api/image-edit':PHONE_IMAGE_JSON_LIMIT,'/api/phone-audio-edit':16_100_000,'/api/image-export':512,'/api/voice-library':2048,'/api/mesh-properties':512,
                             '/api/phone-catalog-review':1024,'/api/phone-catalog-install':1024,
                             '/api/dictate':3_000_000,
                             '/api/direct/start':26_000,'/api/direct/cancel':512}
@@ -2332,6 +2450,68 @@ class PhoneServer:
                         if result is None:return self.json(401,AUTH_REQUIRED)
                         cookie,long_token=result
                         return self.json(200,{'paired':True,'remembered':True},cookie,remember=long_token)
+                    if self.path=='/api/phone-audio-edit':
+                        from phone_audio_edit import trim_pcm,FORMATS
+                        if not companion.phone_audio_edit_lock.acquire(blocking=False):
+                            return self.json(409,{'error':'An audio conversion is running. Try again shortly.'})
+                        target=None;folder=None;keep=False;created=False
+                        try:
+                            fmt=data.get('format')
+                            if not isinstance(fmt,str) or fmt not in FORMATS:raise ValueError('Choose a supported export format.')
+                            with companion.lock:
+                                if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                                epoch=companion.session
+                            root=companion.app.resolve()/'generated'
+                            root.mkdir(exist_ok=True)
+                            if root.resolve(strict=True)!=root or getattr(root.lstat(),'st_file_attributes',0)&getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0):
+                                raise ValueError('The PC output folder is unavailable.')
+                            folder=root/('phone-audio-'+uuid.uuid4().hex);folder.mkdir();created=True
+                            target=folder/('trimmed.'+fmt)
+                            ffmpeg=None
+                            if fmt!='wav':
+                                try:ffmpeg=companion.api._voice_audio_tools().ffmpeg()
+                                except (AttributeError,ValueError,OSError):raise ValueError('Audio export runtime is unavailable. Choose WAV or set it up on the PC.') from None
+                            info=trim_pcm(data,target,ffmpeg)
+                            with companion.lock:
+                                if not self.authorized() or companion.session!=epoch:return self.json(401,AUTH_REQUIRED)
+                                artifact=companion.artifact(target)
+                                if artifact is None:raise ValueError('The edited audio could not be opened.')
+                                keep=True
+                            return self.json(200,{'result':{'artifact':artifact,**info}})
+                        finally:
+                            try:
+                                if not keep and created:
+                                    if target is not None and target.is_file():target.unlink()
+                                    folder.rmdir()
+                            finally:companion.phone_audio_edit_lock.release()
+                    if self.path=='/api/mesh-properties':
+                        ident=data.get('ticket')
+                        if set(data)!={'ticket'} or not isinstance(ident,str) or not re.fullmatch('[A-Za-z0-9_-]{27}',ident):
+                            raise ValueError('Choose a valid GLB from this phone chat.')
+                        if not companion.phone_mesh_properties_lock.acquire(blocking=False):
+                            return self.json(409,{'error':'Model properties are already being read. Try again shortly.'})
+                        try:
+                            with companion.lock:
+                                if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                                if not companion.phone_mesh_visible(ident):
+                                    return self.json(404,{'error':'This model is no longer available in this chat.'})
+                                artifact=companion.open_artifact(ident)
+                                if not artifact:return self.json(404,{'error':'This model is no longer available.'})
+                            path,source=artifact
+                            with source:
+                                properties=phone_glb_preview_supported(source,properties=True) if path.suffix.lower()=='.glb' else False
+                            if not properties:
+                                return self.json(415,{'error':'Properties require a supported embedded GLB under 64 MiB. Download the original or inspect it on the PC.'})
+                            with companion.lock:
+                                if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                                if not companion.phone_mesh_visible(ident):
+                                    return self.json(404,{'error':'This model is no longer available in this chat.'})
+                                checked=companion.open_artifact(ident)
+                                if not checked:return self.json(404,{'error':'The original model changed.'})
+                                checked[1].close()
+                                return self.json(200,properties)
+                        finally:
+                            companion.phone_mesh_properties_lock.release()
                     if self.path=='/api/image-export':
                         from image_export import encode_image,FORMATS
                         import tempfile

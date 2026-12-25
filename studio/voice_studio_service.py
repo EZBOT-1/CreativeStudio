@@ -98,6 +98,34 @@ def choose_model(rows,mode,model='auto',settings=None,style='',reference_transcr
     return chosen,preset,reason
 
 
+def validate_scoped_voice(row,task,instruction='',speed=None,has_reference=False):
+    """Bounded, explicit voice mode used by the paired phone and native queue.
+    No implicit model/mode switching, raw backend settings or unsupported controls.
+    """
+    if task not in ('tts','clone','design') or task not in row.get('voice_tasks',[]):
+        raise ValueError('The selected installed model does not support this voice mode. No model was substituted.')
+    if task=='clone' and not has_reference:
+        raise ValueError('Choose an authorized reference recording or saved voice.')
+    if task!='clone' and has_reference:
+        raise ValueError('Reference audio is only supported for voice cloning, not this voice mode.')
+    if not isinstance(instruction,str) or len(instruction)>1000:
+        raise ValueError('Keep voice direction under 1,000 characters.')
+    instruction=instruction.strip()
+    if task=='design' and not instruction:
+        raise ValueError('Describe the voice you want to design.')
+    if instruction and row.get('supports_delivery') is not True:
+        raise ValueError('The selected model does not support delivery direction.')
+    result={'task':task}
+    if speed is not None:
+        spec=row.get('voice_speed')
+        if (task!='tts' or row.get('id')!='catalog:kokoro-82m' or
+                not isinstance(spec,dict) or spec.get('min')!=0.5 or spec.get('max')!=2 or
+                type(speed) not in (int,float) or not math.isfinite(speed) or not .5<=speed<=2):
+            raise ValueError('The selected voice model does not support this speaking speed.')
+        result['speed']=float(speed)
+    return result
+
+
 def ident_supports_transcript(ident):return ident in {'voice_qwen','voice_breeze','catalog:qwen3-tts-0-6b','catalog:voxcpm2'}
 
 

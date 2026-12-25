@@ -12,7 +12,7 @@ KINDS={
     '.png':'Image','.jpg':'Image','.jpeg':'Image','.webp':'Image',
     '.glb':'3D model','.fbx':'3D model','.stl':'3D model','.obj':'3D model','.3mf':'3D model',
     '.spz':'Gaussian splat','.splat':'Gaussian splat','.ksplat':'Gaussian splat','.ply':'3D model',
-    '.wav':'Audio','.mp3':'Audio','.flac':'Audio',
+    '.wav':'Audio','.mp3':'Audio','.flac':'Audio','.ogg':'Audio',
     '.mp4':'Video','.webm':'Video',
 }
 _cache={}

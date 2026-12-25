@@ -20,6 +20,10 @@ CATALOG={
   ('voice','media','kokoro-82m'):('TTS','kokoro-tts','hexgrad/Kokoro-82M','f3ff3571791e39611d31c381e3a41a3af07b4987'),
   ('voice','media','moss-tts-nano'):('TTS','moss-onnx-tts','OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX','1a901c370ea95b087bb36ed0b6e227c51c9801ef'),
   ('voice','media','zonos3-mini'):('TTS','zonos3-ggml','Zyphra/ZONOS3-Mini','8843977b1f3340c2bd8d7082692809ad5189e33c'),
+  # Native desktop VoiceDesign and VoxCPM2 have shipped dispatch-backed
+  # capabilities. Only these exact installed recipes can be used remotely.
+  ('voice','media','qwen3-tts-voice-design'):('TTS','qwen-tts','Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign','5ecdb67327fd37bb2e042aab12ff7391903235d3'),
+  ('voice','media','voxcpm2'):('TTS','voxcpm2-tts','openbmb/VoxCPM2','7936080b41163874f38610f46f438e2c0757f9fd'),
 }
 CATEGORIES={'Images','3D','Music','TTS','Video','LLMs','Rigging','Transcription',
             'Coding','World Models','Texturing','Audio','Audio Editing','Image Editing','Video Editing',
@@ -99,8 +103,15 @@ def choice(row):
     if not ident:return None
     choice={'id':ident,'name':label(row.get('name')),**quantization_metadata(row),**effort_metadata(row)}
     if row.get('reference_required') is True:choice['reference_required']=True
-    if 'clone' in row.get('voice_tasks',[]):choice['reference_allowed']=True
+    tasks=row.get('voice_tasks',[])
+    if isinstance(tasks,list):
+        tasks=[t for t in ('tts','clone','design') if t in tasks]
+        if tasks:choice['voice_tasks']=tasks
+        if 'clone' in tasks:choice['reference_allowed']=True
     if row.get('supports_delivery') is True:choice['supports_delivery']=True
+    speed=row.get('voice_speed')
+    if ident=='catalog:kokoro-82m' and isinstance(speed,dict) and speed.get('min')==.5 and speed.get('max')==2 and speed.get('step')==.05 and speed.get('default')==1:
+        choice['voice_speed']={'min':.5,'max':2,'step':.05,'default':1}
     group=row.get('group')
     if group in ('Fastest','Balanced','High quality'):choice['group']=group
     return choice

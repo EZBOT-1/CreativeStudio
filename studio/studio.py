@@ -9601,8 +9601,12 @@ class Api(TrainingStudioApi):
                 tasks=caps.get('tasks',[])
                 if not any(t in tasks for t in ('tts','clone','design')):continue
                 controls=caps.get('controls',{})
+                voice_speed=controls.get('speed',{})
+                # Only the shipped Kokoro worker forwards speed to native KPipeline.
+                speed_metadata=({'voice_speed':{k:voice_speed[k] for k in ('min','max','step','default')}}
+                    if ident=='catalog:kokoro-82m' and voice_speed.get('type')=='number' and all(k in voice_speed for k in ('min','max','step','default')) else {})
                 decorated.append({**row,'voice_tasks':tasks,'supports_delivery':any(k in controls for k in ('direction','instruction','style')),
-                    'reference_required':'clone' in tasks and 'tts' not in tasks and 'design' not in tasks})
+                    'reference_required':'clone' in tasks and 'tts' not in tasks and 'design' not in tasks,**speed_metadata})
             media=decorated
 
 
@@ -9611,7 +9615,7 @@ class Api(TrainingStudioApi):
 
 
 
-    def chat_creative_start(self, action, prompt, image_id=None, kind='chat', mesh_model=None, artifact_url=None,image_model=None,media_model=None,voice_reference=None,voice_instruction='',texture_options=None,preparation_only=False):
+    def chat_creative_start(self, action, prompt, image_id=None, kind='chat', mesh_model=None, artifact_url=None,image_model=None,media_model=None,voice_reference=None,voice_instruction='',texture_options=None,preparation_only=False,voice_task=None,voice_speed=None):
 
 
 
@@ -9620,7 +9624,7 @@ class Api(TrainingStudioApi):
 
 
 
-                                           media_model=media_model,voice_reference=voice_reference,voice_instruction=voice_instruction,texture_options=texture_options,**({'preparation_only':True} if preparation_only is True else {}))
+                                           media_model=media_model,voice_reference=voice_reference,voice_instruction=voice_instruction,texture_options=texture_options,**({'preparation_only':True} if preparation_only is True else {}),**({'voice_task':voice_task,'voice_speed':voice_speed} if voice_task is not None or voice_speed is not None else {}))
 
 
 
@@ -9628,7 +9632,7 @@ class Api(TrainingStudioApi):
 
 
 
-    def _chat_start_generation(self, action, prompt, image_id=None, kind='chat', mesh_model=None, artifact_url=None, response=None, confirmed_image=None,image_model=None,media_model=None,voice_reference=None,voice_instruction='',texture_options=None,preparation_only=False):
+    def _chat_start_generation(self, action, prompt, image_id=None, kind='chat', mesh_model=None, artifact_url=None, response=None, confirmed_image=None,image_model=None,media_model=None,voice_reference=None,voice_instruction='',texture_options=None,preparation_only=False,voice_task=None,voice_speed=None):
         if kind=='chat' and self._chat(kind).kind=='phone':raise ValueError('Use the paired phone or a desktop-only chat for this creative action.')
 
 
@@ -9650,6 +9654,7 @@ class Api(TrainingStudioApi):
 
 
             raise ValueError('Choose an available creative action.')
+        if action!='voice' and (voice_task is not None or voice_speed is not None):raise ValueError('Voice settings do not apply to this action.')
 
 
 
@@ -9950,6 +9955,12 @@ class Api(TrainingStudioApi):
 
 
                 if model not in available:return f'Choose or install a compatible {action} model in Manage Models.'
+                scoped_voice={}
+                if voice_task is not None or voice_speed is not None:
+                    if not isinstance(media_model,str) or media_model!=model:raise ValueError('Choose the exact compatible installed voice model.')
+                    if action!='voice' or voice_task is None:raise ValueError('Choose an explicit supported voice mode.')
+                    from voice_studio_service import validate_scoped_voice
+                    scoped_voice=validate_scoped_voice(available[model],voice_task,voice_instruction,voice_speed,bool(voice_reference))
 
 
 
@@ -10011,10 +10022,10 @@ class Api(TrainingStudioApi):
 
                     if action=='voice':
                         tasks=available[model].get('voice_tasks',[])
-                        task='clone' if voice_clip and 'clone' in tasks else 'design' if voice_instruction.strip() and 'design' in tasks else 'tts' if 'tts' in tasks else 'clone' if 'clone' in tasks else 'design'
+                        task=scoped_voice.get('task') or ('clone' if voice_clip and 'clone' in tasks else 'design' if voice_instruction.strip() and 'design' in tasks else 'tts' if 'tts' in tasks else 'clone' if 'clone' in tasks else 'design')
                         if task=='clone' and not voice_clip:return 'Choose an authorized reference recording first.'
                         if task=='design' and not voice_instruction.strip():return 'Describe the voice you want to design.'
-                        voice_settings={'task':task}
+                        voice_settings={**scoped_voice,'task':task}
                         if voice_instruction.strip():voice_settings['direction']=voice_instruction.strip()
                         if task=='clone' and transcript:voice_settings['reference_transcript']=transcript
                         start=lambda:self._catalog().generate(model[8:],prompt,preset,reference=voice_clip if task=='clone' else None,settings=voice_settings)

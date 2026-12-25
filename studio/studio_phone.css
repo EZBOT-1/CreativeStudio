@@ -655,6 +655,7 @@ body>.phone-reply-more-menu button{display:block;width:100%;flex:none;min-height
 .phone-upload-field{display:grid;gap:5px;margin:9px 0}.phone-upload-field>label{margin:0;font-weight:600}.phone-upload-field>input[type=file]{width:100%;min-width:0;box-sizing:border-box;white-space:normal}.phone-upload-field>button{justify-self:start;min-height:34px}.phone-upload-field .note{margin:0;overflow-wrap:anywhere}.phone-upload-field [hidden],#phone-transcript-result[hidden],#phone-studio-prompt-field[hidden]{display:none!important}#phone-transcript-result{margin-top:12px}#phone-transcript-text{width:100%;white-space:pre-wrap;resize:vertical}
 /* Voice Library uses only metadata and existing phone button/theme tokens. */
 #phone-voice-library{min-width:0}#phone-voice-library[hidden]{display:none!important}.phone-voice-library-row{display:grid;gap:6px;border:1px solid var(--phone-line);border-radius:12px;padding:10px;margin:9px 0;min-width:0}.phone-voice-library-row strong{overflow-wrap:anywhere}.phone-voice-library-row .actions{display:flex;gap:7px;flex-wrap:wrap}.phone-voice-library-row .actions button{min-height:44px;max-width:100%;white-space:normal}.phone-voice-library-row label{display:grid;gap:5px}.phone-voice-library-row input{min-width:0;width:100%;box-sizing:border-box}#phone-voice-library-archive summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.phone-voice-controls{display:grid;gap:8px;min-width:0;margin-block:10px}.phone-voice-controls label{display:grid;gap:5px;min-width:0}.phone-voice-controls textarea,.phone-voice-controls input{width:100%;min-width:0;box-sizing:border-box}.phone-voice-controls textarea{resize:vertical}.phone-voice-controls .note{margin:0}
 
 /* Compact, searchable local chat picker. */
 #workspace #chat-view #chat-model,#workspace #chat-view label[for=chat-model]{display:none}
@@ -798,3 +799,21 @@ input[type=checkbox][role=switch]:focus-visible{outline:2px solid var(--accent,#
 .phone-hardware-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;min-width:0;overflow-wrap:anywhere}
 .phone-hardware-row b{text-align:right}
 .phone-hardware-gpu{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:6px}
+
+#phone-image-selection{border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+#phone-image-selection h3{margin:0 0 6px}
+.phone-mask-controls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.phone-mask-controls button{flex:1 1 auto;min-width:80px;padding:6px;font-size:.83rem}
+.phone-mask-controls button[aria-pressed=true]{border-color:var(--accent);background:var(--phone-control)}
+.phone-mask-controls label{flex:1 1 100%;font-size:.83rem;display:flex;align-items:center;gap:8px}
+.phone-mask-controls input{min-height:44px;flex:1}
+.phone-mask-stage{position:relative;width:100%;max-width:650px;margin:auto;isolation:isolate;overflow:hidden;border-radius:9px;background:var(--surface)}
+.phone-mask-stage img{display:block;width:100%;height:auto;max-height:none;pointer-events:none;user-select:none}
+.phone-mask-stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.48;touch-action:none;cursor:crosshair}
+#phone-mask-ghost{position:absolute;border:2px solid #ff32e5;background:#ff32e54d;pointer-events:none}
+#phone-image-selection [hidden]{display:none!important}
+/* Bounded metadata; independent of the interactive mesh preview. */
+.phone-mesh-properties{min-width:0;text-align:left;margin-top:6px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}
+.phone-mesh-properties summary{cursor:pointer;font-weight:600;min-height:24px}
+.phone-mesh-properties dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px;font-size:.85rem;margin:9px 0;min-width:0}
+.phone-mesh-properties dt,.phone-mesh-properties dd{margin:0;min-width:0;overflow-wrap:anywhere}.phone-mesh-properties dd{text-align:right}.phone-mesh-properties p{white-space:normal;margin:6px 0 0}

@@ -97,7 +97,7 @@ let phoneCaps=null,selectedStudio='generic',visibleRoute='chat',galleryKind='all
 const phoneModelPrefKey='studio-phone-model-prefs-v2';
 const phonePrefScope=/^[A-Za-z0-9_-]{43}$/;
 let boundPhonePrefs='';
-const phoneModelSlots={chat:['model'],image:['image'],'image-edit':['image'],'text-to-3d':['image','mesh'],'image-to-3d':['mesh'],video:['media'],voice:['media'],music:['media'],vision:['model']};
+const phoneModelSlots={chat:['model'],image:['image'],'image-edit':['image'],'text-to-3d':['image','mesh'],'image-to-3d':['mesh'],video:['media'],voice:['media'],'voice-design':['media'],music:['media'],vision:['model']};
 function safePhoneModelPrefs(data){const out={};for(const [action,slots] of Object.entries(phoneModelSlots)){for(const slot of slots){const value=data?.[action]?.[slot];if(typeof value==='string'&&value.length>0&&value.length<=160&&!/[\x00-\x1f]/.test(value))(out[action]??={})[slot]=value;}}return out;}
 let phoneModelPreferences={};
 function bindPhonePrefs(scope){
@@ -132,13 +132,13 @@ function applyPhoneModelPreference(input,action,slot,choices){
 }
 const drawerRoutes=[
  ['Workspace',[['home','Home'],['chat','Chat'],['assistant','Creative Assistant']]],
- ['Create',[['studio-image','Image Studio','image'],['image-edit','Image Editing'],['studio-voice','Voice Studio','voice'],
+ ['Create',[['studio-image','Image Studio','image'],['image-edit','Image Editing'],['audio-edit','Audio Editing'],['studio-voice','Voice Studio','voice'],
   ['studio-music','Music Studio','music'],['studio-video','Video Studio','video'],['studio-3d','3D Studio'],['studio-workflows','Installed Workflows','workflow']]],
  ['Browse',[['media','Media & downloads'],['view3d','3D Viewer'],['tasks','Downloads & Tasks'],['models','Manage Models'],['session','Phone settings']]]
 ];
 const studioModes={
  'studio-image':['Image Studio','Generate an image on your paired PC.',['image']],
- 'studio-voice':['Voice Studio','Create speech from text or a script, use an authorized voice reference, or transcribe a recording on your PC.',['voice','transcription','voice-library']],
+ 'studio-voice':['Voice Studio','Create speech from text or a script, use an authorized voice reference, or transcribe a recording on your PC.',['voice','voice-design','transcription','voice-library']],
  'studio-music':['Music Studio','Generate music using an installed model on your PC.',['music']],
  'studio-video':['Video Studio','Generate video using an installed model on your PC.',['video']],
  'studio-3d':['3D Studio','Generate an object from text or an image, or view your current session’s 3D files.',['text-to-3d','image-to-3d']],
@@ -259,7 +259,7 @@ function showLogin() {
     phoneStudioPrompts.clear();phoneStudioPromptAction=null;clearPhoneVoiceLibrary();
     for(const id of ['message','prompt'])by(id).value='';by('message').dispatchEvent(new Event('input',{bubbles:true}));
     voiceTicket='';referenceReady=false;optionsRequest++;
-    activeView='chat';by('phone-image-edit-form').reset();
+    activeView='chat';by('phone-image-edit-form').reset();by('phone-audio-edit-form').reset();by('phone-audio-edit-result').replaceChildren();by('phone-audio-edit-status').hidden=true;by('phone-audio-edit-submit').disabled=false;resetPhoneMask();phoneMaskedRun=null;
     void pairingOptions();
 }
 
@@ -302,7 +302,7 @@ function showView(view,route=view) {
     if(view!=='create'||route!=='studio-voice')clearPhoneVoiceLibrary();
     activeView=view;visibleRoute=route;
     by('open-phone-tasks').setAttribute('aria-pressed',String(view==='tasks'));
-    const views={chat:'chat-view',create:'tools',tasks:'job-monitor',models:'models-panel',home:'phone-home',gallery:'phone-gallery',session:'phone-session-panel','image-edit':'phone-image-edit'};
+    const views={chat:'chat-view',create:'tools',tasks:'job-monitor',models:'models-panel',home:'phone-home',gallery:'phone-gallery',session:'phone-session-panel','image-edit':'phone-image-edit','audio-edit':'phone-audio-edit'};
     for(const [key,panel] of Object.entries(views))by(panel).hidden=key!==view;
     for(const item of by('phone-drawer-links').querySelectorAll('[data-phone-route]')){
         if(item.dataset.phoneRoute===route)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
@@ -325,6 +325,7 @@ function toggleTasks(open){showView(open?'tasks':'chat');}
 function optionAllowed(value){
     if(value==='transcription')return phoneCaps?.file_transcription===true;
     if(value==='voice-library')return phoneCaps?.voice_library===true;
+    if(value==='voice-design')return phoneCaps?.voice_design===true;
     if(value==='workflow')return phoneCaps?.installed_workflows===true;
     return !phoneCaps||!Array.isArray(phoneCaps.generation)||phoneCaps.generation.includes(value);
 }
@@ -400,7 +401,8 @@ function setStudioAction(action){
     by('job').hidden=world||library;by('phone-world-panel').hidden=!world;by('phone-voice-library').hidden=!library;
     by('phone-studio-prompt-field').hidden=action==='transcription';
     by('phone-transcript-result').hidden=action!=='transcription'||!by('phone-transcript-text').value;
-    by('run').textContent=action==='transcription'?'Transcribe recording':'Create';
+    by('run').textContent=action==='transcription'?'Transcribe recording':action==='voice-design'?'Design voice':'Create';
+    by('phone-studio-prompt-field').firstChild.nodeValue=['voice','voice-design'].includes(action)?'Speech text':'Prompt';
     for(const tab of by('phone-studio-tabs').querySelectorAll('button')){
         if(tab.dataset.mode===action)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
     }
@@ -424,7 +426,7 @@ function openStudio(route){
     by('phone-action-field').hidden=!!mode;
     tabs.hidden=!['studio-3d','studio-voice'].includes(route);
     const buttons=(route==='studio-3d'?[...available,'world']:route==='studio-voice'?available:[]).map(value=>{
-        const btn=element('button',{'text-to-3d':'Text to 3D','image-to-3d':'Image to 3D','world':'World Studio','voice':'Generate speech','transcription':'Transcription','voice-library':'Voice Library'}[value]);
+        const btn=element('button',{'text-to-3d':'Text to 3D','image-to-3d':'Image to 3D','world':'World Studio','voice':'Generate speech','transcription':'Transcription','voice-library':'Voice Library','voice-design':'Voice Design'}[value]);
         btn.type='button';btn.dataset.mode=value;btn.onclick=()=>setStudioAction(value);return btn;
     });
     tabs.replaceChildren(...buttons);
@@ -450,6 +452,7 @@ function drawerIcon(id){
     const shapes={
         home:'M3 11 12 3l9 8v9H5v-9m4 9v-6h6v6',chat:'M4 5h16v11H9l-5 4Z',assistant:'M12 3l2.7 6.3L21 12l-6.3 2.7L12 21l-2.7-6.3L3 12l6.3-2.7Z',
         'studio-image':'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4m-5-8h.1','image-edit':'M4 16v4h4l11-11-4-4Zm9-9 4 4',
+        'audio-edit':'M3 12h3l2-6 4 12 4-12 2 6h3',
         'studio-voice':'M9 4h6v10H9zM6 10a6 6 0 0 0 12 0m-6 6v5m-3 0h6','studio-music':'M9 18V6l10-2v12m-10 2a2 2 0 1 1-2-2c1.1 0 2 .8 2 2Zm10-2a2 2 0 1 1-2-2c1.1 0 2 .8 2 2Z',
         'studio-video':'M4 6h11v12H4zM15 10l5-3v10l-5-3','studio-3d':'m12 3 8 4.5v9L12 21l-8-4.5v-9zm0 9v9m-8-13.5 8 4.5 8-4.5',
         media:'M4 4h12l4 4v12H4zm8 4v7m-3-3 3 3 3-3m-6 5h6',view3d:'M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Zm10-2a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z',
@@ -799,6 +802,34 @@ function openPhoneImagePreview(artifact,img,button){
     close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{if(phoneExportLink&&dialog.contains(phoneExportLink))releasePhoneExport();if(button.isConnected&&connected)button.append(img);dialog.remove();},{once:true});
     bindPhoneBackdropDismiss(dialog);dialog.showModal();close.focus();
 }
+function phoneMeshProperties(artifact){
+    const detail=element('details',null,'phone-mesh-properties'),summary=element('summary','Properties'),body=element('div');
+    const status=element('p','Open to read model properties.','note');status.setAttribute('role','status');
+    detail.append(summary,body);body.append(status);
+    let pending=false,loaded=false;
+    detail.addEventListener('toggle',async()=>{
+        if(!detail.open||pending||loaded||!detail.isConnected||!connected)return;
+        pending=true;status.textContent='Reading model properties…';
+        const scope=phoneActiveChat;
+        try{
+            const props=await request('/api/mesh-properties',{ticket:artifactTicket(artifact)});
+            if(!detail.isConnected||!connected||scope!==phoneActiveChat)return;
+            const data=element('dl');const number=value=>Number.isSafeInteger(value)&&value>=0?value.toLocaleString():'Unavailable';
+            const pairs=[['Format',props.format==='GLB 2.0'?props.format:'Unavailable'],['File size',Number.isSafeInteger(props.size_bytes)?(props.size_bytes/1048576).toFixed(2)+' MiB':'Unavailable'],['Meshes',number(props.mesh_count)],['Primitives',number(props.primitive_count)],['Vertex entries',number(props.vertex_entries)],['Triangle count',number(props.triangle_count)],['Materials',number(props.material_count)],['Textures',number(props.texture_count)]];
+            const bounds=props.bounds;
+            const vector=v=>Array.isArray(v)&&v.length===3&&v.every(x=>typeof x==='number'&&Number.isFinite(x));
+            if(bounds&&vector(bounds.min)&&vector(bounds.max)){
+                const display=v=>v.map(x=>Number(x.toPrecision(5)).toLocaleString(undefined,{maximumSignificantDigits:5})).join(' × ');
+                pairs.push(['Local bounds min',display(bounds.min)],['Local bounds max',display(bounds.max)]);
+            }else pairs.push(['Local bounds','Unavailable']);
+            for(const [label,value] of pairs)data.append(element('dt',label),element('dd',value));
+            body.replaceChildren(data,element('p','Declared mesh data. Vertex entries may repeat across primitives; bounds exclude scene transforms. STL / OBJ conversion remains available on the PC.','note'));loaded=true;
+        }catch(error){
+            if(detail.isConnected&&connected)status.textContent=String(error.message||'Properties unavailable. Download the original or inspect it on the PC.');
+        }finally{pending=false;}
+    });
+    return detail;
+}
 function preview(artifact) {
     const figure = element('figure');
     figure.append(element('figcaption', artifact.name));
@@ -833,6 +864,7 @@ function preview(artifact) {
             figure.append(loadPreview);
         }else{media.setAttribute('src',previewUrl);figure.append(display);}
     }
+    if(modelPreview&&phoneCaps?.mesh_properties===true)figure.append(phoneMeshProperties(artifact));
     figure.append(phoneImageDownload(artifact));
     return figure;
 }
@@ -1254,6 +1286,19 @@ async function refresh() {
             if(state.workflows.status)notice('phone-image-edit-status',state.workflows.status);
         }
         if (activeView==='create'&&creative&&!awaiting&&state.status)notice('tool-status',state.status);
+        if(phoneMaskedRun&&(phoneMaskedRun.epoch!==sessionEpoch||phoneMaskedRun.nav!==phoneChatNavigationEpoch))phoneMaskedRun=null;
+        if(phoneMaskedRun&&creative){
+            if(activeView==='image-edit'){
+                by('phone-image-submit').disabled=true;
+                notice('phone-image-edit-status',state.status||'Running selected image edit on your PC.');
+            }
+        }else if(phoneMaskedRun&&!state.running){
+            phoneMaskedRun=null;
+            if(activeView==='image-edit'){
+                by('phone-image-submit').disabled=false;
+                notice('phone-image-edit-status',state.status||'Selected image edit finished. See the latest session image.');
+            }
+        }else if(activeView==='image-edit'&&creative&&!awaiting&&state.status)notice('phone-image-edit-status',state.status);
         if (!awaiting) {
             notice('chat-status', imageInChat?'':state.running || (state.status && state.status !== 'Ready') ? state.status : '',
                 state.running===true&&state.creative_running!==true&&state.cancel_pending!==true);
@@ -1287,6 +1332,7 @@ async function connect() {
             const allowed=new Set(caps.generation);
             if(caps.installed_workflows===true)allowed.add('workflow');
             if(caps.file_transcription===true)allowed.add('transcription');
+            if(caps.voice_design===true)allowed.add('voice-design');
             for(const option of by('action').options){option.hidden=!allowed.has(option.value);option.disabled=option.hidden;}
             if(by('action').selectedOptions[0]?.disabled)
                 by('action').value=[...by('action').options].find(option=>!option.disabled)?.value||'';
@@ -1718,6 +1764,7 @@ async function loadOptions() {
     try {
         const options = await request('/api/options?action='+encodeURIComponent(action));
         if (version !== optionsRequest) return;
+        if(action==='voice'&&phoneCaps?.voice_design===true)options.media=(options.media||[]).filter(r=>!Array.isArray(r.voice_tasks)||r.voice_tasks.some(task=>task==='tts'||task==='clone'));
         if (action === 'image' || action === 'text-to-3d') holder.append(select('Image model','image',options.image,action));
         if (action === 'image-to-3d' || action === 'text-to-3d') {
             holder.append(select('3D model','mesh',options.mesh,action));
@@ -1738,9 +1785,9 @@ async function loadOptions() {
             mesh.addEventListener('change',showMeshControls);
             holder.append(panel);showMeshControls();
         }
-        if (['video','voice','music','workflow','transcription'].includes(action)) holder.append(select(({voice:'Voice model',music:'Music model',video:'Video model',transcription:'Transcription model'})[action]||'Installed workflow','media',options.media,['workflow','transcription'].includes(action)?undefined:action));
+        if (['video','voice','voice-design','music','workflow','transcription'].includes(action)) holder.append(select(({voice:'Voice model','voice-design':'Voice design model',music:'Music model',video:'Video model',transcription:'Transcription model'})[action]||'Installed workflow','media',options.media,['workflow','transcription'].includes(action)?undefined:action));
         if(action==='image-to-3d')holder.append(fileField('Reference image','reference','image/*',true,12_000_000));
-        if(action==='voice'){
+        if(action==='voice'||action==='voice-design'){
             const script=fileField('Import text script (optional)','script','.txt,text/plain',false,16000);
             script.querySelector('input').addEventListener('change',async event=>{
                 const input=event.currentTarget,file=input.files[0],epoch=sessionEpoch,requestVersion=optionsRequest;
@@ -1784,11 +1831,28 @@ async function loadOptions() {
             const chosen = media?.value, revision=++detailRevision;
             dynamic.replaceChildren();
             by('run').disabled=true;
-            if (action === 'voice') {
+            if (action === 'voice'||action==='voice-design') {
                 voiceReferenceEpoch++;voiceTicket = '';
                 referenceReady = false;
                 const model = options.media.find(row=>row.id === chosen);
-                if (model?.reference_required||model?.reference_allowed) {
+                const design=action==='voice-design';
+                if(phoneCaps?.voice_design===true&&model){
+                    const controls=element('div',null,'phone-voice-controls');
+                    if(model.supports_delivery===true){
+                        const label=element('label',design?'Describe the new voice':'Delivery direction (optional)'),direction=element('textarea');
+                        direction.name='voice_instruction';direction.maxLength=1000;direction.rows=3;direction.required=design;
+                        direction.placeholder=design?'A warm, clear narrator with a relaxed, expressive tone.':'Optional delivery notes for this model.';
+                        label.append(direction);controls.append(label);
+                    }
+                    const spec=model.voice_speed;
+                    if(!design&&model.id==='catalog:kokoro-82m'&&spec?.min===.5&&spec?.max===2&&spec?.step===.05&&spec?.default===1){
+                        const label=element('label','Speaking speed'),speed=element('input');speed.type='number';speed.name='voice_speed';
+                        speed.min=String(spec.min);speed.max=String(spec.max);speed.step=String(spec.step);speed.value=String(spec.default);speed.required=true;
+                        label.append(speed);controls.append(label,element('p','Native Kokoro speaking speed. 1.0 is the original pace; no audio post-processing.','note'));
+                    }
+                    if(controls.childElementCount)dynamic.append(controls);
+                }
+                if (!design&&(model?.reference_required||model?.reference_allowed)) {
                     const field=rememberField('voice:'+chosen,()=>fileField(model.reference_required?'Reference recording':'Reference recording (optional)','voice',recordingAccept,model.reference_required===true,12_000_000));
                     const upload=field.querySelector('input'),consent=element('label'),checkbox=element('input');
                     checkbox.type='checkbox';checkbox.name='voicePermission';consent.append(checkbox,document.createTextNode(' I have permission to use this voice recording.'));
@@ -1851,7 +1915,7 @@ async function loadOptions() {
         if (version !== optionsRequest) return;
         const missing = [...holder.querySelectorAll('select')].some(input=>input.disabled);
         by('run').disabled = missing;
-        notice('tool-status',missing?'Install a compatible model in Creative Studio on the PC.':missingLibraryVoice?'That saved voice is no longer available. Choose another voice.':'');
+        notice('tool-status',missing?(action==='voice-design'?'No compatible Voice Design model is installed. Set up Qwen3-TTS VoiceDesign or VoxCPM2 in Creative Studio on the PC.':'Install a compatible model in Creative Studio on the PC.'):missingLibraryVoice?'That saved voice is no longer available. Choose another voice.':'');
     } catch (error) {
         if (version === optionsRequest) notice('tool-status',error.message);
     }
@@ -1931,30 +1995,128 @@ by('paste-code').onclick=async()=>{
         notice('paste-code-status','Touch and hold the code box, then choose Paste. You can also type the code.');
     }finally{button.disabled=false;}
 };
-let imageEditOptionsVersion=0;
+let imageEditOptionsVersion=0,phoneMaskedRun=null;
+let phoneMaskVersion=0,phoneMaskFile=null,phoneMaskUrl='',phoneMaskHasSelection=false,phoneMaskMode='brush',phoneMaskDrawing=null;
+function resetPhoneMask(){
+    phoneMaskVersion++;phoneMaskFile=null;phoneMaskHasSelection=false;phoneMaskDrawing=null;
+    if(phoneMaskUrl)URL.revokeObjectURL(phoneMaskUrl);
+    phoneMaskUrl='';const canvas=by('phone-mask-canvas');canvas.width=canvas.height=1;
+    by('phone-mask-image').removeAttribute('src');by('phone-mask-stage').hidden=true;by('phone-mask-ghost').hidden=true;
+    by('phone-mask-controls').hidden=true;by('phone-mask-status').textContent='Choose an image first.';
+}
+function setPhoneMaskMode(mode){
+    phoneMaskMode=mode;by('phone-mask-brush').setAttribute('aria-pressed',String(mode==='brush'));
+    by('phone-mask-rectangle').setAttribute('aria-pressed',String(mode==='rectangle'));
+    by('phone-mask-size-label').hidden=mode!=='brush';
+}
+function clearPhoneMask(){
+    const canvas=by('phone-mask-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+    phoneMaskHasSelection=false;phoneMaskDrawing=null;by('phone-mask-ghost').hidden=true;
+    by('phone-mask-status').textContent='Brush over an object or drag a rectangle.';
+}
+function loadPhoneMask(){
+    const file=by('phone-image-file').files[0],action=by('phone-image-edit-action').value;
+    if(!['edit','remove'].includes(action)||!file)return;
+    if(file===phoneMaskFile)return;
+    resetPhoneMask();
+    if(file.size>12_000_000){by('phone-mask-status').textContent='Choose an image under 12 MB.';return;}
+    phoneMaskFile=file;
+    const version=phoneMaskVersion,image=by('phone-mask-image'),canvas=by('phone-mask-canvas');
+    phoneMaskUrl=URL.createObjectURL(file);by('phone-mask-status').textContent='Opening preview…';
+    image.onload=()=>{
+        if(version!==phoneMaskVersion)return;
+        const w=image.naturalWidth,h=image.naturalHeight;
+        if(!w||!h||w*h>4_194_304||Math.max(w,h)>3072){
+            by('phone-mask-status').textContent='Selection requires an image up to 4 megapixels and 3072 pixels per side. General AI edit is still available without a selection.';
+            return;
+        }
+        canvas.width=w;canvas.height=h;by('phone-mask-stage').hidden=false;by('phone-mask-controls').hidden=false;
+        setPhoneMaskMode('brush');clearPhoneMask();
+    };
+    image.onerror=()=>{if(version===phoneMaskVersion)by('phone-mask-status').textContent='Could not open the image preview.';};
+    image.src=phoneMaskUrl;
+}
+function phoneMaskPoint(event){
+    const c=by('phone-mask-canvas'),r=c.getBoundingClientRect();
+    return [Math.max(0,Math.min(c.width,(event.clientX-r.left)*c.width/r.width)),Math.max(0,Math.min(c.height,(event.clientY-r.top)*c.height/r.height))];
+}
+function phoneMaskBrush(a,b){
+    const c=by('phone-mask-canvas'),ctx=c.getContext('2d'),size=Math.max(2,Math.min(c.width,c.height)*Number(by('phone-mask-size').value)/100);
+    ctx.globalAlpha=1;ctx.strokeStyle=ctx.fillStyle='#ff32e5';ctx.lineWidth=size;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.beginPath();ctx.arc(...b,size/2,0,Math.PI*2);ctx.fill();
+    phoneMaskHasSelection=true;
+}
+function phoneMaskGhost(a,b){
+    const c=by('phone-mask-canvas'),g=by('phone-mask-ghost');
+    g.style.left=(Math.min(a[0],b[0])*100/c.width)+'%';g.style.top=(Math.min(a[1],b[1])*100/c.height)+'%';
+    g.style.width=(Math.abs(a[0]-b[0])*100/c.width)+'%';g.style.height=(Math.abs(a[1]-b[1])*100/c.height)+'%';g.hidden=false;
+}
+const phoneMaskCanvas=by('phone-mask-canvas');
+phoneMaskCanvas.onpointerdown=event=>{
+    if(event.button!==0||phoneMaskDrawing||by('phone-mask-stage').hidden)return;
+    const point=phoneMaskPoint(event);phoneMaskDrawing={pointer:event.pointerId,start:point,last:point,mode:phoneMaskMode};
+    phoneMaskCanvas.setPointerCapture(event.pointerId);event.preventDefault();
+    if(phoneMaskMode==='brush')phoneMaskBrush(point,point);else phoneMaskGhost(point,point);
+};
+phoneMaskCanvas.onpointermove=event=>{
+    const draw=phoneMaskDrawing;if(!draw||draw.pointer!==event.pointerId)return;
+    const point=phoneMaskPoint(event);if(draw.mode==='brush')phoneMaskBrush(draw.last,point);else phoneMaskGhost(draw.start,point);draw.last=point;
+};
+function finishPhoneMask(event,canceled=false){
+    const draw=phoneMaskDrawing;if(!draw||draw.pointer!==event.pointerId)return;
+    if(!canceled&&draw.mode==='rectangle'){
+        const point=phoneMaskPoint(event),a=draw.start,w=Math.abs(a[0]-point[0]),h=Math.abs(a[1]-point[1]);
+        if(w>=1&&h>=1){const ctx=phoneMaskCanvas.getContext('2d');ctx.fillStyle='#ff32e5';ctx.fillRect(Math.min(a[0],point[0]),Math.min(a[1],point[1]),w,h);phoneMaskHasSelection=true;}
+    }
+    phoneMaskDrawing=null;by('phone-mask-ghost').hidden=true;
+    if(phoneMaskHasSelection)by('phone-mask-status').textContent='Selected region ready. Your original is preserved.';
+}
+phoneMaskCanvas.onpointerup=event=>finishPhoneMask(event);
+phoneMaskCanvas.onpointercancel=event=>finishPhoneMask(event,true);
+phoneMaskCanvas.onlostpointercapture=event=>finishPhoneMask(event,true);
+by('phone-mask-brush').onclick=()=>setPhoneMaskMode('brush');
+by('phone-mask-rectangle').onclick=()=>setPhoneMaskMode('rectangle');
+by('phone-mask-clear').onclick=clearPhoneMask;
+by('phone-image-file').addEventListener('change',()=>{resetPhoneMask();loadPhoneMask();});
+async function phoneMaskData(file,action){
+    if(phoneMaskDrawing)throw Error('Finish drawing the selection first.');
+    if(phoneMaskFile!==file||!phoneMaskHasSelection){
+        if(action==='remove')throw Error('Brush or drag a rectangle over the object first.');
+        return '';
+    }
+    const data=phoneMaskCanvas.toDataURL('image/png');
+    if(!data.startsWith('data:image/png;base64,')||data.length>2_000_022)throw Error('Selection is too large. Try a simpler selection or a smaller source image.');
+    return data;
+}
 async function imageEditOptions(){
     const select=by('phone-image-edit-action'),canAI=phoneCaps?.image_edit?.includes('edit');
     select.querySelector('[value=edit]').disabled=!canAI;select.querySelector('[value=edit]').hidden=!canAI;
     if(!canAI&&select.value==='edit')select.value='resize';
+    const canRemove=phoneCaps?.image_edit?.includes('remove')===true,removeOption=select.querySelector('[value=remove]');
+    removeOption.disabled=!canRemove;removeOption.hidden=!canRemove;
+    if(!canRemove&&select.value==='remove')select.value='resize';
     const canCPU=phoneCaps?.image_edit?.includes('background-cpu')===true,cpuOption=select.querySelector('[value=background-cpu]');
     cpuOption.hidden=!canCPU;cpuOption.disabled=!canCPU;
     if(!canCPU&&select.value==='background-cpu')select.value='resize';
     const canBackground=phoneCaps?.image_edit?.includes('background')===true,backgroundOption=select.querySelector('[value=background]');
     backgroundOption.disabled=!canBackground;backgroundOption.hidden=!canBackground;
     if(!canBackground&&select.value==='background')select.value='resize';
-    const ai=select.value==='edit'&&canAI,cpu=select.value==='background-cpu'&&canCPU,background=select.value==='background'&&canBackground;
+    const ai=(select.value==='edit'&&canAI)||(select.value==='remove'&&canRemove),cpu=select.value==='background-cpu'&&canCPU,background=select.value==='background'&&canBackground;
+    by('phone-image-selection').hidden=!ai||!canRemove;
+    by('phone-image-prompt-label').hidden=select.value==='remove';
+    if(ai&&canRemove)loadPhoneMask();
     by('phone-background-note').hidden=!cpu&&!background;
     if(cpu||background)by('phone-background-note').textContent=background?'AI background removal uses the installed BiRefNet model on your PC; the original is preserved.':'CPU background removal works best on plain backgrounds. The original is preserved.';
     const editToken=++imageEditOptionsVersion,epoch=sessionEpoch;
     by('phone-image-ai').hidden=!ai;by('phone-image-dimensions').hidden=ai||cpu||background;
     by('phone-image-width').disabled=ai||cpu||background;by('phone-image-height').disabled=ai||cpu||background;
-    by('phone-image-prompt').required=ai;by('phone-image-model').required=ai;
+    by('phone-image-prompt').required=ai&&select.value==='edit';by('phone-image-model').required=ai;
     by('phone-image-model').disabled=!ai;
     if(ai){
         by('phone-image-submit').disabled=true;
         try{
             const options=await request('/api/options?action=image-edit');
-            if(editToken!==imageEditOptionsVersion||epoch!==sessionEpoch||select.value!=='edit')return;
+            if(editToken!==imageEditOptionsVersion||epoch!==sessionEpoch||!['edit','remove'].includes(select.value))return;
             const picker=by('phone-image-model'),rows=Array.isArray(options.image)?options.image:[],prior=picker.value;
             picker.replaceChildren(...rows.map(row=>new Option(row.name,row.id)));
             const preferred=applyPhoneModelPreference(picker,'image-edit','image',rows);
@@ -2004,12 +2166,40 @@ by('phone-image-edit-form').onsubmit=async event=>{
     try{
         const data={action,file:await readFile(photo)};
         if(action==='resize'){data.width=Number(by('phone-image-width').value);data.height=Number(by('phone-image-height').value);if(data.width*data.height>16_000_000)throw Error('Keep the output under 16 megapixels.');}
-        else if(action==='edit'){data.model=by('phone-image-model').value;data.prompt=by('phone-image-prompt').value.trim();}
+        else if(action==='edit'||action==='remove'){
+            data.model=by('phone-image-model').value;data.prompt=action==='edit'?by('phone-image-prompt').value.trim():'';
+            if(phoneCaps?.image_edit?.includes('remove')){
+                const mask=await phoneMaskData(photo,action);if(mask)data.mask=mask;
+            }
+        }
+        const epoch=sessionEpoch,nav=phoneChatNavigationEpoch;
         const reply=await request('/api/image-edit',data);
+        if(epoch!==sessionEpoch||nav!==phoneChatNavigationEpoch)return;
+        if(data.mask&&reply.result==='Added to Tasks.')phoneMaskedRun={epoch,nav};
         notice('phone-image-edit-status',typeof reply.result==='string'?reply.result:'Sent to your PC.');
         void refresh();planPhonePoll(600);
     }catch(error){notice('phone-image-edit-status',error.message);}
-    finally{submit.disabled=false;}
+    finally{submit.disabled=Boolean(phoneMaskedRun);}
+};
+by('phone-audio-edit-form').onsubmit=async event=>{
+    event.preventDefault();
+    const file=by('phone-audio-edit-file').files[0],submit=by('phone-audio-edit-submit'),epoch=sessionEpoch;
+    if(!file||submit.disabled)return;
+    const start=Number(by('phone-audio-edit-start').value),end=Number(by('phone-audio-edit-end').value),format=by('phone-audio-edit-format').value;
+    if(file.size>12_000_000||!file.name.toLowerCase().endsWith('.wav')){notice('phone-audio-edit-status','Choose a PCM WAV file under 12 MB.');return;}
+    if(!(end>start&&start>=0&&end<=300)){notice('phone-audio-edit-status','Choose an end time after the start, up to 300 seconds.');return;}
+    submit.disabled=true;by('phone-audio-edit-result').replaceChildren();notice('phone-audio-edit-status','Running: uploading and trimming audio on your PC.');
+    try{
+        const payload=await readFile(file);
+        if(epoch!==sessionEpoch)return;
+        const reply=await request('/api/phone-audio-edit',{file:payload,start,end,format});
+        if(epoch!==sessionEpoch)return;
+        const result=reply.result;
+        if(!result?.artifact||result.artifact.kind!=='Audio')throw Error('No edited audio was returned.');
+        notice('phone-audio-edit-status','Finished: '+result.duration+' seconds ('+result.format.toUpperCase()+'). Original unchanged.');
+        by('phone-audio-edit-result').replaceChildren(preview(result.artifact));
+    }catch(error){if(epoch===sessionEpoch)notice('phone-audio-edit-status',error.message);}
+    finally{if(epoch===sessionEpoch)submit.disabled=false;}
 };
 function currentPhoneDraft(){return {text:by('message').value,files:[...phoneDraftFiles]};}
 function phoneDraftId(id){return id||'new-unsaved';}
@@ -2760,7 +2950,8 @@ by('phone-creative-stop').onclick = by('phone-image-stop').onclick = by('stop').
 by('job').onsubmit = async event => {
     event.preventDefault();
     if (awaiting) return;
-    const data = {action:by('action').value,prompt:by('prompt').value.trim(),files:{}};
+    const studioAction=by('action').value,design=studioAction==='voice-design';
+    const data = {action:design?'voice':studioAction,prompt:by('prompt').value.trim(),files:{}};
     const epoch=sessionEpoch,version=optionsRequest;
     const valid=()=>connected&&epoch===sessionEpoch&&version===optionsRequest;
     awaiting = true;notePhoneWork();
@@ -2808,6 +2999,12 @@ by('job').onsubmit = async event => {
             else data.files[field.name.slice('workflow:'.length)] = await readFile(file);
         }
         if(!valid())return;
+        if(data.action==='voice'&&phoneCaps?.voice_design===true){
+            data.voice_task=design?'design':data.voice_ticket?'clone':'tts';
+            const instruction=holder.querySelector('[name=voice_instruction]'),speed=holder.querySelector('[name=voice_speed]');
+            if(instruction){data.voice_instruction=instruction.value.trim();if(design&&!data.voice_instruction)throw Error('Describe the voice you want to design.');}
+            if(speed){if(!speed.checkValidity())throw Error('Choose a valid speaking speed.');data.voice_speed=speed.valueAsNumber;}
+        }
         const reply = await request('/api/generate',data);
         notice('tool-status',typeof reply.result === 'string' ? reply.result : 'Sent to your PC.');
         if (data.action !== 'workflow' && reply.result === 'Added to Tasks.') toggleTools(false);
