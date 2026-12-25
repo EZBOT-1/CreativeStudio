@@ -52,6 +52,7 @@
 <section id="phone-home" class="panel" hidden>
  <h1>Creative Studio</h1><p>Control your paired PC. Choose a studio, check work in progress, or download files from this phone session.</p>
  <div id="phone-home-actions" class="phone-home-actions"></div>
+ <section id="phone-hardware" class="phone-hardware-card" aria-label="Paired PC resources"><h2>PC resources</h2><p id="phone-hardware-status" role="status">Waiting for PC readings.</p><div id="phone-hardware-readings"></div></section>
 </section>
 <section id="phone-gallery" class="panel" hidden>
  <h1 id="gallery-title">Current-session outputs</h1><p id="gallery-description"></p><div id="gallery-outputs"></div>
@@ -60,7 +61,7 @@
  <h1>Image Editing</h1><p>Choose a PNG, JPEG, or WebP under 12 MB and up to 16 megapixels. Your original stays unchanged.</p>
  <form id="phone-image-edit-form">
   <label>Image<input id="phone-image-file" type="file" accept="image/png,image/jpeg,image/webp" required></label>
-  <label>Tool<select id="phone-image-edit-action"><option value="resize">Resize to PNG</option><option value="edit">General AI edit</option><option value="background-cpu" hidden disabled>Remove plain background (CPU)</option></select></label>
+  <label>Tool<select id="phone-image-edit-action"><option value="resize">Resize to PNG</option><option value="edit">General AI edit</option><option value="background" hidden disabled>Remove background (AI)</option><option value="background-cpu" hidden disabled>Remove plain background (CPU)</option></select></label>
   <p id="phone-background-note" hidden>Removes edge-connected plain or solid backgrounds on the CPU and saves a new transparent image. Complex backgrounds may need an AI remover on your PC.</p>
   <div id="phone-image-dimensions" class="phone-two-fields">
    <label>Width<input id="phone-image-width" type="number" inputmode="numeric" min="1" max="4096" value="1024" required></label>
@@ -106,6 +107,17 @@
  <label class="sr-only" for="phone-inventory-filter">Filter model availability</label><select id="phone-inventory-filter"><option value="ready">Ready on phone</option></select></div>
  <div id="phone-model-inventory-items"></div>
 </section>
+<section id="phone-full-catalog" hidden aria-labelledby="phone-full-catalog-title">
+ <h3 id="phone-full-catalog-title">Model catalog</h3><p>Browse all models. Reviewed native models can be installed on your PC from a trusted phone connection. Other models require desktop setup.</p>
+ <div class="phone-inventory-controls"><label class="sr-only" for="phone-catalog-search">Search model catalog</label><input id="phone-catalog-search" type="search" maxlength="100" placeholder="Search catalog" autocomplete="off"><label class="sr-only" for="phone-catalog-filter">Filter model catalog</label><select id="phone-catalog-filter"><option value="">All models</option><option value="install">Install from phone</option><option value="installed">Installed</option><option value="setup-required">PC setup</option><option value="unavailable">Unavailable</option></select></div>
+ <p id="phone-catalog-status" role="status" hidden></p><div id="phone-catalog-items"></div>
+</section>
+<dialog id="phone-catalog-review" class="phone-dialog" aria-labelledby="phone-catalog-review-title">
+ <div class="section-head"><h3 id="phone-catalog-review-title">Review model installation</h3><button id="phone-catalog-review-close" type="button">Close</button></div>
+ <div id="phone-catalog-review-details"></div><label id="phone-catalog-review-consent" hidden><input id="phone-catalog-approve" type="checkbox"> I accept the listed license and approve installing the listed files and software on my PC.</label>
+ <button id="phone-catalog-install" type="button" class="primary" disabled hidden>Install on PC</button>
+ <p id="phone-catalog-review-status" role="status" hidden></p>
+</dialog>
 </section>
 <section id="job-monitor" class="panel job-monitor" hidden>
 <div class="section-head"><h2>Tasks</h2><button id="close-tasks" type="button">Done</button></div>
@@ -128,7 +140,7 @@
 <div class="actions"><button id="run" class="primary">Create</button><button id="cancel-workflow" type="button" hidden>Stop workflow</button><button id="phone-creative-stop" type="button" hidden>Cancel phone job</button></div>
 </form>
 <p id="tool-status" role="status" hidden></p><section id="phone-transcript-result" hidden><h3>Transcript</h3><textarea id="phone-transcript-text" aria-label="Transcript" readonly rows="6"></textarea><div class="actions"><button id="phone-transcript-save" type="button">Save transcript (.txt)</button></div></section>
-<div id="workflow-result"></div><section id="phone-world-panel" hidden><p>Browse 3D files generated in this phone session. World generation, environment editing and game-engine export are available on the PC.</p><div id="phone-world-outputs"></div></section>
+<div id="workflow-result"></div><section id="phone-voice-library" hidden aria-label="Voice Library"><div class="section-head"><h3>Saved voices</h3><button id="phone-voice-library-refresh" type="button">Refresh</button></div><p class="note">These voices stay on your PC. Archive preserves the recording; restore makes it selectable again. You must confirm permission every time you use a voice.</p><p id="phone-voice-library-status" role="status" hidden></p><div id="phone-voice-library-active"></div><details id="phone-voice-library-archive"><summary>Archived voices</summary><div id="phone-voice-library-archived"></div></details></section><section id="phone-world-panel" hidden><p>Browse 3D files generated in this phone session. World generation, environment editing and game-engine export are available on the PC.</p><div id="phone-world-outputs"></div></section>
 </section>
 <section id="chat-view" class="chat">
 <div class="section-head phone-chat-header"><h1>Chat</h1><div class="phone-chat-header-actions"><button id="phone-all-models" type="button" aria-haspopup="dialog" aria-controls="phone-all-models-sheet" aria-expanded="false">Models</button><button id="new-chat" type="button">New chat</button></div></div>

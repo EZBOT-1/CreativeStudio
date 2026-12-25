@@ -80,9 +80,42 @@ class Templates:
         name='studio-input-'+uuid.uuid4().hex+source.suffix;shutil.copy2(source,base/name)
         if register:self.uploads.setdefault(ident,{})[key]=name
         return {'name':source.name,'input_name':name,'url':'http://127.0.0.1:8188/view?type=input&filename='+name}
-    def start(self,ident,prompt,settings=None,state_override=None,event_override=None,queue_key='templates',keep_inputs=False,reference_path=None,color_source=None,*,builtin_only=False):
+    def phone_upscale_ready(self,verify=False):
+        """Only the exact shipped Real-ESRGAN graph and pinned local model are eligible."""
+        import hashlib
+        from model_storage import managed_folder
+        try:
+            row=self.get('media-real-esrgan')
+            files=row.get('template_files')
+            if row.get('template')!='media-real-esrgan.json' or row.get('category')!='Images' or row.get('source_verified') is not True or row.get('pixel_runtime') or not isinstance(files,list) or len(files)!=1:
+                return False
+            item=files[0]
+            digest='4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1'
+            if item.get('directory')!='upscale_models' or item.get('destination_name')!='RealESRGAN_x4plus.pth' or item.get('size')!=67040989 or item.get('sha256')!=digest:
+                return False
+            graph=json.loads((self.app/'assets/workflows/media-real-esrgan.json').read_text(encoding='utf8'))
+            if hashlib.sha256(json.dumps(graph,sort_keys=True,separators=(',',':')).encode()).hexdigest()!='b40581f388ae05fddaec4ff37e0fc9ba6b82f0cbfe117e62f5d6a395314c1555':
+                return False
+            model=managed_folder(self.app,'ComfyUI_windows_portable/ComfyUI/models')/'upscale_models/RealESRGAN_x4plus.pth'
+            if not model.is_file() or model.stat().st_size!=67040989:return False
+            if not verify:return True
+            with model.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()==digest
+        except (OSError,ValueError,TypeError,KeyError,StopIteration):
+            return False
+
+    def start(self,ident,prompt,settings=None,state_override=None,event_override=None,queue_key='templates',keep_inputs=False,reference_path=None,color_source=None,*,builtin_only=False,phone_upscale_input=None):
         if self.state['running']:return 'A template job is already running or queued.'
         entry=self.get(ident);base=self.root/'ComfyUI_windows_portable/ComfyUI'
+        if phone_upscale_input is not None:
+            if (ident!='media-real-esrgan' or not builtin_only or not isinstance(queue_key,str)
+                    or not queue_key.startswith('phone-workflow:') or reference_path is not None
+                    or not isinstance(phone_upscale_input,bytes) or not 0<len(phone_upscale_input)<=12_000_000
+                    or not self.phone_upscale_ready(verify=True)):
+                raise ValueError('Install and verify the Real-ESRGAN x4 model on your PC first.')
+        # Keep a bounded upload in memory only until the queued worker consumes it.
+        # Canceling that queued job also clears the buffer.
+        phone_buffer=[phone_upscale_input] if phone_upscale_input is not None else []
+        phone_upscale=bool(phone_buffer)
         from mesh_texturing import extra_stages, require_setup
         finish_stages = extra_stages(settings) if entry['category']=='3D' else 0
         if finish_stages:
@@ -105,8 +138,14 @@ class Templates:
         if not keep_inputs and not builtin_only:getattr(self,'view_uploads',{}).pop(ident,None)
         run_event=self.event
         run_event.clear();state=state_override if state_override is not None else {};state.update(running=True,message='Queued',started_at=0,finished_at=0,pipeline_units=1+finish_stages,result=None,url=None,preview_model=None,reference_url=None,splat_url=None,triangles=None,model_id=ident,port=self.port(entry),image_generation=entry['category']=='Images');self.state=state
+        if phone_upscale:
+            state['phone_image_upscale']=True
+            self._phone_upscale_buffer=phone_buffer
         def task():
             progress=None
+            phone_input_path=None
+            expected_size=None
+            content=phone_buffer.pop() if phone_buffer else None
             try:
                 state.update(generation_stage='Starting local engine', generation_detail='Checking the workflow and installed model files')
                 if builtin_only:self.ready_entry(entry,run_event)
@@ -117,6 +156,24 @@ class Templates:
                         raise RuntimeError('Restart the image engine in Settings to load the installed Nemotron nodes.')
                 if builtin_only:graph=self.graph(entry,prompt,settings,uploaded,builtin_only=True)
                 else:graph=self.graph(entry,prompt,settings,uploaded)
+                if phone_upscale:
+                    from io import BytesIO
+                    from PIL import Image,ImageOps
+                    if run_event.is_set():raise Cancelled()
+                    if not content or not self.phone_upscale_ready(verify=True):
+                        raise ValueError('The verified Real-ESRGAN model or input is no longer available.')
+                    slots=[key for key,node in graph.items() if node['class_type']=='LoadImage']
+                    if slots!=['1']:raise ValueError('The shipped upscale workflow changed.')
+                    with Image.open(BytesIO(content),formats=('PNG','JPEG','WEBP')) as source:
+                        if getattr(source,'n_frames',1)!=1 or source.width*source.height>1_000_000 or max(source.size)>2048:
+                            raise ValueError('Choose an image up to 1 megapixel and 2048 pixels per side for 4x upscaling.')
+                        image=ImageOps.exif_transpose(source).convert('RGB')
+                        expected_size=(image.width*4,image.height*4)
+                        folder=base/'input';folder.mkdir(parents=True,exist_ok=True)
+                        phone_input_path=folder/('studio-phone-upscale-'+uuid.uuid4().hex+'.png')
+                        with phone_input_path.open('xb') as target:image.save(target,format='PNG')
+                    uploaded[slots[0]]=phone_input_path.name
+                    graph[slots[0]]['inputs']['image']=phone_input_path.name
                 if reference_path is not None:
                     slots=[key for key,node in graph.items() if node['class_type']=='LoadImage']
                     if len(slots)>1 or 'pixal3d_multi_views' in entry['template'] or not slots and entry['category']=='3D':
@@ -153,6 +210,12 @@ class Templates:
                 walk(data.get('outputs',{}));sources=[p.resolve() for p in candidates if p.resolve().is_relative_to((base/'output').resolve()) and p.is_file()]
                 if not sources:raise RuntimeError('The workflow did not return a saved result.')
                 source=next((p for p in sources if p.suffix.lower() in {'.mp4','.webm','.mov','.glb','.spz','.splat'}),sources[0])
+                if phone_upscale:
+                    from PIL import Image
+                    with Image.open(source,formats=('PNG',)) as result_image:
+                        if result_image.size!=expected_size or getattr(result_image,'n_frames',1)!=1:
+                            raise RuntimeError('The upscale result did not have the expected 4x dimensions.')
+                        result_image.verify()
                 splat_workflow=entry['id'] in SPLAT_WORKFLOWS
                 splat_result=None
                 mesh_result=False
@@ -213,6 +276,12 @@ class Templates:
             except Exception as error:state['message']='Generation failed: '+str(error)
             finally:
                 if progress:progress.close()
+                phone_buffer.clear()
+                # Do not remove a source that an asynchronously canceled engine
+                # prompt might still need. Completed jobs never retain this copy.
+                if phone_input_path is not None and (not run_event.is_set() or not state.get('prompt_id')):
+                    try:phone_input_path.unlink(missing_ok=True)
+                    except OSError:pass
         state['owner_queue_key']=queue_key
         self.queue.submit(queue_key,entry['name'],task,state,run_event);return 'Added to Tasks.'
     def cancel_phone_workflow(self,key):
@@ -223,7 +292,8 @@ class Templates:
             return 'No phone workflow is running.'
         self.event.set()
         if self.queue.cancel_queued(key):
-            return 'Queued phone workflow canceled.'
+            if self.state.get('phone_image_upscale'):getattr(self,'_phone_upscale_buffer',[]).clear()
+            return 'Queued phone workflow canceled.' 
         # Do not send a global Comfy interrupt: a different prompt can become
         # active while this request is being handled.
         return 'Stopped waiting for this phone workflow. An active engine prompt may finish.'

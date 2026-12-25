@@ -17,6 +17,9 @@ def project_turn_mode(text,mode,has_project):
         return 'chat'
     if mode!='auto':return mode
     if not has_project or not text:return 'chat'
+    from chat_intent import creative_intent
+    from chat_studio_tools import parse as parse_studio
+    if creative_intent(text) or parse_studio(text):return 'chat'
     if re.match(r'^(?:(?:can|could|would) you\s+)?(?:show me how|tell me how|teach me|explain how)\b',text,re.I):return 'chat'
     if re.match(r'^(?:how (?:do|can|would|should) (?:i|we)|explain how|teach me|what is|what are|why is|why are)\b',text,re.I):
         if not re.search(r'\b(?:this|my|our|the selected)\s+(?:project|code|file|game|app|repo)\b|\b[\w-]+\.(?:html|js|py|gd|json|css|ts|cs|rs|cpp)\b',text,re.I):return 'chat'

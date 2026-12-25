@@ -2,6 +2,61 @@
 import re
 
 
+
+# Normalize explicit user commands only; never interpret quoted/example text,
+# explanations, or a language model's output as an executable instruction.
+_CASUAL_PREFIX=re.compile(r"^(?:(?:hey|hi)[,!\s]+)?(?:(?:can|could|would|will)\s+(?:you|u)\s+|(?:i\s+(?:want|need|would like)\s+you\s+to|i'd\s+like\s+you\s+to|are\s+you\s+able\s+to)\s+)?(?:please\s+)?(?:(?:actually|now|just)\s+)*",re.I)
+_MEDIA_KIND=r'(?:photos?|photographs?|pictures?|pics?|images?|illustrations?|artwork|concept art|visuals?|logos?|wallpapers?|posters?|portraits?|renders?|3\s*[- ]?\s*d\s*(?:models?|meshes|objects?|assets?)?|models?|meshes|videos?|animations?|movies?|short films?|songs?|music|instrumentals?|soundtracks?|voiceovers?|voice-overs?|narrations?|speech|tts)'
+_MEDIA_STYLE=r'(?:(?:real|actual|proper|high[- ]quality|high[- ]resolution|realistic|photorealistic|cinematic|detailed|stylized|stylised|beautiful|cool|professional|simple|low[- ]poly|2d|hd|4k|new|another)\s+)*'
+def canonical_creative_command(text):
+    if not isinstance(text,str) or len(text)>2000 or not text.strip() or '\n' in text.strip() or text.lstrip().startswith(("'",'"','\x60','>')):return text
+    raw=' '.join(text.replace('\u2019',"'").split())
+    if re.search(r"\b(?:don't|do not|never|without actually|instead of)\s+(?:make|create|generate|draw|build|design|render|model|turn|convert|transform|produce|edit|remove|change)\b",raw,re.I):return text
+    raw=re.sub(r'^(\s*(?:(?:can|could|would|will)\s+(?:you|u)\s+)?(?:please\s+)?(?:make|create|generate|build|draw|render|edit))\s*[.!]\s+(?=(?:a|an|me|the|this|that|it)\b)',r'\1 ',raw,flags=re.I)
+    prefix=_CASUAL_PREFIX.match(raw);body=raw[prefix.end():] if prefix else raw
+    lead=raw[:prefix.end()].strip() if prefix else ''
+    body=re.sub(r'^(?:genrate|genarate|generat)\b','generate',body,flags=re.I)
+    body=re.sub(r'^(?:creat|crate)\b','create',body,flags=re.I)
+    body=re.sub(r'^(?:mak|maek)\b','make',body,flags=re.I)
+    polite='Can you ' if re.search(r'\b(?:can|could|would|will)\s+(?:you|u)\b|are you able to',lead,re.I) else ''
+    desire=re.match(r"^(?:i\s+(?:want|need|would like)|i'd\s+like)\s+(?=(?:a|an|the|some)\s+)",body,re.I)
+    if desire:body='make '+body[desire.end():]
+    punct='?' if raw.endswith('?') else ''
+    command=body.rstrip(' .?!')
+    def out(v,target):return polite+v+' '+target+punct
+    convert=re.fullmatch(r'(?:turn|convert|transform|make)\s+(?P<ref>it|this|that|(?:(?:the|this|that|my|last|previous|latest|same|generated)\s+)+(?:image|photo|picture))\s+(?:(?:into|to|as)\s+)?(?:an?\s+|the\s+)?(?:3\s*[- ]?\s*d(?:\s+(?:model|mesh|object|asset))?|model|mesh)(?P<tail>\s+(?:using|with|via)\s+.+)?',command,re.I)
+    if convert:
+        ref=convert['ref'];tail=convert['tail'] or ''
+        if re.search(r'\b(?:image|photo|picture)\b',ref,re.I):ref='the latest image'
+        return out('turn',ref+' into a 3D model'+tail)
+    draw=re.fullmatch(r'(?:draw|illustrate|sketch)\s+(?:(?:me|for me)\s+)?(.+)',command,re.I)
+    if draw and not re.match(r'(?:how|why|what|whether|steps?|instructions?)\b',draw[1],re.I):return out('generate','an image of '+draw[1])
+    m=re.fullmatch(r'(?P<verb>make|create|generate|build|design|render|produce|model|compose|synthesize)\s+(?:(?:me|for me)\s+)?(?:an?\s+|the\s+|some\s+)?(?P<style>'+_MEDIA_STYLE+r')(?P<kind>'+_MEDIA_KIND+r')(?:(?:\s+(?:of|showing|depicting|about|for|from|based on|saying|with|using|via)\s+)(?P<subject>.+))?',command,re.I)
+    if not m:return polite+body if (body!=raw and (lead or desire)) else raw
+    kind=' '.join(m['kind'].casefold().split());subject=(m['subject'] or '').strip();style=m['style'].strip()
+    if (kind in {'model','models','mesh','meshes'} and re.match(r'(?:predict(?:ing)?|classif(?:y|ying)|forecast(?:ing)?|train(?:ing)?|data|statistics|regression|machine learning|language|financial|mathematical)\b',subject,re.I)) or re.search(r'\b(?:in|using|with)\s+(?:python|javascript|typescript|sql|pytorch|tensorflow|code)\b',command,re.I):return text
+    if re.match(r'^(?:3\s*[- ]?\s*d|model|mesh)',kind,re.I):target='a 3D model'
+    elif re.match(r'^(?:video|animation|movie|short film)',kind):target='a video'
+    elif re.match(r'^(?:music|song|instrumental|soundtrack)',kind):target='music'
+    elif re.match(r'^(?:voiceover|voice-over|narration|speech|tts)',kind):target='a voiceover'
+    else:
+        target='an image'
+        if kind in ('logos','logo','posters','poster','wallpapers','wallpaper','portraits','portrait','concept art','artwork','renders','render'):
+            if subject:subject=kind.rstrip('s')+' of '+subject
+            else:return out('generate',target+' of a '+kind.rstrip('s'))
+    if subject:
+        # Retain engine suffix instead of treating its name as the subject.
+        engine=re.search(r'\s+(?:using|with|via)\s+.+$',command,re.I)
+        if not re.search(r'\s+(?:of|showing|depicting|about|for|from|based on|saying)\s+',command,re.I) and engine:return out('generate',target+engine[0])
+        if style:
+            article=re.match(r'^(an?|the)\s+(.+)',subject,re.I)
+            subject=(article[1]+' '+style+' '+article[2]) if article else style+' '+subject
+        if target=='a 3D model' and re.search(r'\s+from\s+',command,re.I) and re.match(r'(?:(?:the|this|that|my|last|previous|latest|same|generated)\s+)+(?:image|photo|picture)\b',subject,re.I):
+            return out('turn','the latest image into a 3D model'+(engine[0] if engine else ''))
+        target+=(' saying ' if target=='a voiceover' else ' of ')+subject
+    return out('generate',target)
+
+
 def named_creative_request(text, rows=()):
     from creative_model_target import requested_model
     name,prompt=requested_model(text,rows)
@@ -16,12 +71,15 @@ def accepts_creation(text):
 
 
 def missing_creative_subject(text):
+    text=canonical_creative_command(text)
     question=re.fullmatch(
         r'\s*(?:(?:can|could|would|will) you\s+|are you able to\s+)?(?:please\s+)?'
         r'(?:make|create|generate|build)\s+(?:me\s+)?(?:an?\s+)?'
         r'(?P<kind>images?|pictures?|photos?|illustrations?|3[ -]?d\s+(?:models?|meshes|mesh|assets?))'
         r'(?:\s+for me)?[?.!\s]*',text,re.I)
     if question:return 'text-to-3d' if question['kind'].startswith('3') else 'image'
+    vague=re.fullmatch(r'\s*(?:Can you\s+)?generate\s+(an image|a 3D model)\s+of\s+(?:something|anything|a thing)[?.!\s]*',text,re.I)
+    if vague:return 'text-to-3d' if '3D' in vague[1] else 'image'
     return None
 
 
@@ -61,6 +119,7 @@ def flat_cutout_request(text):
 
 
 def creative_intent(text, has_image=False):
+    text=canonical_creative_command(text)
     text = ' '.join(str(text).casefold().replace('’', "'").split())
     if text.rstrip('.!') in {'tts','text to speech','text-to-speech','voice cloning'}:
         return 'voice'
@@ -77,6 +136,8 @@ def creative_intent(text, has_image=False):
     if not request:
         return None
     verb, target = request['verb'], request['target']
+    if re.match(r'(?:(?:me|for me|an?|the|real|actual)\s+)*(?:image|photo|picture|3[ -]?d|video|music|voice)\s+(?:prompt|editor|generator|generation app|generation software|app|application|script|program|plugin|website|tutorial|guide|instructions?)\b',target,re.I):return None
+    if re.search(r'\b(?:in|using|with)\s+(?:python|javascript|typescript|sql|pytorch|tensorflow|code)\b',target,re.I):return None
     if verb in {'make','turn','convert','transform'} and re.fullmatch(r'(?:(?:it|this|that)\s+)?into\s+(?:an?\s+)?(?:image|picture|photo)',target):
         return 'image'
     named_only=re.fullmatch(r'(?:(?:me|for me|a|an|the)\s+)*(?:images?|pictures?|photos?|illustrations?|3[ -]?d\s+(?:models?|meshes|assets?))\s+(?:using|with|via|like|through|on)\s+(.+?)[?.!]*',target,re.I)
@@ -121,6 +182,7 @@ def _tool_command(text):
 
 def normalize_tool_request(text):
     """Conservative spelling/phrasing normalization for the actual studio routes."""
+    text=canonical_creative_command(text)
     hit=_tool_command(text)
     if not hit:return text
     verb,body=hit['verb'],hit['body']

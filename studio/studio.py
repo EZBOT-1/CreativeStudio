@@ -6245,7 +6245,7 @@ class Api(TrainingStudioApi):
 
 
 
-            if action not in {'resize','background','background-cpu'}:
+            if action not in {'resize','background','background-cpu','edit'}:
 
 
 
@@ -6253,7 +6253,7 @@ class Api(TrainingStudioApi):
 
 
 
-            settings={key:plan[key] for key in ('width','height') if key in plan}
+            settings={key:plan[key] for key in ('width','height','prompt','model') if key in plan}
 
 
 
@@ -6521,7 +6521,7 @@ class Api(TrainingStudioApi):
 
 
 
-        if kind in ('chat','phone') and isinstance(text,str) and retry is not True and options.get('creative_mode')=='auto' and options.get('project_mode','chat')=='chat':
+        if kind in ('chat','phone') and isinstance(text,str) and retry is not True and options.get('creative_mode','auto')=='auto' and options.get('project_mode','chat')=='chat':
 
 
 
@@ -6593,7 +6593,10 @@ class Api(TrainingStudioApi):
 
 
 
-                    request=parse(text)
+                    explicit_image,_ambiguous=select_chat_image(service.messages,text)
+                    request=parse(text,bool(explicit_image or _ambiguous or any(service.attachments.get(ident,{}).get('kind')=='image' for ident in media_ids)))
+                    if request and request[0]=='job' and request[1]=='image-edit' and _ambiguous and not media_ids:
+                        return service.record_exchange(text,'Which image should I edit? Say "use the latest image" with the edit, or attach the one you want.')
 
 
 
@@ -10570,13 +10573,46 @@ class Api(TrainingStudioApi):
 
 
     def chat_delete(self,ident,kind='chat'):
-        if kind=='chat' and getattr(getattr(self,'phone_service',None),'active',None)==ident:raise ValueError('Switch to a different chat on the phone before deleting this shared conversation.')
-        return self._base_chat(kind).delete(ident) if kind=='chat' else self._chat(kind).delete(ident)
+        if kind!='chat':return self._chat(kind).delete(ident)
+        from contextlib import ExitStack
+        from phone_chat_history import _ident
+        _ident(ident)
+        with self._chat_route_guard():
+            ordinary=self._base_chat('chat')
+            phone=getattr(self,'phone_service',None);shared=getattr(self,'desktop_shared_chat',None)
+            services={id(item):item for item in (ordinary,phone,shared) if item is not None}
+            with ExitStack() as locks:
+                for _,item in sorted(services.items()):locks.enter_context(item.lock)
+                if any(item.state.get('running') or getattr(item,'creative_job',None) for item in services.values()):return 'Stop the current response before deleting chats.'
+                if getattr(phone,'active',None)==ident:raise ValueError('Switch to a different chat on the phone before deleting this shared conversation.')
+                source=ordinary.history.conversation_kind(ident)
+                if source=='chat':return ordinary.delete(ident)
+                if source!='phone':raise ValueError('This conversation is not in this workspace.')
+                # The desktop can also manage the original phone-origin record.
+                # Detach only its local view; never change another device's active chat.
+                ordinary.history.delete(ident)
+                if getattr(shared,'active',None)==ident:self.desktop_shared_chat=None
+                return 'Conversation deleted.'
 
-
-
-    def chat_organize(self,ident,title=None,pinned=None,kind='chat'):return self._base_chat(kind).organize(ident,title,pinned) if kind=='chat' else self._chat(kind).organize(ident,title,pinned)
-
+    def chat_organize(self,ident,title=None,pinned=None,kind='chat'):
+        if kind!='chat':return self._chat(kind).organize(ident,title,pinned)
+        from contextlib import ExitStack
+        from phone_chat_history import _ident
+        _ident(ident)
+        with self._chat_route_guard():
+            ordinary=self._base_chat('chat')
+            services={id(item):item for item in (ordinary,getattr(self,'phone_service',None),getattr(self,'desktop_shared_chat',None)) if item is not None}
+            with ExitStack() as locks:
+                for _,item in sorted(services.items()):locks.enter_context(item.lock)
+                if any(item.state.get('running') or getattr(item,'creative_job',None) for item in services.values()):return 'Stop the current response first.'
+                if ordinary.history.conversation_kind(ident) not in ('chat','phone'):raise ValueError('Conversation unavailable.')
+                if title is not None:
+                    if not isinstance(title,str):raise ValueError('Enter a chat title.')
+                    title=' '.join(title.split())[:80]
+                    if not title:raise ValueError('Enter a chat title.')
+                if pinned is not None and type(pinned) is not bool:raise ValueError('Choose Pin or Unpin.')
+                ordinary.history.organize(ident,title,pinned)
+                return 'Conversation updated.'
 
 
     def chat_change_message(self,ident,index,content=None,kind='chat'):return self._chat(kind).change_message(ident,index,content)

@@ -2257,7 +2257,7 @@
           }
           return;
         }
-        const makeGame=!regenerate&&/\b(?:make|build|create|develop|code|write|generate|implement)\b.{0,90}\bgame\b/i.test(draftAtSend)
+        const makeGame=!regenerate&&/^\s*(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:make|build|create|develop|code|write|generate|implement)\s+(?:(?:me|for me|a|an|the|my|our|new|small|simple|basic|roblox|godot|unity|3d|2d|video)\s+)*game\b/i.test(draftAtSend)
           && !/\b(?:how (?:do|can|would) (?:i|you)|teach me|explain how)\b/i.test(draftAtSend);
         if(makeGame&&submittedCreative==='auto'&&['auto','review'].includes(submittedMode)&&!selectedProject&&!submittedModel.startsWith('openai-local:')){
           const created=await pywebview.api.chat_create_game_project(kind);
@@ -2296,7 +2296,7 @@
         if(scriptWithVoice)pendingNarration={id:reference.id,text:submittedText,armed:false};
         autoCreationPending=!regenerate&&kind==='chat'&&submittedCreative==='auto'&&provider==='off';
         autoCreationTurn=autoCreationPending?globalThis.crypto?.randomUUID?.()||'':'';
-        const reply = await pywebview.api.chat_send(submittedText, submittedModel, true, provider, kind, submittedSourceIds,{temperature:submittedTemperature,system_prompt:scriptWithVoice?[submittedSystemPrompt,scriptInstruction].filter(Boolean).join('\n'):submittedSystemPrompt,voice_reference_only:!!scriptWithVoice,project_mode:projectMode,creative_turn:autoCreationTurn,creative_mode:provider==='off'?submittedCreative:'reply',reasoning_effort:submittedEffort,vision_model:submittedVision,vision_focus:submittedFocus,media_ids:submittedMedia,use_previous_attachments:submittedReuse,create_game_files:makeGame&&submittedMode==='auto',voice_turn:spoken!==null&&!requestedProvider&&!edited},regenerate);
+        const reply = await pywebview.api.chat_send(submittedText, submittedModel, true, provider, kind, submittedSourceIds,{temperature:submittedTemperature,system_prompt:scriptWithVoice?[submittedSystemPrompt,scriptInstruction].filter(Boolean).join('\n'):submittedSystemPrompt,voice_reference_only:!!scriptWithVoice,project_mode:projectMode,creative_turn:autoCreationTurn,creative_mode:submittedCreative,reasoning_effort:submittedEffort,vision_model:submittedVision,vision_focus:submittedFocus,media_ids:submittedMedia,use_previous_attachments:submittedReuse,create_game_files:makeGame&&submittedMode==='auto',voice_turn:spoken!==null&&!requestedProvider&&!edited},regenerate);
         const message=reply==='Creative plan added to Tasks.'?'Added to Tasks.':reply;
         if(scriptWithVoice){if(['Added to Tasks.','Chat replied.'].includes(message))pendingNarration.armed=true;else pendingNarration=null}
         if(reply!=='Creative plan added to Tasks.'&&!['Choose generation models.','Chat replied.'].includes(message)){autoCreationPending=false;autoCreationTurn=''}

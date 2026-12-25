@@ -10,9 +10,9 @@ def _ident(ident):
     return ident
 def rows(history,include_desktop=False):
     with history.connection() as db:
-        return [{'id':i,'title':t,'pinned':False,'project_id':None,'source':k} for i,t,k in db.execute(
-            "SELECT id,title,kind FROM conversations AS c WHERE "+("kind IN ('phone','chat')" if include_desktop else "kind='phone'")+" AND EXISTS "
-            "(SELECT 1 FROM messages AS m WHERE m.conversation=c.id) ORDER BY updated DESC,rowid DESC")]
+        return [{'id':i,'title':t,'pinned':bool(pin),'project_id':None,'source':k} for i,t,k,pin in db.execute(
+            "SELECT id,title,kind,pinned FROM conversations AS c WHERE "+("kind IN ('phone','chat')" if include_desktop else "kind='phone'")+" AND EXISTS "
+            "(SELECT 1 FROM messages AS m WHERE m.conversation=c.id) ORDER BY pinned DESC,updated DESC,rowid DESC")]
 def _message(value,local_asset):
     row=json.loads(value)
     if not isinstance(row,dict) or row.get('role') not in ('user','assistant'):return None
@@ -82,3 +82,68 @@ def remember_selection(history,ident):
 _PHONE_PATH=re.compile(r'(?i)(?<![A-Za-z0-9])(?:[a-z]:[\\/]|\\\\|file://|/(?:Users|home|mnt|tmp|var|opt|etc|private|Volumes)/)[^\s`<>"<>|]+')
 def safe_phone_text(value):
     return _PHONE_PATH.sub('[desktop file path]',value) if isinstance(value,str) else ''
+
+
+# Per-message phone changes are deliberately restricted to phone-origin plain-text
+# histories. A complete database snapshot binds the active conversation, exact
+# message order, and all following messages before a destructive edit or delete.
+# Media, tool/creation receipts and desktop-origin conversations are preserved.
+_MESSAGE_STAMP=re.compile(r'[0-9a-f]{64}')
+_MESSAGE_FORBIDDEN=('artifact','creation','attachment_data','media','attachments','project_changes','tool_calls','tool_result','files','proposal')
+def _plain_message_rows(db,ident):
+    if not db.execute("SELECT 1 FROM conversations WHERE id=? AND kind='phone'",(ident,)).fetchone():return None
+    batch=db.execute('SELECT id,payload FROM messages WHERE conversation=? ORDER BY id',(ident,)).fetchall()
+    # Bound phone-side work and never allow edits to incomplete or oversized
+    # transcripts. This is a review policy, not a storage limit.
+    if not batch or len(batch)>500 or sum(len(payload) for _,payload in batch)>8_000_000:return None
+    values=[]
+    for message_id,payload in batch:
+        row=json.loads(payload)
+        if not isinstance(row,dict) or row.get('role') not in ('user','assistant') or not isinstance(row.get('content'),str) or any(row.get(key) for key in _MESSAGE_FORBIDDEN):return None
+        values.append(row)
+    return batch,values
+def _snapshot_stamp(ident,batch):
+    import hashlib
+    digest=hashlib.sha256(ident.encode('ascii'))
+    for message_id,payload in batch:
+        digest.update(str(message_id).encode('ascii')+b'\0')
+        digest.update(hashlib.sha256(payload.encode('utf8')).digest())
+    return digest.hexdigest()
+def phone_message_stamp(history,ident,messages):
+    if not isinstance(ident,str) or not _ID.fullmatch(ident):return None
+    with history.connection() as db:
+        db.execute('BEGIN')
+        snapshot=_plain_message_rows(db,ident)
+        if snapshot is None:return None
+        batch,values=snapshot
+        # Chat.snapshot adds a display-only model_attribution value. It is not
+        # part of the stored message or mutation stamp.
+        strip=lambda row:{key:value for key,value in row.items() if key!='model_attribution'}
+        if not isinstance(messages,list) or not all(isinstance(row,dict) for row in messages) or [strip(row) for row in values]!=[strip(row) for row in messages]:return None
+        return _snapshot_stamp(ident,batch)
+def change_phone_message(history,ident,index,stamp,action,content=None):
+    ident=_ident(ident)
+    if type(index) is not int or index<0 or not isinstance(stamp,str) or not _MESSAGE_STAMP.fullmatch(stamp) or action not in ('edit','delete'):
+        raise ValueError('Choose a current text message.')
+    if action=='edit':
+        if not isinstance(content,str) or not 1<=len(content.strip())<=20_000:raise ValueError('Enter a message of 1 to 20,000 characters.')
+        content=content.strip()
+    elif content is not None:raise ValueError('Delete only the selected message.')
+    with history.connection() as db:
+        db.execute('BEGIN IMMEDIATE')
+        snapshot=_plain_message_rows(db,ident)
+        if snapshot is None:raise ValueError('Only phone-origin text-only histories can be changed.')
+        batch,values=snapshot
+        if index>=len(batch) or _snapshot_stamp(ident,batch)!=stamp:raise ValueError('The chat changed. Open the latest messages and try again.')
+        message_id,_=batch[index];row=values[index]
+        if action=='delete':
+            db.execute('DELETE FROM messages WHERE id=? AND conversation=?',(message_id,ident))
+        else:
+            if row['role']!='user':raise ValueError('Only your own messages can be edited.')
+            if row['content']==content:return {'changed':False,'removed_following':0}
+            row['content']=content;row.pop('usage',None)
+            db.execute('UPDATE messages SET payload=? WHERE id=? AND conversation=?',(json.dumps(row),message_id,ident))
+            db.execute('DELETE FROM saved_memories WHERE id=?',(message_id,))
+            db.execute('DELETE FROM messages WHERE conversation=? AND id>?',(ident,message_id))
+        db.execute('UPDATE conversations SET updated=? WHERE id=?',(time.time(),ident))
+        return {'changed':True,'removed_following':len(batch)-index-1 if action=='edit' else 0}

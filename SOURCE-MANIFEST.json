@@ -1,12 +1,12 @@
 {
-  "version": "0.9.279",
+  "version": "0.9.282",
   "scope": "Exact retained frozen input files only; additional associated source and documentation are distinguished",
-  "frozen_input_manifest_sha256": "81c7e2883b202fd2470a6bf044a35e8b264c92f2ead9a7b71a49ad96fcc0a61b",
-  "original_candidate_source_sha256": "13555dddad049e5c6e28cbcaf2f65bedd28d78dc7fa4dce6f32fa45632c62b26",
+  "frozen_input_manifest_sha256": "124bc89185ee32afe6caca661ee7352e4d9a11e6fca16acceee6a434a2cf8186",
+  "original_candidate_source_sha256": "f93a05c706f75943bb7da4e9d7685b9e7fc97bb6daa5f8a74191ec78f8a2b244",
   "installer": {
-    "filename": "Creative Studio Setup 0.9.279.exe",
-    "bytes": 154170228,
-    "sha256": "ffa299171ca98d9dfafac6ad62283e98d98af7bb2f4520122508e501f6199b46",
+    "filename": "Creative Studio Setup 0.9.282.exe",
+    "bytes": 154302490,
+    "sha256": "852b32df361983f561bfcfee0b55fbf31dd7cd8834d60ba2b64888c43ad1d60e",
     "signature": "Not digitally signed"
   },
   "original_input_count": 627,
@@ -15,7 +15,7 @@
   "retained": [
     {
       "path": "CreativeStudio.iss",
-      "sha256": "28fe749b4cd146c6dfa5e8432b960099cb3e7180072ce29aae5fd54de11db27f",
+      "sha256": "ff6c5f7aae6f8f5ab1c316ab4cdfabdac88de16a792b337236e64794c910544d",
       "bytes": 13919
     },
     {
@@ -114,9 +114,9 @@
       "bytes": 2807
     },
     {
-      "path": "studio/Release Notes 0.9.279.txt",
-      "sha256": "91cbddaa99b9762ee946ceb0d0640410ab6c3fc3c7b8618f9b6e43519c9d497a",
-      "bytes": 1059
+      "path": "studio/Release Notes 0.9.282.txt",
+      "sha256": "442937ac26d9b6c8e80d0bfd37aed19329880d36d7f6f7d78f5647710f381602",
+      "bytes": 2030
     },
     {
       "path": "studio/Start-Creative-Studio.bat",
@@ -1545,8 +1545,8 @@
     },
     {
       "path": "studio/chat.js",
-      "sha256": "de5aca36fe56b1be17c375188cd8806afad1376941fce3d07b82edb25a781856",
-      "bytes": 189355
+      "sha256": "10dc15f809d39d1ac733809c695d125e7f254f51b836881d8ea00bb623dfe2ae",
+      "bytes": 186657
     },
     {
       "path": "studio/chat_attachments.py",
@@ -1555,8 +1555,8 @@
     },
     {
       "path": "studio/chat_auto_router.py",
-      "sha256": "3ae562dc2beeb98bcf4ea9677c688297933d77f304c76722789967753c300b46",
-      "bytes": 8300
+      "sha256": "9b00d2dc26c1a7739e9d988dbf9f12218a8edaeb94143253876c2d06ae641a0a",
+      "bytes": 8356
     },
     {
       "path": "studio/chat_effort.py",
@@ -1575,8 +1575,8 @@
     },
     {
       "path": "studio/chat_intent.py",
-      "sha256": "b69f83591b88c4378529c6de7ce73e7053ff5d2d6742fb0813a290e430e96272",
-      "bytes": 30010
+      "sha256": "e6ffa7de8fcd7d762b5ce6eed809ea1ca838303bc2485a8efccc27f84fa9bff0",
+      "bytes": 36272
     },
     {
       "path": "studio/chat_message_queue.css",
@@ -1600,13 +1600,13 @@
     },
     {
       "path": "studio/chat_service.py",
-      "sha256": "ec0227c2f9fedd4e0f2840ead70d215ac0d469ca3a9c431d7915d45c86f87729",
-      "bytes": 89609
+      "sha256": "ff36c3c2a661d674b0bc6770032219d4f14f95ef45dba2d40441fa5c6efc8561",
+      "bytes": 88867
     },
     {
       "path": "studio/chat_studio_tools.py",
-      "sha256": "5e021d1eaf2e181b4b1adfecd4735eb8970a0421dc7a487d0015282ba4896075",
-      "bytes": 17098
+      "sha256": "f11c539cb89e70ee388ba15c66198e2fe6b5255264d2766fb5da76643f4c215e",
+      "bytes": 24937
     },
     {
       "path": "studio/chat_tabs.js",
@@ -1895,8 +1895,8 @@
     },
     {
       "path": "studio/image_export.py",
-      "sha256": "f7529513c3b30e9667882a7d1de83f1744c70339e92c95d922ad8b312e1a6c79",
-      "bytes": 3222
+      "sha256": "adbda0834f88172c0ef825b8ff18902b281c21a828e8457b68028dad0cc34a1c",
+      "bytes": 3688
     },
     {
       "path": "studio/image_inputs.py",
@@ -2200,8 +2200,8 @@
     },
     {
       "path": "studio/phone_chat_history.py",
-      "sha256": "967f1b6b699ea0a7f0ae36dbe1bfd5ae9e6e2769045d5f5824d59750c306cf41",
-      "bytes": 5283
+      "sha256": "8aac163e9f7715c971aac0c93aacbbe82515896a5da528bdeb3f07e727f6bcf7",
+      "bytes": 9501
     },
     {
       "path": "studio/phone_dictation.css",
@@ -2225,13 +2225,13 @@
     },
     {
       "path": "studio/phone_image_intent.py",
-      "sha256": "c09a155d67355e031002808ed2ebb96d47b3d01d7131cd5352c5b5dc82004826",
-      "bytes": 23026
+      "sha256": "9f11322b2c2b12a9c08cb808dd87c580aa46b4243e0d9ea27fb42d13db30c423",
+      "bytes": 23483
     },
     {
       "path": "studio/phone_model_inventory.py",
-      "sha256": "58bf85a055d22bfc7a4035f4648b9f8210f1fa5931e7445c64e26daef491eace",
-      "bytes": 10245
+      "sha256": "fc9e223a720dcf9d8ee0750d997288cef5736537ac30ee5d0fbb5853244be882",
+      "bytes": 17031
     },
     {
       "path": "studio/phone_overlay.py",
@@ -2345,8 +2345,8 @@
     },
     {
       "path": "studio/readable.css",
-      "sha256": "841da70bc1930ccf76a2de547a5bd863f2c641ecc9729b40d213455e9e914db9",
-      "bytes": 236095
+      "sha256": "83f3f1d2e73a9879fd6e1d383c9b34b9db870327785fbe6dbc07a6915c7c1213",
+      "bytes": 237801
     },
     {
       "path": "studio/recommended_models.js",
@@ -2515,13 +2515,13 @@
     },
     {
       "path": "studio/studio-version.ini",
-      "sha256": "3d40a8f92dc57c3631a0113c7afcb4f0df5d6c2e4790b9002b9417b85c9a157b",
+      "sha256": "e5713fddea0c378cf37c02f078744fd3f3f99a0bda603b956ee7645c55eed865",
       "bytes": 36
     },
     {
       "path": "studio/studio.py",
-      "sha256": "1aaa8825b35070e94f3e6369d98435012ef0781699699e1bac1a568f900592cb",
-      "bytes": 479359
+      "sha256": "586a9867b32857cbe0adb1f9987ec9b4cf2982b53408be2951414a979e7e8233",
+      "bytes": 459000
     },
     {
       "path": "studio/studio_components.js",
@@ -2545,17 +2545,17 @@
     },
     {
       "path": "studio/studio_phone.css",
-      "sha256": "fb8a90ed26ed0157056b1aab960a9456cffc1811a177eef9c8d3e2210f782ca6",
-      "bytes": 67016
+      "sha256": "fdbc28b7520237bab32ab9f3d1607150d93aaf87b5d79524efa75d1921eeab88",
+      "bytes": 74135
     },
     {
       "path": "studio/studio_phone.js",
-      "sha256": "777c5a0c8174026c76ff88d1f0bac3a025edb5c98cdc0ee434311c0d60b45750",
-      "bytes": 177309
+      "sha256": "d7894d44b3afcf7ab79960dd79c8cfd1fd62dd33e5a36aa9918fc8d343a1dee5",
+      "bytes": 217587
     },
     {
       "path": "studio/studio_shell.js",
-      "sha256": "cd0c2a9ad3c65cad42d9375dea0b1a1a6492474c628670e1d334c792b4e12fe4",
+      "sha256": "c95a7f1d3a760432d3a117dddad9d0d54e0c7c69791dc9c2b4469074e9d4db51",
       "bytes": 71513
     },
     {
@@ -2575,13 +2575,13 @@
     },
     {
       "path": "studio/studio_web.html",
-      "sha256": "90d71b9f9a3094cdbc070bd9cc1e49087ce70f50c882ef51d361b320880fd04a",
-      "bytes": 19345
+      "sha256": "6a1d61419ac7fdaf7cdc066b71169adcdcbd0268d75f46c195d3c7e1c89d0b2d",
+      "bytes": 21732
     },
     {
       "path": "studio/studio_web.py",
-      "sha256": "009d58b33a7f6bb7af05e521446e17202a6d26e02193033228922013499de17a",
-      "bytes": 122412
+      "sha256": "5bb3dad0ab23ab8d24e64cccc0f7508866fe89c73dd59ea77f5c3050827f62b3",
+      "bytes": 162400
     },
     {
       "path": "studio/support_report.py",
@@ -2630,8 +2630,8 @@
     },
     {
       "path": "studio/template_service.py",
-      "sha256": "fa0f4fe2a40eecf4dde3b3bb473c64414e0c932f7de0c4c2ef05546efda5db2e",
-      "bytes": 19825
+      "sha256": "aab5a7e3185a0f67d3958b7e69e39653a3d8cb6a8f05f1021d277c80edc19c92",
+      "bytes": 24687
     },
     {
       "path": "studio/template_studio.js",
@@ -2805,18 +2805,18 @@
     },
     {
       "path": "studio/voice_audio_tools.py",
-      "sha256": "87d57a82a4355927b1efffaa730a8d256d5b3ceb831b4a0c5bcf3b77156da01f",
-      "bytes": 21488
+      "sha256": "4c64c54cdabd4cdba00b53ff0da19a12f37afcd6fab3af5aa88381e84d2f83f3",
+      "bytes": 23280
     },
     {
       "path": "studio/voice_studio.css",
-      "sha256": "697af4f211efea91b2057b9878ee951a0bea23f0b53aafaff5ba10839e4ac700",
-      "bytes": 1916
+      "sha256": "2e46a867930d6e4ef6766076f29a4fe39ab4c809e25efc4d98f62185d0a5457b",
+      "bytes": 2749
     },
     {
       "path": "studio/voice_studio.js",
-      "sha256": "77d04c4dfb4d145c1b6429db1d4063a897a99d120f4b4c20292808efd521ecf4",
-      "bytes": 48314
+      "sha256": "0cddd2e3781ec573e2a1ddadfd3034d84b144d4023c11bbcd70eb6e7e075e1cd",
+      "bytes": 50494
     },
     {
       "path": "studio/voice_studio_service.py",

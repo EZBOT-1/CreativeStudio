@@ -85,12 +85,50 @@ _RESIZE=re.compile(r'resize (?:(?:my|the|this|that|attached|last|previous) )?(?:
 _BACKGROUND=re.compile(
     r'(?:remove|erase|strip) (?:the )?(?:image )?backgrounds?'
     r'(?: (?:from|of|in) (?:(?:(?:my|the|this|that|attached|last|previous|current) )*(?:image|photo|picture)|(?:it|this|that)))?'
-    r'(?: (?:using|with|on) (?:the )?(?P<engine>cpu(?: background remov(?:er|al))?|birefnet|gpu)(?: mode)?)?'
+    r'(?: (?:using|with|on) (?:the )?(?P<engine>cpu(?: background remov(?:er|al))?|birefnet|gpu|ai)(?: mode)?)?'
 )
 _PREFIX=re.compile(r'^(?:(?:can|could|would|will) you )?(?:please )?')
 _NAV=re.compile(r'(?:open|show me|take me to|go to|switch to) (?:the )?(.+)')
 _CAP=re.compile(r'(?:can you|does creative studio|does this app|can creative studio|can this app|how (?:can|do) i|what can i do with|tell me about) (?:open |use |support |do |the )?(.+)')
 _ALL=re.compile(r'(?:what (?:studio )?tools (?:can you use|are available|do you have)|(?:list|show me) (?:all )?(?:the )?(?:available )?(?:studio |creative studio )?tools|what can creative studio do|what can you do(?: in creative studio)?)')
+
+
+
+# Requests whose safe execution needs a source or detailed setup are routed
+# to their actual workspace, not answered by invented model instructions.
+# Patterns are anchored after the direct-request prefix; they never execute.
+_GUIDED_REQUESTS=(
+    ('image-edit',r'(?:upscale|enhance|sharpen|denoise|inpaint|outpaint|restore)\b.*\b(?:image|photo|picture|resolution)\b|(?:remove|erase|delete)\b.*\b(?:object|person|text|watermark)\b.*\b(?:image|photo|picture)\b'),
+    ('image-edit',r'(?:edit|modify|change|retouch)\b.*\b(?:image|photo|picture)\b'),
+    ('mesh-edit',r'(?:repair|simplify|decimate|remesh|retopologize|retopologise|texture|paint|refine|uv unwrap|unwrap)\b.*\b(?:mesh|3d model|3-d model|model|texture|geometry)\b'),
+    ('rigging',r'(?:rig|skin|bind|animate|add bones to)\b.*\b(?:character|mesh|3d model|model|skeleton)\b'),
+    ('printing',r'(?:prepare|make|convert|slice|check|repair)\b.*\b(?:3d print|3-d print|printable|for printing|stl)\b'),
+    ('world',r'(?:make|build|create|generate|design)\s+(?:(?:me|for me|a|an|the|new|procedural|3d|open|explorable|editable|futuristic|dystopian|fantasy|industrial|realistic)\s+)*(?:world|scene|environment|map|city|interior|landscape)\b.*'),
+    ('transcription',r'(?:transcribe|make a transcript of|generate subtitles for|caption)\b.*\b(?:audio|recording|video|speech|clip|file)\b'),
+    ('restoration',r'(?:restore|denoise|clean up|remove noise from|remove reverb from|isolate vocals from|separate vocals from)\b.*\b(?:audio|recording|sound|music|voice|clip)\b'),
+    ('audio-edit',r'(?:trim|cut|split|edit|normalize|adjust volume of|fade)\b.*\b(?:audio|recording|sound|waveform|clip)\b'),
+    ('sound-effects',r'(?:make|generate|create|produce)\s+(?:(?:me|for me|a|an|some|the)\s+)*(?:sound effects?|sfx|soundscape|foley)\b.*'),
+    ('voice-clone',r'(?:clone|copy)\b.*\b(?:voice|voices)\b|(?:make|create|save)\b.*\b(?:cloned voice|voice profile|voice clone)\b'),
+    ('voice-design',r'(?:design|invent|create)\b.*\b(?:custom voice|new voice|voice design)\b'),
+    ('voice-changer',r'(?:change|convert|transform)\b.*\b(?:voice|speaker)\b'),
+    ('voice-dialogue',r'(?:make|create|generate)\b.*\b(?:multi[- ]speaker dialogue|dialogue|conversation between)\b'),
+    ('voice-audiobook',r'(?:make|create|generate|narrate)\b.*\b(?:audiobook|audio book)\b'),
+    ('voice-dubbing',r'(?:dub|redub|translate the audio of)\b.*'),
+    ('voice-enhancement',r'(?:enhance|clean up|improve)\b.*\b(?:voice|recording)\b'),
+    ('timeline',r'(?:edit|trim|cut|splice|combine|merge)\b.*\b(?:video|videos|clips|timeline)\b'),
+    ('editor',r'(?:interpolate|stabilize|stabilise|restyle|upscale)\b.*\b(?:video|frames|footage)\b'),
+    ('director',r'(?:make|generate|create|plan)\b.*\b(?:storyboard|shot list|story board)\b'),
+    ('character',r'(?:make|generate|create|save)\b.*\b(?:character sheet|character profile|reference sheet)\b'),
+    ('training',r'(?:train|fine[- ]?tune|prepare a dataset|make a dataset)\b.*\b(?:model|lora|adapter|dataset|ai|voice|character|style)\b'),
+    ('imports',r'(?:import|load|add)\b.*\b(?:comfyui workflow|custom workflow|workflow json)\b'),
+    ('workflows',r'(?:create|build|make|run|open)\b.*\b(?:workflow|workflow template|workflow canvas)\b'),
+    ('models',r'(?:install|download|update|verify|reinstall|uninstall|manage)\b.*\b(?:models?|checkpoints?|weights?)\b'),
+    ('tasks',r'(?:check|show|list|view|clear)\b.*\b(?:tasks|downloads|progress|jobs)\b'),
+)
+_EDIT_SOURCE=r'(?:(?:the|this|that|my|last|latest|previous|same|generated|current|attached)\s+)*(?:image|photo|picture)|it|this|that'
+_EDIT_EXPLICIT=re.compile(r'(?:edit|modify|change|retouch)\s+(?:'+_EDIT_SOURCE+r')\s*(?:[,;:]|\s+(?:to|by|so that|and))?\s+(?P<prompt>.+)',re.I)
+_EDIT_REFERENCE=re.compile(r'(?:make|change|turn)\s+(?:it|this|that|(?:(?:the|this|that|last|latest|previous|same|generated)\s+)+(?:image|photo|picture))\s+(?P<prompt>.+)',re.I)
+_EDIT_DIRECTION=re.compile(r'^(?:look|be|more|less|brighter|darker|lighter|sharper|softer|realistic|cinematic|photorealistic|cartoon|black|white|blue|red|green|yellow|purple|orange|pink|grey|gray|gold|silver|transparent|solid|matte|glossy|one color|a single color|with|without|into a painting|like|to |have|remove|add|fix|replace|keep|change)\b',re.I)
 
 
 def capability_context():
@@ -100,11 +138,13 @@ def capability_context():
             "run, installed or accessed any tool or file unless the app confirms it. Ordinary replies are not tool calls.")
 
 
-def parse(text):
-    if not isinstance(text,str) or len(text)>400 or '\n' in text:
+def parse(text,has_image=False):
+    if not isinstance(text,str) or len(text)>2000 or '\n' in text:
         return None
     phrase=' '.join(text.strip().casefold().split()).rstrip(' .?!')
-    target=_PREFIX.sub('',phrase,count=1)
+    from chat_intent import _CASUAL_PREFIX,canonical_creative_command,creative_intent
+    target=_CASUAL_PREFIX.sub('',phrase,count=1)
+    target=re.sub(r'^(?:edit|resize|remove|change)[.!]\s+(?=(?:the|this|that|it)\b)',lambda m:m[0].replace('.','').replace('!',''),target)
     if _ALL.fullmatch(phrase) or _ALL.fullmatch(target):
         return ('list',None,None)
     matched=_NAV.fullmatch(target)
@@ -125,9 +165,27 @@ def parse(text):
             w,h=map(int,matched.groups())
             return ('job','image-edit',{'operation':action,'width':w,'height':h})
         if action=='background':
-            return ('job','image-edit',{'operation':'background' if matched['engine'] in {'birefnet','gpu'} else 'background-cpu'})
+            return ('job','image-edit',{'operation':'background' if matched['engine'] in {'birefnet','gpu','ai'} else 'background-cpu'})
         theme,width,seed=matched.groups()
         return ('job','world',{'operation':'world','theme':theme,'size':int(width or 64),'seed':int(seed or 42)})
+    if re.search(r"\b(?:don't|do not|never|without actually|instead of)\s+(?:make|create|generate|edit|remove|change|resize|turn|convert|build|train|install)\b",phrase,re.I):return None
+    if re.fullmatch(r'(?:remove|erase|delete|cut out|strip)\s+(?:its|the|this|that|my|the latest image.s|the same image.s)?\s*background(?:\s+from\s+(?:it|this|that|the latest image|the same image))?',target,re.I) or re.fullmatch(r'make\s+(?:it|this|that|the (?:last|same|latest) (?:image|photo|picture))\s+(?:background\s+)?transparent',target,re.I):
+        return ('job','image-edit',{'operation':'background-cpu'})
+    explicit=_EDIT_EXPLICIT.fullmatch(target)
+    if explicit and (re.match(r'^(?:edit|modify|change|retouch)\s+(?:it|this|that)\s+(?:video|audio|file|recording|model|mesh|document|code|project|image|photo|picture)\b',target,re.I) or not has_image and re.match(r'^(?:edit|modify|change|retouch)\s+(?:it|this|that)\s+(?!image\b|photo\b|picture\b)',target,re.I)):
+        # "edit this video" names a video, not an image named "this".
+        # Explicit image nouns still accept a concrete edit instruction.
+        explicit=_EDIT_EXPLICIT.fullmatch(target) if re.match(r'^(?:edit|modify|change|retouch)\s+(?:this|that)\s+(?:image|photo|picture)\s+.+',target,re.I) else None
+    ref=_EDIT_REFERENCE.fullmatch(target) if has_image else None
+    if explicit or ref and _EDIT_DIRECTION.match(ref['prompt']):
+        edit=(explicit or ref)['prompt']
+        if not re.search(r'\b(?:into|to)\s+(?:a\s+)?(?:3[- ]?d|model|mesh)\b',edit,re.I):
+            # Preserve original casing/wording of the requested change by
+            # extracting from the same trim/prefix transformation.
+            original=' '.join(text.strip().split()).rstrip(' .?!')
+            raw=_CASUAL_PREFIX.sub('',original,count=1)
+            raw_match=(_EDIT_EXPLICIT if explicit else _EDIT_REFERENCE).fullmatch(raw)
+            return ('job','image-edit',{'operation':'edit','prompt':(raw_match['prompt'] if raw_match else edit).strip()})
     if re.fullmatch(r'(?:trim|edit|upscale|remove|restore|transcribe) .+',target):
         if re.match(r'(?:trim|edit) .*\b(?:audio|recording)\b',target):
             return ('guide','audio-edit',None)
@@ -135,6 +193,12 @@ def parse(text):
             return ('guide','transcription',None)
         if re.match(r'(?:edit|upscale) .*\b(?:image|photo|picture)\b',target):
             return ('guide','image-edit',None)
+    # A direct creative creation command takes precedence over workspace
+    # guidance, so "photo of a world" is an image and not a world job.
+    if creative_intent(canonical_creative_command(text),has_image):return None
+    if not re.match(r'^(?:what|how|why|which|explain|tell me how|show me how|teach me|describe how)\b',target,re.I):
+        for workspace,pattern in _GUIDED_REQUESTS:
+            if re.fullmatch(pattern,target,re.I):return ('guide',workspace,None)
     return None
 
 
@@ -191,6 +255,18 @@ def review(api,service,key,settings,media_ids):
                 raise ValueError('Choose dimensions up to 8,192 pixels and 30 megapixels.')
             intro=(f"Review: resize the selected image to {payload['width']} × {payload['height']} pixels. "
                    "This saves a new copy and may change the aspect ratio.")
+        elif action=='edit':
+            prompt=payload.get('prompt','')
+            if not isinstance(prompt,str) or not 1<=len(prompt.strip())<=1800:raise ValueError('Describe the image edit in up to 1,800 characters.')
+            from creative_model_target import requested_model,matches
+            models=api.chat_image_edit_models()
+            named,prompt=requested_model(prompt,models)
+            # Explicit engine choices are never silently replaced.
+            chosen=matches(named,models) if named else [next((r for ident in ('template-pixel-image-klein-fp8','template-pixel-image-klein-gguf','image') for r in models if r['id']==ident),models[0] if models else None)]
+            if len(chosen)!=1 or chosen[0] is None:
+                return "Choose a compatible installed image editing model in Image Editing. No edit started.",guide(key)[1],None
+            payload.update(prompt=prompt,model=chosen[0]['id'])
+            intro=f"Review: edit the selected image using {chosen[0]['name']}: {prompt}. The original stays unchanged."
         elif action=='background-cpu':
             intro=("Review: remove the selected image's plain background on your CPU. "
                    "No model is loaded, and the original stays unchanged.")

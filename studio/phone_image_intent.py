@@ -120,6 +120,7 @@ class PhoneImageIntent:
         self.pending_mesh=None
         self.pending_media=None
         self.pending_resize=None
+        self.pending_image_edit=None
     def sync(self,session):
         if self.session!=session:
             self.reset()
@@ -189,13 +190,15 @@ class PhoneImageIntent:
         return ('background',image)
 
     @staticmethod
-    def _latest_image(state):
+    def _latest_image(state,allow_older=False):
         # Deliberately only the active phone transcript's newest assistant
         # image. Never accept a client-supplied file URL or scan old chats.
         for row in reversed(state.get('messages',[])):
             if not isinstance(row,dict) or row.get('role')!='assistant':continue
             asset=row.get('artifact')
-            if not isinstance(asset,dict) or asset.get('kind')!='Image':return None
+            if not isinstance(asset,dict) or asset.get('kind')!='Image':
+                if allow_older:continue
+                return None
             url=asset.get('url')
             if isinstance(url,str) and url.startswith('generated/'):return url
             return None
@@ -205,6 +208,8 @@ class PhoneImageIntent:
         if not isinstance(text,str) or len(text)>2000:
             self.pending_mesh=None
             return None
+        from chat_intent import normalize_tool_request
+        text=normalize_tool_request(text)
         clean=' '.join(text.split()).rstrip(' ?!.')
         if _YES.fullmatch(clean):
             pending,self.pending_mesh=self.pending_mesh,None
@@ -217,14 +222,14 @@ class PhoneImageIntent:
         req=_REQUEST.fullmatch(clean)
         if not req:return None
         command=re.sub(r'^(?:actually\s+|now\s+)+','',req['command'],flags=re.I)
-        model=r'(?:an? |the )?(?:actual |real )?3[- ]?d (?:model|mesh|object)'
-        convert=re.fullmatch(rf'(?:turn|convert|make|transform)(?: (?P<subject>{_REFERENCE}|(?:the |this |that |last |previous )?(?:image|picture|photo)))? (?:into|to) {model}(?: for me)?',command,re.I)
+        model=r'(?:an? |the )?(?:actual |real )?3[- ]?d (?:model|mesh|object|asset)'
+        convert=re.fullmatch(rf'(?:turn|convert|make|transform)(?: (?P<subject>{_REFERENCE}|(?:(?:the|this|that|last|previous|latest|same|generated) )*(?:image|picture|photo)))? (?:into|to) {model}(?: for me)?',command,re.I)
         create=re.fullmatch(rf'(?:make|create|generate|build|render|produce) (?:me )?{model}(?: (?:of|from|showing|based on) (?P<subject>.+))?',command,re.I)
         match=convert or create
         if not match:return None
         subject=match['subject']
-        reference=not subject or _CONTEXT_WORD.fullmatch(subject) or re.fullmatch(r'(?:the |this |that |last |previous )?(?:image|picture|photo)',subject,re.I)
-        previous=self._latest_image(state) if reference else None
+        reference=not subject or _CONTEXT_WORD.fullmatch(subject) or re.fullmatch(r'(?:(?:the|this|that|last|previous|latest|same|generated) )*(?:image|picture|photo)',subject,re.I)
+        previous=self._latest_image(state,allow_older=bool(subject and re.search(r'\b(?:last|latest|previous|same|generated)\b',subject,re.I))) if reference else None
         prompt='Create a 3D model from the selected image.' if previous else (self._context(state) if reference else subject)
         if not prompt:return ('note','Choose an image in 3D Studio, or tell me what kind of 3D model to create.')
         return ('review',{'action':'image-to-3d' if previous else 'text-to-3d','prompt':prompt,'reference':previous})
@@ -239,6 +244,8 @@ class PhoneImageIntent:
             self.pending=None
             self.pending_model=None
             return ('note','Enter an image prompt of up to 2,000 characters.') if explicit_image else None
+        from chat_intent import normalize_tool_request
+        text=normalize_tool_request(text)
         phrase=' '.join(text.replace('’',"'").split()).strip()
         clean=phrase.rstrip(' ?!.')
         if _YES.fullmatch(clean):

@@ -12,6 +12,7 @@ from pathlib import Path
 import stat
 import re
 import secrets
+import uuid
 import socket
 import ssl
 import stat
@@ -324,6 +325,7 @@ class PhoneServer:
         from phone_eta import EtaSamples
         self.phone_eta=EtaSamples()
         self.dictation_lock = threading.Lock()
+        self.phone_image_export_lock=threading.Lock()
         self.large_chat_upload_lock=threading.Lock()
         self.pin = f'{secrets.randbelow(100_000_000):08d}'
         self.session = None
@@ -652,6 +654,13 @@ class PhoneServer:
             self._forget_file(ident)
             return None
 
+    def phone_export_visible(self, ident):
+        # A previous chat's retired ticket must not grant a new format export.
+        state=self.state()
+        rows=[message.get('artifact') for message in state.get('messages',[])]
+        rows.append(state.get('workflows',{}).get('artifact'))
+        return any(isinstance(row,dict) and row.get('kind')=='Image' and row.get('url')=='/file/'+ident for row in rows)
+
     def _phone_task_scope(self):
         # Dismissal is a paired view preference, not desktop administration.
         # Only known phone category records and observed owned creative jobs qualify.
@@ -728,6 +737,30 @@ class PhoneServer:
         if type(value) not in (float,int) or not 0<=value<=100: value=None
         return {'stage':label,'percent':value,'stopping':bool(stopping)}
 
+    @staticmethod
+    def _phone_retry_offer(state,service,workflow_running=False):
+        # The native retry implementation can reuse earlier attachment data.
+        # Offer retry only for a persisted, text-only phone conversation. Never
+        # regenerate a desktop-origin answer or an asset/creative/tool result.
+        ident=state.get('active')
+        rows=getattr(service,'messages',None) or []
+        if (getattr(service,'kind',None)!='phone' or getattr(service,'project',None) or
+                not isinstance(ident,str) or not re.fullmatch('[0-9a-f]{32}',ident) or
+                state.get('running') or (state.get('creative') or {}).get('running') or
+                getattr(service,'creative_job',None) or workflow_running or len(rows)<2):
+            return None
+        if any(not isinstance(row,dict) or row.get('attachment_data') or row.get('media') or row.get('attachments') for row in rows):
+            return None
+        user,last=rows[-2:]
+        stamp=last.get('created_at')
+        if (user.get('role')!='user' or not isinstance(user.get('content'),str) or not user['content'].strip() or
+                last.get('role')!='assistant' or not isinstance(last.get('content'),str) or not last['content'].strip() or
+                not last.get('response_model') or last.get('artifact') or last.get('creation') or
+                last.get('project_proposal') or last.get('project_changes') or
+                type(stamp) not in (int,float) or not 0<stamp<=253402300799):
+            return None
+        return {'conversation':ident,'count':len(rows),'stamp':stamp}
+
     def state(self):
         state = self.api.chat_status(KIND)
         from phone_chat_history import safe_phone_text
@@ -772,6 +805,9 @@ class PhoneServer:
                     pass
             messages.append(row)
         workflow = self.template_api.template_status()
+        upscale=workflow.get('phone_image_upscale') is True
+        if upscale and getattr(self,'phone_upscale_session',None)!=self.session:
+            workflow={};upscale=False
         result = self.artifact(workflow['result']) if not workflow.get('running') and workflow.get('result') else None
         creative = state.get('creative') or {}
         from phone_eta import image_eta
@@ -791,14 +827,24 @@ class PhoneServer:
                  and not working.get('queued') and not working.get('paused') else None)
         active=state.get('active')
         active=active if isinstance(active,str) and re.fullmatch('[0-9a-f]{32}',active) else None
-        return {'active_chat':active,'desktop_origin':desktop_origin,'chat_model':('desktop-only' if str(state.get('chat_model','')).startswith('openai-local:') else state.get('chat_model')),'messages':messages, 'partial':('' if state.get('project') and state.get('running') and not state.get('phone_plain') else safe_phone_text(state.get('partial',''))) if desktop_origin else state.get('partial',''),
+        if active and not desktop_origin and not state.get('running') and not creative.get('running') and not workflow.get('running'):
+            service=self.api._chat(KIND)
+            if getattr(service,'kind',None)=='phone' and hasattr(service,'history') and not getattr(service,'creative_job',None):
+                from phone_chat_history import phone_message_stamp
+                expected=state.get('messages',[])
+                stamp=phone_message_stamp(service.history,active,expected)
+                if stamp:
+                    for index,row in enumerate(messages):
+                        row['management']={'conversation':active,'stamp':stamp,'index':index,'can_edit':row.get('role')=='user','following':len(messages)-index-1}
+        retry_offer=self._phone_retry_offer(state,self.api._chat(KIND),bool(workflow.get('running')))
+        return {'active_chat':active,'desktop_origin':desktop_origin,'retry_offer':retry_offer,'chat_model':('desktop-only' if str(state.get('chat_model','')).startswith('openai-local:') else state.get('chat_model')),'messages':messages, 'partial':('' if state.get('project') and state.get('running') and not state.get('phone_plain') else safe_phone_text(state.get('partial',''))) if desktop_origin else state.get('partial',''),
                 'chat_work_elapsed_seconds':elapsed,
                 'active_task_count':self.active_task_count(),
                 'image_progress':image_eta(self.phone_eta,creative,self.image_progress(creative, bool(tracker and tracker.session==self.session and getattr(tracker,'cancel_requested',False)))),
                 'running':bool(state.get('running') or creative.get('running')),
                 'creative_running':bool(creative.get('running')), 'cancel_pending':cancel_pending,
                 'usage':safe_token_usage(state.get('usage'),state.get('tokens_per_second')),'status':note or (creative.get('message') if creative.get('running') or not state.get('running') and creative else state.get('message')),
-                'workflows':{'running':bool(workflow.get('running')), 'status':workflow.get('message'), 'artifact':result}}
+                'workflows':{'running':bool(workflow.get('running')), 'status':workflow.get('message'), 'artifact':result,'image_upscale':upscale}}
 
     def workflows(self):
         service = self.template_api._templates()
@@ -819,11 +865,55 @@ class PhoneServer:
                 and not any(row.get(flag) for flag in ('setup_required','hardware_blocked','hardware_ineligible'))
                 and (item:=choice(row))]
 
+    def phone_hardware_summary(self):
+        """Read-only paired-PC resource metrics, never raw hardware inventory."""
+        import math,time,re
+        now=time.monotonic()
+        old=getattr(self,'_phone_resource_cache',None)
+        if old and now-old[0]<3:return old[1]
+        loader=getattr(self.api,'dashboard_resources',None)
+        try:data=loader() if callable(loader) else {}
+        except (OSError,RuntimeError,ValueError,TypeError):data={}
+        if not isinstance(data,dict):data={}
+        def num(value,maximum,minimum=0):
+            return round(value,1) if type(value) in (int,float) and math.isfinite(value) and minimum<=value<=maximum else None
+        h=data.get('hardware') or {}
+        if not isinstance(h,dict):h={}
+        raw=h.get('live_vram') or []
+        gpus=[]
+        for card in (raw[:4] if isinstance(raw,list) else []):
+            if not isinstance(card,dict):continue
+            name=card.get('name')
+            if not isinstance(name,str) or not re.fullmatch(r'[A-Za-z0-9 .()+_-]{1,80}',name):name='GPU'
+            total=num(card.get('total_gb'),1024);used=num(card.get('used_gb'),1024)
+            if used is not None and total is not None and used>total:used=None
+            gpus.append({'name':name,'used_gib':used,'total_gib':total,
+                'utilization':num(card.get('utilization'),100),'temperature_c':num(card.get('temperature_c'),150,-20)})
+        ram=data.get('ram') or {};storage=data.get('storage') or {};temp=h.get('temperatures') or {}
+        if not isinstance(ram,dict):ram={}
+        if not isinstance(storage,dict):storage={}
+        if not isinstance(temp,dict):temp={}
+        rt=num(ram.get('total_gb'),100000);ru=num(ram.get('used_gb'),100000)
+        if ru is not None and rt is not None and ru>rt:ru=None
+        free=storage.get('free');free=num(free/1024**3,10000000) if type(free) in (int,float) else None
+        result={'available':bool(data),'gpus':gpus,'cpu_percent':num(data.get('cpu_percent'),100),
+                'cpu_temperature_c':num(temp.get('cpu'),150,-20),'ram_used_gib':ru,'ram_total_gib':rt,'storage_free_gib':free}
+        self._phone_resource_cache=(now,result)
+        return result
+
     def image_edit_actions(self):
         if not callable(getattr(self.api,'chat_image_action',None)):
             return []
         actions=['resize','edit'] if self.image_edit_models() else ['resize']
         if callable(getattr(self.api,'phone_cpu_background_available',None)) and self.api.phone_cpu_background_available():actions.append('background-cpu')
+        if callable(getattr(self.api,'_studio_background_ready',None)) and self.api._studio_background_ready():actions.append('background')
+        # The phone has its own built-in template service, not the desktop's
+        # editing input selection or mutable saved workflow.
+        try:
+            service=self.template_api._templates()
+            ready=getattr(service,'phone_upscale_ready',None)
+            if callable(ready) and ready():actions.append('upscale')
+        except (AttributeError,ValueError,OSError,RuntimeError):pass
         return actions
 
     def image_edit(self,data):
@@ -863,9 +953,24 @@ class PhoneServer:
                 if (picture.format!=accepted[suffix][1] or picture.width*picture.height>PHONE_IMAGE_PIXELS
                         or max(picture.size)>8192 or getattr(picture,'is_animated',False)):
                     raise ValueError('Unsupported image')
+                dimensions=picture.size
                 picture.verify()
         except (OSError,ValueError,binascii.Error,Image.DecompressionBombError):
             raise ValueError('Choose a valid non-animated PNG, JPEG or WebP image up to 16 megapixels.') from None
+        if action=='upscale':
+            if dimensions[0]*dimensions[1]>1_000_000 or max(dimensions)>2048:
+                raise ValueError('Choose an image up to 1 megapixel and 2048 pixels per side for 4x upscaling.')
+            # No arbitrary model, paths, settings, or workflow IDs can enter
+            # this narrow endpoint. Reuse the exact built-in 4x recipe.
+            if set(data)!={'action','file'} or set(file)!={'name','data'}:
+                raise ValueError('Choose a single image for Real-ESRGAN x4.')
+            service=self.api._chat(KIND)
+            with service.lock:
+                template=self.template_api._templates()
+                if service.state.get('running') or getattr(service,'creative_job',None) or template.state.get('running'):
+                    raise ValueError('Wait for the current phone task to finish.')
+                self.phone_upscale_session=self.session
+                return template.start('media-real-esrgan','',{'preset':'Balanced'},queue_key=self.workflow_key,builtin_only=True,phone_upscale_input=content)
         # Scope the reference to the separate phone conversation. Caller cannot
         # provide desktop paths, existing attachments, URLs, masks, or workflow IDs.
         service=self.api._chat(KIND)
@@ -921,6 +1026,24 @@ class PhoneServer:
                 templates={**templates,ident:row}
         selected=select_options(action,choices,templates,self.catalog_model_rows() if catalog_rows is None and
                                 action in {'music','image-to-3d','voice'} else catalog_rows or [])
+        # Only these reviewed, native single-view pipelines consume the
+        # desktop mesh preset and optional extra-texture settings. Other
+        # model types retain their baked-in settings and never accept them.
+        if action in {'text-to-3d','image-to-3d'}:
+            native={'pixal','pixal-gguf','trellis','trellis-gguf','hy3d20','hy3d21'}
+            eligible=[row for row in selected['mesh'] if row['id'] in native]
+            if eligible:
+                textures=[{'id':'none','name':'No extra texturing'}]
+                getter=getattr(self.api,'pixel_models',None)
+                try:
+                    ready={row['id'] for row in getter() if isinstance(row,dict) and row.get('id') in
+                           {'ultratex-gguf','ultratex-standard'} and row.get('installed') is True
+                           and row.get('runtime_ready') is True} if callable(getter) else set()
+                except (TypeError,ValueError,RuntimeError,OSError,KeyError):ready=set()
+                for ident,name in (('ultratex-gguf','UltraTex GGUF'),('ultratex-standard','UltraTex Standard')):
+                    if ident in ready:textures.append({'id':ident,'name':name})
+                for row in eligible:
+                    row['mesh_controls']={'presets':['Fast','Balanced','Quality'],'textures':textures}
         if action=='video' and selected['media']:
             compatible=[]
             service=self.template_api._templates()
@@ -943,7 +1066,103 @@ class PhoneServer:
         service=self.api._chat(KIND)
         with service.lock:
             from phone_chat_history import rows
-            return {'active':service.active,'chats':[{'id':row['id'],'title':label(row['title'],'Saved chat'),'source':row.get('source','phone')} for row in rows(service.history,include_desktop=True)][:250]}
+            protected=self._phone_protected_chat_ids(service)
+            return {'active':service.active,'chats':[{'id':row['id'],'title':label(row['title'],'Saved chat'),'source':row.get('source','phone'),'pinned':row.get('pinned') is True,'deletable':row['id'] not in protected} for row in rows(service.history,include_desktop=True)][:250]}
+
+    def _phone_chat_services(self,service):
+        # Include both desktop routes, even if a different shared record is
+        # currently visible. Never delete a record held in a live Chat object.
+        services=[]
+        for item in (service,getattr(self.api,'phone_service',None),getattr(self.api,'chat_service',None),getattr(self.api,'desktop_shared_chat',None)):
+            if item is not None and all(item is not known for known in services):services.append(item)
+        return services
+
+    def _phone_protected_chat_ids(self,service):
+        return {item.active for item in self._phone_chat_services(service) if getattr(item,'active',None)}
+
+    def delete_phone_chat(self,data):
+        from contextlib import ExitStack
+        from phone_chat_history import _ident,rows
+        if not isinstance(data,dict) or set(data)!={'id','confirmed'} or data.get('confirmed') is not True:
+            raise ValueError('Confirm deletion of exactly one saved chat.')
+        ident=_ident(data['id'])
+        current=self.api._chat(KIND)
+        guard=self.api._chat_route_guard() if hasattr(self.api,'_chat_route_guard') else current.lock
+        with guard:
+            current=self.api._chat(KIND)
+            services=self._phone_chat_services(current)
+            with ExitStack() as locks:
+                for item in sorted(services,key=id):locks.enter_context(item.lock)
+                if any(item.state.get('running') or getattr(item,'creative_job',None) for item in services) or self.template_api.template_status().get('running'):
+                    raise ValueError('Wait for the current chat or workflow task before deleting chats.')
+                if ident in self._phone_protected_chat_ids(current):
+                    raise ValueError('Switch away from this chat on the phone and PC before deleting it.')
+                if ident not in {row['id'] for row in rows(current.history,include_desktop=True)}:
+                    raise ValueError('Choose an existing saved chat from phone history.')
+                # Both devices share this one history database; delete only the
+                # conversation and its dependent history, not generated files,
+                # desktop project folders, or any separate continuation.
+                current.history.delete(ident)
+                if current.history.conversation_kind(ident) is not None:
+                    raise ValueError('The chat could not be deleted. Try again.')
+                return {'deleted':ident,**self.phone_chats()}
+
+
+    def organize_phone_chat(self,data):
+        from contextlib import ExitStack
+        from phone_chat_history import _ident,rows
+        if not isinstance(data,dict) or set(data) not in ({'id','title'},{'id','pinned'}):
+            raise ValueError('Choose a saved chat and one change.')
+        ident=_ident(data['id'])
+        title=pinned=None
+        if 'title' in data:
+            if not isinstance(data['title'],str):raise ValueError('Enter a chat title.')
+            title=' '.join(data['title'].split())
+            if not 1<=len(title)<=80:raise ValueError('Enter a chat title of 1 to 80 characters.')
+        else:
+            pinned=data['pinned']
+            if type(pinned) is not bool:raise ValueError('Choose Pin or Unpin.')
+        current=self.api._chat(KIND)
+        guard=self.api._chat_route_guard() if hasattr(self.api,'_chat_route_guard') else current.lock
+        with guard:
+            current=self.api._chat(KIND)
+            services=self._phone_chat_services(current)
+            with ExitStack() as locks:
+                for item in sorted(services,key=id):locks.enter_context(item.lock)
+                if any(item.state.get('running') or getattr(item,'creative_job',None) for item in services):
+                    raise ValueError('Wait for the current chat task before changing chat history.')
+                if ident not in {row['id'] for row in rows(current.history,include_desktop=True)}:
+                    raise ValueError('Choose an existing saved chat from phone history.')
+                current.history.organize(ident,title,pinned)
+                updated=next((row for row in rows(current.history,include_desktop=True) if row['id']==ident),None)
+                if not updated or title is not None and updated['title']!=title or pinned is not None and updated['pinned']!=pinned:
+                    raise ValueError('The chat change was not confirmed. Try again.')
+                return {'updated':ident,**self.phone_chats()}
+
+    def change_phone_message(self,data):
+        from contextlib import ExitStack
+        from phone_chat_history import _ident,change_phone_message
+        if not isinstance(data,dict) or data.get('confirmed') is not True or data.get('action') not in ('edit','delete'):
+            raise ValueError('Confirm the exact message change.')
+        keys={'conversation','index','stamp','action','confirmed'}
+        if set(data)!=(keys|{'content'} if data['action']=='edit' else keys):
+            raise ValueError('Confirm one message change.')
+        ident=_ident(data['conversation'])
+        current=self.api._chat(KIND)
+        guard=self.api._chat_route_guard() if hasattr(self.api,'_chat_route_guard') else current.lock
+        with guard:
+            current=self.api._chat(KIND)
+            services=self._phone_chat_services(current)
+            with ExitStack() as locks:
+                for item in sorted(services,key=id):locks.enter_context(item.lock)
+                if current.active!=ident or current.kind!='phone':
+                    raise ValueError('Open the original phone text conversation first.')
+                if any(item.state.get('running') or getattr(item,'creative_job',None) for item in services) or self.template_api.template_status().get('running'):
+                    raise ValueError('Wait for the current chat or workflow task before changing messages.')
+                result=change_phone_message(current.history,ident,data['index'],data['stamp'],data['action'],data.get('content'))
+                if current.select(ident)!='Ready':raise ValueError('Refresh the chat to see the change.')
+                self.chat_image_intent.reset()
+                return {'conversation':ident,'index':data['index'],'action':data['action'],**result,'state':self.state()}
 
     def available_vision_models(self):
         # Native vision capability is verified by the installed Ollama adapter.
@@ -981,8 +1200,8 @@ class PhoneServer:
     def model_inventory(self):
         from phone_model_inventory import Ready,inventory
         rows=self.catalog_model_rows()
-        # Desktop refinement and texturing tools remain discoverable, even
-        # though the phone API does not accept mesh finishing settings.
+        # Standalone desktop refinement/texturing remains PC-only. The
+        # phone offers separate model-aware extra texture choices for native 3D jobs.
         # Project read-only status from the same native desktop registries,
         # not from a mutable phone preference or a guessed model name.
         desktops=[]
@@ -1031,6 +1250,95 @@ class PhoneServer:
                                   'installed':ident in installed_ids,'installable':False})
         return {'rows':items,'counts':counts,'actions':actions,'chat_quantizations':quantizations}
 
+    def phone_catalog_install_available(self):
+        # A paired plain-LAN HTTP browser can browse, but cannot remotely
+        # approve PC software installation. Loopback is retained for local QA.
+        network_host=getattr(self,'server',None)
+        loopback=bool(network_host and network_host.server_address[0]=='127.0.0.1' and not getattr(self,'relay',None))
+        return bool((getattr(self,'scheme','')=='https' or loopback)
+                    and callable(getattr(self.api,'catalog_plan',None)) and callable(getattr(self.api,'catalog_install',None))
+                    and callable(getattr(self.api,'_catalog',None)))
+
+    def phone_manage_catalog(self):
+        from phone_model_inventory import manage_catalog_rows
+        fetch=getattr(self.api,'catalog_models',None)
+        rows=[]
+        if callable(fetch):
+            try:rows=fetch(include_refiners=True)
+            except TypeError:rows=fetch()
+        return {'rows':manage_catalog_rows(rows,self.phone_catalog_install_available()),
+                'install_enabled':self.phone_catalog_install_available()}
+
+    def _phone_catalog_row(self,ident):
+        from phone_model_inventory import phone_install_eligible
+        if not self.phone_catalog_install_available():
+            raise ValueError('Use a trusted HTTPS phone connection or open Manage Models on the PC.')
+        matches=[r for r in self.catalog_model_rows() if isinstance(r,dict) and r.get('id')==ident]
+        if len(matches)!=1 or not phone_install_eligible(matches[0]):
+            raise ValueError('This model is not eligible for phone installation. Review it on the PC.')
+        return matches[0]
+
+    def _discard_phone_catalog_plan(self):
+        review=getattr(self,'_phone_catalog_review',None)
+        self._phone_catalog_review=None
+        if review:
+            # Drop only the unused desktop plan created by this phone. Never
+            # touch another plan, a completed installation or a user's files.
+            catalog=getattr(self.api,'_catalog',None)
+            if callable(catalog):
+                try:catalog().plans.pop(review['plan'],None)
+                except (AttributeError,ValueError,RuntimeError,OSError):pass
+
+    @staticmethod
+    def _phone_catalog_fingerprint(plan):
+        import hashlib
+        description={k:v for k,v in plan.items() if k not in ('id','disk_free_bytes')}
+        return hashlib.sha256(json.dumps(description,sort_keys=True,separators=(',',':')).encode('utf8')).hexdigest()
+
+    def phone_catalog_review(self,data):
+        from phone_model_inventory import phone_install_review
+        if set(data)!={'id'} or not isinstance(data.get('id'),str):raise ValueError('Choose a catalog model.')
+        self._discard_phone_catalog_plan()
+        row=self._phone_catalog_row(data['id'])
+        try:plan=self.api.catalog_plan(row['id'])
+        except (ValueError,RuntimeError,OSError,PermissionError):raise ValueError('The installation plan could not be verified. Check disk space and setup in Manage Models on the PC.') from None
+        # Store a phone-owned, short-lived opaque token; never accept a desktop plan id.
+        if isinstance(plan,dict) and re.fullmatch(r'[a-f0-9]{32}',str(plan.get('id',''))):
+            self._phone_catalog_review={'token':secrets.token_hex(16),'session':self.session,
+                                         'expires':time.monotonic()+180,'model':row['id'],'plan':plan['id']}
+        try:
+            details=phone_install_review(row,plan)
+            if self._phone_catalog_review is None:raise ValueError('The install review is unavailable.')
+            self._phone_catalog_review['fingerprint']=self._phone_catalog_fingerprint(plan)
+            return {**details,'ticket':self._phone_catalog_review['token']}
+        except Exception:
+            self._discard_phone_catalog_plan()
+            raise
+
+    def phone_catalog_start(self,data):
+        if set(data)!={'ticket','approved'} or data.get('approved') is not True or not isinstance(data.get('ticket'),str):
+            raise ValueError('Approve the model license and listed PC software installation explicitly.')
+        review=getattr(self,'_phone_catalog_review',None)
+        if (not review or review['session']!=self.session or review['expires']<time.monotonic()
+                or not hmac.compare_digest(data['ticket'],review['token'])):
+            raise ValueError('The install review expired. Review the model again.')
+        from phone_model_inventory import phone_install_review
+        self._discard_phone_catalog_plan()
+        row=self._phone_catalog_row(review['model']);fresh=None
+        try:
+            # Rebuild the exact pinned plan to check current free space and
+            # ensure no model files or runtime details changed after consent.
+            fresh=self.api.catalog_plan(review['model'])
+            phone_install_review(row,fresh)
+            if self._phone_catalog_fingerprint(fresh)!=review['fingerprint']:
+                raise ValueError('The download or setup details changed. Review the model again.')
+            return self.api.catalog_install(fresh['id'],True)
+        except (ValueError,RuntimeError,OSError,PermissionError):
+            if isinstance(fresh,dict) and re.fullmatch(r'[a-f0-9]{32}',str(fresh.get('id',''))):
+                try:self.api._catalog().plans.pop(fresh['id'],None)
+                except (AttributeError,ValueError,RuntimeError,OSError):pass
+            raise ValueError('The installation could not start or the review changed. Check Manage Models on the PC and review again.') from None
+
     def upload(self, entry, expected):
         if not isinstance(entry, dict):
             raise ValueError('Choose a file from your phone.')
@@ -1062,8 +1370,92 @@ class PhoneServer:
         try:
             result=self.api.chat_use_voice_attachment(ident,KIND,preferred=preferred,local_only=True)
             self.phone_transcription_ticket=(self.session,result.get('ticket')) if transcription else None
+            if not transcription:self.phone_voice_reference_ticket=(self.session,result.get('ticket'),None)
             return result
         finally:self.api.chat_remove_attachment(ident,KIND)
+
+    def voice_profiles(self):
+        """A paired owner can select active profiles; never send audio, transcript or a local path."""
+        loader=getattr(self.api,'voice_audio_profiles',None)
+        profiles=loader() if callable(loader) else []
+        return [{'id':p['id'],'name':p['name'],'has_transcript':bool(p.get('transcript','').strip())}
+                for p in profiles if p.get('authorized') is True and re.fullmatch(r'[a-f0-9]{32}',str(p.get('id','')))]
+
+    def phone_voice_library(self):
+        tool=getattr(self.api,'_voice_audio_tools',None)
+        if not callable(tool):return []
+        rows=tool().profile_metadata()
+        return [{'id':p['id'],'name':p['name'],'has_transcript':bool(p.get('has_transcript')),'archived':bool(p.get('archived'))}
+                for p in rows if re.fullmatch(r'[a-f0-9]{32}',str(p.get('id',''))) and isinstance(p.get('name'),str)]
+
+    def edit_voice_library(self,data):
+        action=data.get('action');ident=data.get('id')
+        if (action not in ('rename','archive','restore') or
+                set(data)!=( {'action','id','name','approved'} if action=='rename' else {'action','id','approved'}) or
+                data.get('approved') is not True or not isinstance(ident,str) or not re.fullmatch(r'[a-f0-9]{32}',ident)):
+            raise ValueError('Choose a voice profile and explicitly approve this change.')
+        row=next((r for r in self.phone_voice_library() if r['id']==ident),None)
+        if not row:raise ValueError('This voice profile is no longer available.')
+        audio=self.api._voice_audio_tools()
+        if action=='rename':
+            audio.rename_profile(ident,data['name'])
+        elif action=='archive':
+            if row['archived']:raise ValueError('That voice is already archived.')
+            audio.remove_profile(ident)
+            # Drop only the preparation marker that belongs to this voice and
+            # session. Never interrupt a queued or running synthesis.
+            marker=getattr(self,'phone_voice_reference_ticket',None)
+            if marker and marker[0]==self.session and marker[2]==ident:
+                self.phone_voice_reference_ticket=(None,marker[1],ident)
+        else:
+            if not row['archived']:raise ValueError('That voice is already active.')
+            audio.restore_profile(ident)
+        return {'profiles':self.phone_voice_library()}
+
+    def prepare_voice_profile(self,data):
+        if set(data)!={'profile_id','authorized'} or data.get('authorized') is not True:
+            raise ValueError('Confirm permission to use this saved voice.')
+        ident=data['profile_id']
+        profile=next((p for p in self.api.voice_audio_profiles() if p['id']==ident and p.get('authorized') is True),None)
+        if not profile:raise ValueError('That saved voice is no longer available.')
+        source=self.api._voice_audio_tools().resolve_reference(ident)
+        transcript=profile.get('transcript','').strip()
+        service=self.api._chat(KIND)
+        with service.lock:
+            previous=getattr(service,'voice_reference',None)
+            if previous and previous['running']:raise ValueError('Wait for the current reference transcription to finish.')
+            if transcript and len(transcript)<=6000:
+                ticket=uuid.uuid4().hex
+                service.voice_reference={'id':ticket,'running':False,'text':transcript,'reference':str(source),
+                    'reference_name':profile['name'],'conversation':service.active,'message':'Saved voice ready.'}
+                result=self.api.chat_voice_reference_status(ticket,KIND)
+            else:
+                ready={row['id'] for row in self.options('transcription')['media']}
+                if not ready:raise ValueError('This saved voice needs its exact transcript. Add it in Voice Library on the PC, or install a compatible transcription model.')
+                preferred='faster-whisper-turbo' if 'faster-whisper-turbo' in ready else 'whisper-tiny-en'
+                result=self.api._prepare_chat_voice_reference(service,service.active,str(source),preferred,local_only=True)
+            self.phone_voice_reference_ticket=(self.session,result.get('ticket'),ident)
+            return result
+
+    def save_voice_profile(self,data):
+        if set(data)!={'ticket','name','authorized'} or data.get('authorized') is not True:
+            raise ValueError('Name the voice and confirm permission to save and reuse it.')
+        ticket=data.get('ticket')
+        if not isinstance(ticket,str) or not re.fullmatch(r'[a-f0-9]{32}',ticket) or getattr(self,'phone_voice_reference_ticket',None)!=(self.session,ticket,None):
+            raise ValueError('Choose and prepare a new reference recording in this phone session first.')
+        service=self.api._chat(KIND)
+        with service.lock:
+            reference=self.api._chat_voice_reference(service,ticket)
+            if reference['running'] or not reference['text'].strip():raise ValueError('Finish preparing the voice reference first.')
+            audio=self.api._voice_audio_tools()
+            # Only the exact prepared phone recording owned by this ticket.
+            path=Path(reference['reference'])
+            expected=audio.app/'generated'/'inputs'/('voice-reference-'+ticket+'.wav')
+            if path!=expected:raise ValueError('Choose a new phone recording to save.')
+            clip=audio._register(path)
+            if len(reference['text'])>6000:raise ValueError('The reference transcript is too long. Choose a shorter recording.')
+            p=audio.save_profile(clip['token'],data['name'],reference['text'],True)
+            return {'id':p['id'],'name':p['name'],'has_transcript':bool(p['transcript'])}
 
     def recording_transcript(self,ticket):
         if not ticket or getattr(self,'phone_transcription_ticket',None)!=(self.session,ticket):
@@ -1075,6 +1467,11 @@ class PhoneServer:
         prompt = data.get('prompt','')
         if not isinstance(prompt, str):
             raise ValueError('Enter a prompt.')
+        mesh_fields={'mesh_preset','mesh_texture'}
+        if 'texture_options' in data:
+            raise ValueError('Choose a supported phone 3D preset and texture choice.')
+        if mesh_fields & data.keys() and (action not in {'text-to-3d','image-to-3d'} or preparation_only):
+            raise ValueError('These 3D settings are not supported for this action.')
         if action == 'workflow':
             ident = data['media']
             if ident not in self.workflows():
@@ -1111,12 +1508,37 @@ class PhoneServer:
             if not isinstance(model,str) or model not in ids:
                 raise ValueError('Choose an installed compatible model for this phone action.')
             picked[key]=model
+        mesh_options={}
+        if mesh_fields & data.keys():
+            # Fresh choices above are derived from actual installed models
+            # and the same read-only texture status used by desktop. Do not
+            # let untrusted clients send backend settings or bypass setup.
+            row=next(r for r in choices['mesh'] if r['id']==picked['mesh'])
+            controls=row.get('mesh_controls',{})
+            preset=data.get('mesh_preset','Balanced')
+            texture=data.get('mesh_texture','none')
+            if not isinstance(preset,str) or preset not in controls.get('presets',[]):
+                raise ValueError('Choose a supported preset for the selected installed 3D model.')
+            if not isinstance(texture,str) or texture not in {r['id'] for r in controls.get('textures',[])}:
+                raise ValueError('Choose an available texture option for the selected 3D model.')
+            mesh_options={'preset':preset}
+            if texture!='none':
+                mesh_options.update(use_ultratex=True,ultratex_backend={'ultratex-gguf':'gguf','ultratex-standard':'standard'}[texture])
         if action=='voice':
             selected=next(row for row in choices['media'] if row['id']==picked['media'])
             if selected.get('reference_required') and not data.get('voice_ticket'):
                 raise ValueError('Choose an authorized reference recording.')
             if data.get('voice_ticket') and (data.get('voice_authorized') is not True or not (selected.get('reference_allowed') or selected.get('reference_required'))):
                 raise ValueError('Choose a model that supports reference recordings and confirm permission.')
+            if data.get('voice_profile'):
+                if getattr(self,'phone_voice_reference_ticket',None)!=(self.session,data.get('voice_ticket'),data['voice_profile']):
+                    raise ValueError('Prepare the selected saved voice in this phone session first.')
+                if not any(p['id']==data['voice_profile'] for p in self.voice_profiles()):
+                    raise ValueError('The saved voice is no longer available.')
+            elif data.get('voice_ticket'):
+                prepared=getattr(self,'phone_voice_reference_ticket',None)
+                if prepared and prepared[1]==data['voice_ticket'] and (prepared[2] is not None or prepared[0]!=self.session):
+                    raise ValueError('Select the saved voice that was prepared.')
         if action=='video':
             selected=next(row for row in choices['media'] if row['id']==picked['media'])
             if selected.get('reference_required') and not data.get('reference'):
@@ -1127,7 +1549,9 @@ class PhoneServer:
         try:
             return self.api.chat_creative_start(action, prompt, image_id=image_id, kind=KIND,
                  mesh_model=picked.get('mesh'), image_model=picked.get('image'), media_model=picked.get('media'),
-                 voice_reference=data.get('voice_ticket'),**({'preparation_only':True} if preparation_only else {}))
+                 voice_reference=data.get('voice_ticket'),
+                 **({'texture_options':mesh_options} if mesh_options else {}),
+                 **({'preparation_only':True} if preparation_only else {}))
         finally:
             if image_id:
                 self.api.chat_remove_attachment(image_id, KIND)
@@ -1222,17 +1646,30 @@ class PhoneServer:
                 with service.lock:
                     source=service.attachments.get(ids[0]) if len(ids)==1 and images==1 else None
                     return service.record_exchange(text,note,attachment=source,prepared=True)
+            from chat_intent import creative_intent,normalize_tool_request
+            from chat_studio_tools import parse as parse_studio,guide
+            intent=creative_intent(normalize_tool_request(text),images>0)
+            tool=parse_studio(text,images>0)
+            if images and (intent in {'image-to-3d','text-to-3d'} or tool and tool[1]=='image-edit'):
+                workspace='three' if intent in {'image-to-3d','text-to-3d'} else 'image-edit'
+                note,_=guide(workspace)
+                service=self.api._chat(KIND)
+                with service.lock:
+                    source=service.attachments.get(ids[0]) if len(ids)==1 and images==1 else None
+                    return service.record_exchange(text,'You asked to use the attached reference. '+note+' Use the matching phone Studio to select the source and review the job.',attachment=source,prepared=True)
             result=self.api.chat_send(text,model,approved=True,kind=KIND,settings={'creative_mode':'chat','project_mode':'chat','reasoning_effort':effort,'media_ids':ids})
             return result
         finally:
             for ident in ids:self.api.chat_remove_attachment(ident,KIND)
 
     def command(self, path, data):
+        if path=='/api/phone-catalog-review':return self.phone_catalog_review(data)
+        if path=='/api/phone-catalog-install':return self.phone_catalog_start(data)
         if path=='/api/chat-model-preference':
             if set(data)!={'conversation','model'}:raise ValueError('Choose a model for the selected chat.')
             return self.api.chat_model_preference(data['conversation'],data['model'],KIND)
         desktop_origin=getattr(self.api._chat(KIND),'kind',None)=='chat'
-        if desktop_origin and path in ('/api/generate','/api/image-edit','/api/voice-reference','/api/transcription'):raise ValueError('This desktop conversation supports local text only on your phone. Start a phone chat for creative tools and attachments.')
+        if desktop_origin and path in ('/api/generate','/api/image-edit','/api/voice-reference','/api/voice-profile','/api/voice-library','/api/transcription'):raise ValueError('This desktop conversation supports local text only on your phone. Start a phone chat for creative tools and attachments.')
         if desktop_origin and path=='/api/chat':
             if 'phone_attachments' in data or data.get('creative_action','auto')!='auto':raise ValueError('This desktop conversation supports local text only on your phone.')
             model=data.get('model','llm');text=data.get('text');effort=data.get('effort',0)
@@ -1242,6 +1679,30 @@ class PhoneServer:
         if path=='/api/phone-tasks-clear':
             if data!={}:raise ValueError('Choose Clear finished phone tasks.')
             return self.clear_phone_finished_tasks()
+        if path=='/api/phone-chat-regenerate':
+            if set(data)!={'conversation','count','stamp','model','effort'}:
+                raise ValueError('Choose the latest phone response to regenerate.')
+            from phone_chat_history import _ident
+            ident=_ident(data['conversation']);model=data['model'];effort=data['effort']
+            if type(data['count']) is not int or type(data['stamp']) not in (int,float) or type(effort) is not int or not 0<=effort<=5:
+                raise ValueError('Choose a valid response and reasoning effort.')
+            if not isinstance(model,str) or (model!='llm' and model not in {r['id'] for r in self.available_chat_models()}):
+                raise ValueError('Choose an installed local model.')
+            from contextlib import nullcontext
+            with (self.api._chat_route_guard() if hasattr(self.api,'_chat_route_guard') else nullcontext()):
+                service=self.api._chat(KIND)
+                with service.lock:
+                    state=self.api.chat_status(KIND)
+                    expected={'conversation':ident,'count':data['count'],'stamp':data['stamp']}
+                    if self._phone_retry_offer(state,service,bool(self.template_api.template_status().get('running')))!=expected:
+                        raise ValueError('The phone response changed, is not text-only, or a task is running. Choose the latest eligible response.')
+                    # The existing audited local Chat retry source is the server's
+                    # own persisted prior user text, never user-supplied content.
+                    result=self.api.chat_send('',model,approved=True,kind=KIND,settings={'project_mode':'chat','creative_mode':'chat','reasoning_effort':effort},retry=True)
+                    if result=='Added to Tasks.':
+                        tracker=getattr(self,'chat_image_intent',None)
+                        if tracker:tracker.reset();tracker.sync(self.session)
+                    return result
         if path == '/api/chat':
             effort=data.get('effort',0)
             if type(effort) is not int or not 0<=effort<=5:
@@ -1286,12 +1747,58 @@ class PhoneServer:
                 tracker.active_model=''
                 tracker.cancel_requested=False
                 return outcome
-            edit_request=parse_studio_request(request_text)
+            pending_edit=getattr(tracker,'pending_image_edit',None)
+            tracker.pending_image_edit=None
+            if pending_edit and isinstance(request_text,str) and _YES.fullmatch(' '.join(request_text.split()).rstrip(' ?!.')):
+                expires,stamp,reference,config,allow_older,operation=pending_edit
+                if time.monotonic()>expires or stamp!=rows(state) or tracker._latest_image(state,allow_older)!=reference:
+                    tracker.note='That image edit confirmation expired or the current chat changed. Ask again.'
+                    return tracker.note
+                if operation not in self.image_edit_actions() or operation=='edit' and config['model'] not in {r['id'] for r in self.image_edit_models()}:
+                    tracker.note='The selected image editing model is no longer available. Choose another model.'
+                    return tracker.note
+                service=self.api._chat(KIND)
+                with service.lock:
+                    fresh=self.api.chat_status(KIND)
+                    if rows(fresh)!=stamp or tracker._latest_image(fresh,allow_older)!=reference or service.state.get('running') or getattr(service,'creative_job',None):
+                        raise ValueError('The phone image changed or a task started. Choose the image again.')
+                    outcome=self.api.chat_image_action({'url':reference},operation,config,kind=KIND,conversation=service.active)
+                tracker.note='' if outcome=='Added to Tasks.' else str(outcome)[:240]
+                tracker.active_model=''
+                return outcome
+            import re
+            allow_older=bool(isinstance(request_text,str) and re.search(r'\b(?:last|latest|previous|same|generated)\b.*\b(?:image|photo|picture)\b',request_text,re.I))
+            ref=tracker._latest_image(state,allow_older)
+            edit_request=parse_studio_request(request_text,bool(ref))
             if edit_request and edit_request[0]=='job' and edit_request[1]=='image-edit':
                 operation=edit_request[2]['operation']
+                if operation=='edit':
+                    from creative_model_target import requested_model,matches
+                    prompt=edit_request[2]['prompt']
+                    if not ref:
+                        tracker.note='Generate an image in this chat, or choose a source image in phone Image Editing.'
+                        return tracker.note
+                    models=self.image_edit_models()
+                    named,prompt=requested_model(prompt,models)
+                    pref=prefs.get('image-edit',{}).get('image')
+                    chosen=matches(named,models) if named else [r for r in models if r['id']==pref] if pref else models[:1]
+                    if len(chosen)!=1:
+                        tracker.note='Choose a compatible installed image editing model in Image Editing. No edit started.'
+                        return tracker.note
+                    tracker.pending=None;tracker.pending_model=None;tracker.pending_mesh=None;tracker.pending_media=None;tracker.pending_background=None;tracker.pending_resize=None
+                    tracker.pending_image_edit=(time.monotonic()+120,rows(state),ref,{'prompt':prompt,'model':chosen[0]['id']},allow_older,'edit')
+                    tracker.note='Edit the selected image with '+chosen[0]['name']+'? The original is preserved. Reply yes to start.'
+                    return tracker.note
                 if operation=='background':
                     tracker.pending=None;tracker.pending_model=None;tracker.pending_mesh=None;tracker.pending_media=None;tracker.pending_resize=None
-                    tracker.note='BiRefNet background removal is a desktop Image Studio operation. Use the Background Remover tab and choose the installed BiRefNet model; it is not substituted with the phone CPU tool.'
+                    if 'background' not in self.image_edit_actions():
+                        tracker.note='BiRefNet needs to be installed on the PC. No AI background removal started.'
+                        return tracker.note
+                    if not ref:
+                        tracker.note='Generate an image in this chat, or choose a source image in phone Image Editing.'
+                        return tracker.note
+                    tracker.pending_image_edit=(time.monotonic()+120,rows(state),ref,{},allow_older,'background')
+                    tracker.note='Remove the selected image background with BiRefNet AI? The original is preserved. Reply yes to start.'
                     return tracker.note
                 if operation=='background-cpu' and 'background-cpu' not in self.image_edit_actions():
                     tracker.note='CPU background removal is not available on the connected PC. Open Image Studio Background Remover and complete its setup first.'
@@ -1311,6 +1818,8 @@ class PhoneServer:
                     return tracker.note
             if 'background-cpu' in self.image_edit_actions():
                 background=tracker.background(request_text,state)
+                if not background and edit_request and edit_request[0]=='job' and edit_request[2]['operation']=='background-cpu':
+                    background=tracker.background('Can you remove the background?',state)
                 if background:
                     operation,reference=background
                     tracker.pending_mesh=None;tracker.pending_media=None;tracker.pending_resize=None;tracker.pending=None;tracker.pending_model=None;tracker.pending_named=False
@@ -1429,7 +1938,7 @@ class PhoneServer:
                     tracker.note='The confirmed 3D model selection is no longer available. Ask again.'
                     return tracker.note
                 if detail['action']=='image-to-3d':
-                    if tracker._latest_image(state)!=detail['reference']:raise ValueError('The selected phone image changed.')
+                    if tracker._latest_image(state,True)!=detail['reference']:raise ValueError('The selected phone image changed.')
                     outcome=self.api.chat_creative_start('image-to-3d',detail['prompt'],kind=KIND,mesh_model=detail['mesh'],artifact_url=detail['reference'])
                 else:
                     job={'action':'text-to-3d','prompt':detail['prompt'],'mesh':detail['mesh'],'image':detail['image']}
@@ -1473,6 +1982,12 @@ class PhoneServer:
                     tracker.active_model=' '.join(str(chosen.get('name') or chosen['id']).split())[:120]
                 elif isinstance(outcome,str):tracker.note=outcome[:240]
                 return outcome
+            if edit_request and edit_request[0] in ('guide','list'):
+                from chat_studio_tools import guide
+                note,offer=guide(edit_request[1])
+                if offer:note=offer['workspace']['label']+': '+note
+                tracker.note=note
+                return note
             from chat_model_registry import ASSISTANT_PROFILE, ASSISTANT_TAG
             text = data.get('text','')
             model = data.get('model',prefs.get('chat',{}).get('model','llm'))
@@ -1487,6 +2002,9 @@ class PhoneServer:
                                       settings={'creative_mode':'chat','project_mode':'chat','reasoning_effort':effort})
             if isinstance(text,str):tracker.accepted_chat(text,baseline,outcome)
             return outcome
+        if path=='/api/phone-chat-delete':return self.delete_phone_chat(data)
+        if path=='/api/phone-chat-organize':return self.organize_phone_chat(data)
+        if path=='/api/phone-message-change':return self.change_phone_message(data)
         if path in ('/api/phone-chat-open','/api/phone-chat-new'):
             ident=data.get('id') if path=='/api/phone-chat-open' else None
             from phone_chat_history import _ident,rows as saved_phone_rows
@@ -1517,7 +2035,9 @@ class PhoneServer:
         if path == '/api/cancel':
             target=data.get('target','chat')
             if target == 'workflow':
-                return self.template_api._templates().cancel_phone_workflow(self.workflow_key)
+                template=self.template_api._templates()
+                if template.state.get('phone_image_upscale') and getattr(self,'phone_upscale_session',None)!=self.session:raise ValueError('This upscale job belongs to another phone session.')
+                return template.cancel_phone_workflow(self.workflow_key)
             if target != 'chat':
                 raise ValueError('Choose a current phone task.')
             state=self.api.chat_status(KIND)
@@ -1546,7 +2066,11 @@ class PhoneServer:
                     tracker.active_model='';tracker.cancel_requested=False;tracker.note=''
             return outcome
         if path == '/api/voice-reference':
-            return self.recording_reference(data)
+            return self.prepare_voice_profile(data) if 'profile_id' in data else self.recording_reference(data)
+        if path == '/api/voice-profile':
+            return self.save_voice_profile(data)
+        if path == '/api/voice-library':
+            return self.edit_voice_library(data)
         if path == '/api/transcription':
             return self.recording_reference(data,transcription=True)
         raise ValueError('Unknown phone action.')
@@ -1679,16 +2203,21 @@ class PhoneServer:
                             if not self.authorized():
                                 return self.json(401,AUTH_REQUIRED)
                             return self.json(200,companion.state())
+                    if url.path == '/api/hardware-summary':
+                        with companion.lock:
+                            if not self.authorized():
+                                return self.json(401,AUTH_REQUIRED)
+                            return self.json(200,companion.phone_hardware_summary())
                     if url.path == '/api/tasks':
                         with companion.lock:
                             if not self.authorized():
                                 return self.json(401,AUTH_REQUIRED)
                             return self.json(200,companion.task_summary())
                     if url.path == '/api/capabilities':
-                        return self.json(200,{'chat':True,'chat_effort':True,'model_inventory':True,'chat_picker':True,'conversation_models':True,'generation':sorted(ACTIONS),'installed_workflows':True,'file_transcription':True,
+                        return self.json(200,{'chat':True,'chat_effort':True,'model_inventory':True,'chat_picker':True,'conversation_models':True,'manage_catalog':True,'generation':sorted(ACTIONS),'installed_workflows':True,'file_transcription':True,'voice_library':callable(getattr(companion.api,'_voice_audio_tools',None)),
                             'job_summary':'redacted','cancel':'phone jobs only','media':'ticketed phone outputs',
                             'phone_history':'separate','administration':False,'model_pref_scope':companion.model_pref_scope(),
-                            'image_edit':companion.image_edit_actions(),**companion.direct_availability()})
+                            'image_edit':companion.image_edit_actions(),'image_export_formats':['png','jpg','webp'],**companion.direct_availability()})
                     if url.path == '/api/phone-chats':
                         with companion.lock:
                             if not self.authorized():return self.json(401,AUTH_REQUIRED)
@@ -1699,6 +2228,11 @@ class PhoneServer:
                         return self.json(200,companion.available_chat_models())
                     if url.path == '/api/options':
                         return self.json(200,companion.options(value('action')))
+                    if url.path == '/api/phone-catalog':
+                        info=companion.phone_manage_catalog()
+                        with companion.lock:
+                            if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                            return self.json(200,info)
                     if url.path == '/api/model-inventory':
                         info=companion.model_inventory()
                         with companion.lock:
@@ -1706,6 +2240,14 @@ class PhoneServer:
                             return self.json(200,info)
                     if url.path == '/api/fields' and value('model') in companion.workflows():
                         return self.json(200,companion.template_api.template_fields(value('model'),builtin_only=True))
+                    if url.path == '/api/voice-library':
+                        with companion.lock:
+                            if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                            return self.json(200,companion.phone_voice_library())
+                    if url.path == '/api/voice-profiles':
+                        with companion.lock:
+                            if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                            return self.json(200,companion.voice_profiles())
                     if url.path == '/api/voice-reference':
                         return self.json(200,companion.api.chat_voice_reference_status(value('ticket'),KIND))
                     if url.path == '/api/transcription':
@@ -1724,7 +2266,7 @@ class PhoneServer:
                                 return self.json(415,{'error':'Preview requires a self-contained GLB without external textures or decoder files. You can still download it.'})
                             return self.send_file(path,'download' in query,True,opened=stream)
                     return self.json(404,{'error':'This item is no longer available.'})
-                except (BrokenPipeError,ConnectionResetError):
+                except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):
                     pass
                 except (ValueError,KeyError,TypeError,RuntimeError,OSError):
                     self.json(400,{'error':'Creative Studio could not load this item. Check its status on the PC.'})
@@ -1740,8 +2282,9 @@ class PhoneServer:
                     if self.path not in {'/api/pair','/api/resume','/api/request-device','/api/claim-device'} and not self.authorized():
                         return self.json(401,AUTH_REQUIRED)
                     limits={'/api/pair':512,'/api/resume':512,'/api/request-device':128,'/api/claim-device':128,'/api/forget':512,'/api/chat':33_000_000,'/api/new':1024,'/api/phone-chat-open':1024,'/api/phone-chat-new':1024,'/api/cancel':1024,'/api/phone-tasks-clear':128,'/api/chat-model-preference':1024,
-                            '/api/generate':140_000_000,'/api/voice-reference':16_100_000,'/api/transcription':16_100_000,
-                            '/api/image-edit':PHONE_IMAGE_JSON_LIMIT,
+                            '/api/generate':140_000_000,'/api/voice-reference':16_100_000,'/api/voice-profile':2048,'/api/transcription':16_100_000,'/api/phone-chat-delete':512,'/api/phone-chat-organize':1024,'/api/phone-chat-regenerate':2048,'/api/phone-message-change':128_000,
+                            '/api/image-edit':PHONE_IMAGE_JSON_LIMIT,'/api/image-export':512,'/api/voice-library':2048,
+                            '/api/phone-catalog-review':1024,'/api/phone-catalog-install':1024,
                             '/api/dictate':3_000_000,
                             '/api/direct/start':26_000,'/api/direct/cancel':512}
                     limit=limits.get(self.path)
@@ -1789,6 +2332,49 @@ class PhoneServer:
                         if result is None:return self.json(401,AUTH_REQUIRED)
                         cookie,long_token=result
                         return self.json(200,{'paired':True,'remembered':True},cookie,remember=long_token)
+                    if self.path=='/api/image-export':
+                        from image_export import encode_image,FORMATS
+                        import tempfile
+                        ident,fmt=data.get('ticket'),data.get('format')
+                        if set(data)!={'ticket','format'} or not isinstance(ident,str) or not re.fullmatch('[A-Za-z0-9_-]{27}',ident) or not isinstance(fmt,str) or fmt not in FORMATS:
+                            raise ValueError('Choose a supported image and format.')
+                        if not companion.phone_image_export_lock.acquire(blocking=False):
+                            return self.json(409,{'error':'An image is already being converted. Try again shortly.'})
+                        try:
+                            with companion.lock:
+                                if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                                if not companion.phone_export_visible(ident):
+                                    return self.json(404,{'error':'This image is no longer available in this chat.'})
+                                artifact=companion.open_artifact(ident)
+                                if not artifact:return self.json(404,{'error':'This image is no longer available.'})
+                            path,source=artifact
+                            with source, tempfile.SpooledTemporaryFile(max_size=4*1024*1024,mode='w+b') as output:
+                                if path.suffix.lower() not in {'.png','.jpg','.jpeg','.webp'} or os.fstat(source.fileno()).st_size>100*1024*1024:
+                                    return self.json(415,{'error':'Choose an image under 100 MB in PNG, JPEG or WebP format.'})
+                                try:encode_image(source,output,fmt,pixel_limit=16_777_216)
+                                except Exception:
+                                    return self.json(400,{'error':'Could not convert this still image. Export on the PC or download the original.'})
+                                size=output.tell()
+                                if not 0<size<=80*1024*1024:return self.json(413,{'error':'Converted image is too large. Download the original or export on the PC.'})
+                                with companion.lock:
+                                    if not self.authorized():return self.json(401,AUTH_REQUIRED)
+                                    if not companion.phone_export_visible(ident):
+                                        return self.json(404,{'error':'This image is no longer available in this chat.'})
+                                    checked=companion.open_artifact(ident)
+                                    if not checked:return self.json(404,{'error':'The original image changed.'})
+                                    checked[1].close()
+                                media={'png':'image/png','jpg':'image/jpeg','webp':'image/webp'}[fmt]
+                                filename=path.stem+FORMATS[fmt][1]
+                                self.headers_for(200,media,size)
+                                self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+quote(filename,safe=''))
+                                self.end_headers()
+                                output.seek(0)
+                                while block:=output.read(256*1024):
+                                    if not self.authorized():break
+                                    self.wfile.write(block)
+                        finally:
+                            companion.phone_image_export_lock.release()
+                        return
                     if self.path=='/api/dictate':
                         # Browser microphone access requires trusted HTTPS (or loopback
                         # in local QA). Never receive voice data over an insecure LAN.
@@ -1840,9 +2426,9 @@ class PhoneServer:
                             return self.json(401,AUTH_REQUIRED)
                         outcome = companion.command(self.path,data)
                         if self.path in ('/api/chat','/api/generate','/api/image-edit'):companion._phone_task_scope()
-                    if self.path in ('/api/phone-chat-open','/api/phone-chat-new') and isinstance(outcome,dict):return self.json(200,outcome)
+                    if self.path in ('/api/phone-chat-open','/api/phone-chat-new','/api/phone-chat-delete','/api/phone-chat-organize','/api/phone-message-change') and isinstance(outcome,dict):return self.json(200,outcome)
                     return self.json(200,{'result':outcome})
-                except (BrokenPipeError,ConnectionResetError):
+                except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):
                     pass
                 except (ValueError,KeyError,TypeError,RuntimeError,OSError) as error:
                     self.json(400,{'error':str(error) if isinstance(error,ValueError) else 'The request failed. Check Creative Studio on the PC.'})
@@ -1860,3 +2446,5 @@ def serve(api, app, host='127.0.0.1'):
         companion.listener.join()
     finally:
         companion.stop()
+
+

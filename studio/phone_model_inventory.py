@@ -176,3 +176,83 @@ class Ready(dict):
         for item in items:
             self.setdefault(item['id'],set()).add((action,key))
             self.names.setdefault(item['id'],item['name'])
+
+# Phone Manage Models is separate from ready-only creative and Chat pickers.
+# Only reviewed, bundled native adapters without repository-code setup qualify.
+PHONE_INSTALL_RECIPES={item[2]:recipe for item,recipe in CATALOG.items() if item[2]=='zonos3-mini'}
+# All pip-driven native recipes stay PC-only: their transitive dependency downloads are not fully enumerated.
+_REPO=re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
+_HEX40=re.compile(r"[a-f0-9]{40}")
+_HEX64=re.compile(r"[a-f0-9]{64}")
+_SAFE_FILE=re.compile(r"[A-Za-z0-9_./() +\-]{1,240}")
+_SAFE_PACKAGE=re.compile(r"[A-Za-z0-9_.,+<>=!~\[\] :/\-]{1,220}")
+def _positive_bytes(value):
+    return value if type(value) is int and 0<=value<=20_000_000_000_000 else None
+
+def phone_install_eligible(row):
+    recipe=PHONE_INSTALL_RECIPES.get(row.get('id'))
+    return bool(recipe and row.get('source_verified') is True and row.get('install_enabled') is True
+        and row.get('in_app_adapter') is True and row.get('installed') is not True
+        and not any(row.get(field) for field in ('reference_only','local_path','legacy_id','pixel_id','template','gated','hardware_blocked','hardware_ineligible','setup_required'))
+        and tuple(row.get(name) for name in ('category','adapter','repo','revision'))==recipe
+        and label(row.get('license'),'')!='')
+
+def manage_catalog_rows(catalog_rows,allow_install):
+    rows=[];seen=set()
+    for row in catalog_rows:
+        if not isinstance(row,dict) or row.get('local_path'):continue
+        ident=identifier(row.get('id'))
+        if not ident or ident in seen:continue
+        seen.add(ident)
+        installed=row.get('installed') is True
+        category=row.get('category')
+        status='installed' if installed else 'unavailable' if any(row.get(f) for f in ('hardware_blocked','hardware_ineligible','reference_only')) or row.get('source_verified') is not True or row.get('install_enabled') is not True else 'setup-required'
+        remote=bool(allow_install and phone_install_eligible(row))
+        reason='Installed on your PC; use an available Studio model picker.' if installed else 'Review the verified model and runtime before installing on your PC.' if remote else 'Open Manage Models on the PC to review setup and dependencies.' if status=='setup-required' else 'This model is not verified for installation on this PC.'
+        if ident=='media-real-esrgan' and not installed and status=='setup-required':
+            reason='On your PC, open Manage Models, search Real-ESRGAN x4, and review its ComfyUI setup and 67.0 MB model checkpoint before installing. The PC installer may also prepare its runtime. Once installed, return to the phone and reconnect to use 4x upscaling.'
+        rows.append({'id':ident,'name':label(row.get('name')),'category':category if category in CATEGORIES else 'Other',
+                     'status':status,'status_label':label(row.get('status'),'Installed' if installed else 'Setup required'),
+                     'license':label(row.get('license'),'License not reported'),'backend':label(row.get('backend'),'Backend not reported'),
+                     'compatibility':label(row.get('compatibility'),'Hardware fit not measured'),
+                     'download_bytes':_positive_bytes(row.get('download_bytes')),'install_available':remote,'reason':reason})
+    return sorted(rows,key=lambda r:(r['category'].casefold(),0 if r['status']=='installed' else 1,r['name'].casefold()))
+
+def phone_install_review(row,plan):
+    """Validate the desktop-generated plan, then project no local paths, secrets or executable commands."""
+    if not phone_install_eligible(row) or not isinstance(plan,dict) or plan.get('access_required'):
+        raise ValueError('This model requires setup in Creative Studio on the PC.')
+    ident=row['id'];runtime=plan.get('runtime');files=plan.get('files')
+    if (plan.get('model_id')!=ident or not _HEX32.fullmatch(str(plan.get('id',''))) or plan.get('license')!=row.get('license')
+            or plan.get('requires_code_approval') is not True or not isinstance(runtime,dict)
+            or runtime.get('trust_remote_code') is not False or runtime.get('repository_code') is not False
+            or not isinstance(files,list) or not 1<=len(files)<=200):
+        raise ValueError('The verified install details are unavailable. Review this model on the PC.')
+    allowed={(row['repo'],row['revision'])}
+    from zonos_native import MODEL_FILES,SOURCE_REVISION,MODEL_REVISION
+    if (runtime.get('adapter')!='zonos3-ggml' or runtime.get('source_revision')!=SOURCE_REVISION or runtime.get('model_revision')!=MODEL_REVISION
+            or runtime.get('device')!='cpu' or runtime.get('packages')!=[] or runtime.get('torch_packages')!=[]
+            or len(files)!=len(MODEL_FILES) or row.get('license')!='apache-2.0'):
+        raise ValueError('The bundled runtime or model manifest needs to be reviewed on the PC.')
+    projected=[];seen=set()
+    for f in files:
+        if not isinstance(f,dict):raise ValueError('The model manifest is unavailable.')
+        repo=f.get('repo');revision=f.get('revision');name=f.get('name');size=_positive_bytes(f.get('size'))
+        if ((repo,revision) not in allowed or not _REPO.fullmatch(str(repo)) or not _HEX40.fullmatch(str(revision))
+                or not isinstance(name,str) or not _SAFE_FILE.fullmatch(name) or any(part in ('','.','..') for part in name.split('/'))
+                or name.lower().endswith(('.py','.pyc','.exe','.dll','.bat','.cmd','.ps1','.sh','.ipynb','.zip'))
+                or size is None or not size or not (_HEX64.fullmatch(str(f.get('sha256',''))) or _HEX40.fullmatch(str(f.get('git_sha1',''))))):
+            raise ValueError('The model file manifest needs to be reviewed on the PC.')
+        if name in seen or MODEL_FILES.get(name)!=(size,f.get('sha256')):raise ValueError('The model manifest no longer matches the reviewed recipe.')
+        seen.add(name)
+        projected.append({'repo':repo,'revision':revision,'name':name,'bytes':size})
+    remaining=_positive_bytes(plan.get('download_bytes'));free=_positive_bytes(plan.get('disk_free_bytes'))
+    if remaining is None or free is None or remaining>sum(f['bytes'] for f in projected) or free<remaining*1.1+2_000_000_000:
+        raise ValueError('The disk-space review is unavailable or there is not enough free space.')
+    # The model card is revision-pinned, not a client-supplied address.
+    return {'id':ident,'name':label(row.get('name')),'license':label(plan.get('license')),
+            'publisher':row['repo'],'revision':row['revision'],'files':projected,
+            'download_bytes':remaining,'disk_free_bytes':free,'runtime':label(runtime.get('adapter'),'Native runtime'),
+            'device':'CPU','packages':[],
+            'notice':'Downloads only the listed pinned model files and verifies the bundled native CPU runtime. No additional packages or repository executable code will be downloaded.'}
+_HEX32=re.compile(r'[a-f0-9]{32}')

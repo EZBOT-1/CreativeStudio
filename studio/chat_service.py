@@ -833,9 +833,13 @@ class Chat:
                     'and add examples or steps when helpful. Use Markdown for structure and fenced code. '
                     'Ask a focused question only when missing information changes the answer. '
                     'Be honest about what you know, what you remember, and what you actually verified.')
-            if not phone_plain and not self.files and self.kind=='chat':
+            if not phone_plain and not self.files and self.kind in ('chat','phone'):
                 from chat_studio_tools import capability_context
                 system+=capability_context()
+                if self.kind=='phone':system+=' Only use phone-available controls; for a desktop-only workspace, say it must be opened on the PC.'
+                system+=(' When a user asks to create or edit a real asset, distinguish a tool review from a text answer. '
+                         'If no actual app receipt exists, never say an asset was generated or edited. If a reference is missing, '
+                         'ask which current-chat asset or file to use. Do not invent installed models, files, or unsupported functions.')
             if profile:
                 system+=(' Your profile name is Creative Studio AI. You use the base Qwen3 4B model, not custom-trained weights. '
                          'For an app question, give the relevant workspace and accurate next step. For general questions, answer normally. '

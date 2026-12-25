@@ -84,7 +84,7 @@ const phoneUnsavedDrafts=new Map();
 let previousMessages = '';
 let previousWorkflow = '';
 let optionsRequest = 0;
-let voiceTicket = '';
+let voiceTicket = '',voiceReferenceEpoch=0;
 let referenceReady = false;
 let nextModelCheck = 0;
 let tasksLoading = false;
@@ -133,15 +133,16 @@ function applyPhoneModelPreference(input,action,slot,choices){
 const drawerRoutes=[
  ['Workspace',[['home','Home'],['chat','Chat'],['assistant','Creative Assistant']]],
  ['Create',[['studio-image','Image Studio','image'],['image-edit','Image Editing'],['studio-voice','Voice Studio','voice'],
-  ['studio-music','Music Studio','music'],['studio-video','Video Studio','video'],['studio-3d','3D Studio']]],
+  ['studio-music','Music Studio','music'],['studio-video','Video Studio','video'],['studio-3d','3D Studio'],['studio-workflows','Installed Workflows','workflow']]],
  ['Browse',[['media','Media & downloads'],['view3d','3D Viewer'],['tasks','Downloads & Tasks'],['models','Manage Models'],['session','Phone settings']]]
 ];
 const studioModes={
  'studio-image':['Image Studio','Generate an image on your paired PC.',['image']],
- 'studio-voice':['Voice Studio','Create speech from text or a script, use an authorized voice reference, or transcribe a recording on your PC.',['voice','transcription']],
+ 'studio-voice':['Voice Studio','Create speech from text or a script, use an authorized voice reference, or transcribe a recording on your PC.',['voice','transcription','voice-library']],
  'studio-music':['Music Studio','Generate music using an installed model on your PC.',['music']],
  'studio-video':['Video Studio','Generate video using an installed model on your PC.',['video']],
- 'studio-3d':['3D Studio','Generate an object from text or an image, or view your current session’s 3D files.',['text-to-3d','image-to-3d']]
+ 'studio-3d':['3D Studio','Generate an object from text or an image, or view your current session’s 3D files.',['text-to-3d','image-to-3d']],
+ 'studio-workflows':['Installed Workflows','Run an installed reviewed built-in workflow on the paired PC. Editing and importing custom workflows remain on the PC.',['workflow']]
 };
 
 const relayBrowser=/(?:^|\.)(?:ngrok-free\.app|ngrok\.app|ngrok\.dev|ngrok-free\.dev)$/.test(location.hostname);
@@ -223,6 +224,7 @@ async function request(route, data) {
 }
 
 function showLogin() {
+    if(by('phone-catalog-review').open)by('phone-catalog-review').close();phoneCatalogRows=[];phoneCatalogFlight=null;phoneCatalogTicket='';phoneCatalogVersion++;by('phone-catalog-items').replaceChildren();by('phone-full-catalog').hidden=true;
     document.querySelector('dialog.phone-generated-images[open]')?.close();
     document.querySelector('dialog.phone-output-preview[open]')?.close();
     phoneHistoryRows=[];phoneHistoryActive=null;by('phone-history-search').value='';by('phone-history-clear').hidden=true;by('phone-drawer-history-list').replaceChildren();
@@ -250,10 +252,11 @@ function showLogin() {
     updateTaskCount(null);taskReturnRoute='chat';
     if(by('phone-drawer').open)by('phone-drawer').close();
     latestPhoneState=null;outputMarks={};
-    sessionEpoch++;
+    sessionEpoch++;releasePhoneExport();
     previousMessages='';previousWorkflow='';previousTasks=null;shownDownloads='';
     for(const id of ['messages','tasks-list','downloads-list','models-list','workflow-result','tool-options','gallery-outputs','phone-world-outputs','phone-image-edit-output'])by(id).replaceChildren();
     by('phone-transcript-text').value='';by('phone-transcript-result').hidden=true;
+    phoneStudioPrompts.clear();phoneStudioPromptAction=null;clearPhoneVoiceLibrary();
     for(const id of ['message','prompt'])by(id).value='';by('message').dispatchEvent(new Event('input',{bubbles:true}));
     voiceTicket='';referenceReady=false;optionsRequest++;
     activeView='chat';by('phone-image-edit-form').reset();
@@ -273,9 +276,30 @@ function notice(id, text, thinking=false) {
     node.hidden = !text;
 }
 
+let phoneHardwareLast=0,phoneHardwareBusy=false;
+async function refreshPhoneHardware(force=false){
+    if(!connected||activeView!=='home'||document.hidden||phoneHardwareBusy||!force&&Date.now()-phoneHardwareLast<5000)return;
+    const epoch=sessionEpoch;phoneHardwareBusy=true;phoneHardwareLast=Date.now();
+    const status=by('phone-hardware-status'),list=by('phone-hardware-readings');
+    const val=(n,suffix)=>Number.isFinite(n)?n+suffix:'Not available';
+    const row=(name,value)=>{const el=element('div',null,'phone-hardware-row');el.append(element('span',name),element('b',value));return el;};
+    try{
+        const data=await request('/api/hardware-summary');
+        if(!connected||epoch!==sessionEpoch||activeView!=='home')return;
+        const rows=[];
+        for(const gpu of Array.isArray(data.gpus)?data.gpus:[]){
+            const section=element('section',null,'phone-hardware-gpu');section.append(element('h3',gpu.name),row('GPU utilization',val(gpu.utilization,'%')),row('VRAM',Number.isFinite(gpu.used_gib)&&Number.isFinite(gpu.total_gib)?gpu.used_gib+' / '+gpu.total_gib+' GiB':'Not available'),row('GPU temperature',val(gpu.temperature_c,' °C')));rows.push(section);
+        }
+        rows.push(row('CPU utilization',val(data.cpu_percent,'%')),row('CPU temperature',val(data.cpu_temperature_c,' °C')),row('RAM',Number.isFinite(data.ram_used_gib)&&Number.isFinite(data.ram_total_gib)?data.ram_used_gib+' / '+data.ram_total_gib+' GiB':'Not available'),row('Application drive free',val(data.storage_free_gib,' GiB')));
+        list.replaceChildren(...rows);status.textContent=data.available?'Read-only PC readings.':'PC readings are currently unavailable.';
+    }catch{
+        if(connected&&epoch===sessionEpoch&&activeView==='home'){list.replaceChildren();status.textContent='PC readings are currently unavailable.';}
+    }finally{phoneHardwareBusy=false;}
+}
 function showView(view,route=view) {
     if (!connected) return;
     if(view!==activeView||route!==visibleRoute)closePhoneReplyPopup();
+    if(view!=='create'||route!=='studio-voice')clearPhoneVoiceLibrary();
     activeView=view;visibleRoute=route;
     by('open-phone-tasks').setAttribute('aria-pressed',String(view==='tasks'));
     const views={chat:'chat-view',create:'tools',tasks:'job-monitor',models:'models-panel',home:'phone-home',gallery:'phone-gallery',session:'phone-session-panel','image-edit':'phone-image-edit'};
@@ -290,6 +314,7 @@ function showView(view,route=view) {
     if(view==='session')showDirectStatus();
     if(view==='gallery'){delete outputMarks['gallery-outputs'];if(latestPhoneState)paintResponsiveOutputs(latestPhoneState);void refresh();}
     if(view==='image-edit')void imageEditOptions();
+    if(view==='home')void refreshPhoneHardware(true);
     planPhonePoll(1000);
 }
 function toggleTools(open){
@@ -299,21 +324,92 @@ function toggleTools(open){
 function toggleTasks(open){showView(open?'tasks':'chat');}
 function optionAllowed(value){
     if(value==='transcription')return phoneCaps?.file_transcription===true;
+    if(value==='voice-library')return phoneCaps?.voice_library===true;
+    if(value==='workflow')return phoneCaps?.installed_workflows===true;
     return !phoneCaps||!Array.isArray(phoneCaps.generation)||phoneCaps.generation.includes(value);
 }
+// Keep drafts per creative action: a voice script must not become a 3D prompt.
+const phoneStudioPrompts=new Map();
+let phoneStudioPromptAction=null;
+function bindPhoneStudioPrompt(action){
+    if(!action||action==='world'||action==='voice-library'||phoneStudioPromptAction===action)return;
+    if(phoneStudioPromptAction!==null)phoneStudioPrompts.set(phoneStudioPromptAction,by('prompt').value);
+    phoneStudioPromptAction=action;
+    by('prompt').value=phoneStudioPrompts.get(action)||'';
+}
+let phoneVoiceLibraryEpoch=0,voiceLibraryTarget='',voiceLibraryOpen=false;
+function clearPhoneVoiceLibrary(){
+    phoneVoiceLibraryEpoch++;voiceLibraryOpen=false;voiceLibraryTarget='';
+    by('phone-voice-library').hidden=true;by('phone-voice-library-active').replaceChildren();by('phone-voice-library-archived').replaceChildren();
+    by('phone-voice-library-archive').open=false;notice('phone-voice-library-status','');
+}
+function phoneVoiceLibraryButton(label,callback){
+    const btn=element('button',label);btn.type='button';btn.onclick=callback;return btn;
+}
+async function loadPhoneVoiceLibrary(){
+    const version=++phoneVoiceLibraryEpoch,session=sessionEpoch;
+    const valid=()=>connected&&voiceLibraryOpen&&version===phoneVoiceLibraryEpoch&&session===sessionEpoch&&selectedStudio==='studio-voice';
+    const panel=by('phone-voice-library'),refresh=by('phone-voice-library-refresh');
+    refresh.disabled=true;notice('phone-voice-library-status','Loading saved voices.');
+    try{
+        const rows=await request('/api/voice-library');
+        if(!valid())return;
+        const active=by('phone-voice-library-active'),archived=by('phone-voice-library-archived');
+        active.replaceChildren();archived.replaceChildren();
+        for(const row of Array.isArray(rows)?rows:[]){
+            if(!/^[a-f0-9]{32}$/.test(row.id)||typeof row.name!=='string')continue;
+            const card=element('article',null,'phone-voice-library-row'),name=element('strong',row.name);
+            card.append(name,element('p',row.has_transcript?'Reference transcript saved on PC.':'No transcript saved; the selected model may require local transcription.','note'));
+            const actions=element('div',null,'actions'),editor=element('div');editor.hidden=true;
+            const edit=element('input');edit.type='text';edit.maxLength=80;edit.value=row.name;
+            const field=element('label','New voice name');field.append(edit);
+            const submit=phoneVoiceLibraryButton('Save name',()=>modify('rename',edit.value.trim()));
+            editor.append(field,submit,phoneVoiceLibraryButton('Cancel rename',()=>{editor.hidden=true;edit.value=row.name;name.focus()}));
+            async function modify(action,newName){
+                if(!valid()||refresh.disabled||awaiting)return;
+                if(action==='rename'&&!newName){notice('phone-voice-library-status','Enter a new name.');return;}
+                const question=action==='archive'?'Archive "'+row.name+'"? The recording stays on your PC.':action==='restore'?'Restore "'+row.name+'"? It will become available for voice cloning again.':'Rename "'+row.name+'" to "'+newName+'"? This changes only its label.';
+                if(!confirm(question))return;
+                refresh.disabled=true;for(const button of panel.querySelectorAll('button'))button.disabled=true;
+                try{
+                    await request('/api/voice-library',{action,id:row.id,approved:true,...(action==='rename'?{name:newName}:{})});
+                    if(valid())await loadPhoneVoiceLibrary();
+                }catch(error){if(valid()){notice('phone-voice-library-status',error.message);for(const button of panel.querySelectorAll('button'))button.disabled=false;}}
+            }
+            if(!row.archived)actions.append(phoneVoiceLibraryButton('Use in TTS',()=>{
+                if(!valid())return;
+                voiceLibraryTarget=row.id;by('tool-options').replaceChildren();setStudioAction('voice');
+            }));
+            actions.append(phoneVoiceLibraryButton('Rename',()=>{editor.hidden=false;edit.focus()}),
+                row.archived?phoneVoiceLibraryButton('Restore',()=>modify('restore')):phoneVoiceLibraryButton('Archive',()=>modify('archive')));
+            card.append(actions,editor);(row.archived?archived:active).append(card);
+        }
+        if(!active.childElementCount)active.append(element('p','No saved voices yet. Save an authorized recording from Generate speech.','note'));
+        if(!archived.childElementCount)archived.append(element('p','No archived voices.','note'));
+        notice('phone-voice-library-status','');
+    }catch(error){if(valid()){notice('phone-voice-library-status',error.message);for(const button of panel.querySelectorAll('button'))button.disabled=false;}}
+    finally{if(valid())refresh.disabled=false;}
+}
+by('phone-voice-library-refresh').onclick=()=>void loadPhoneVoiceLibrary();
 function setStudioAction(action){
-    const world=action==='world', select=by('action');
-    by('job').hidden=world;by('phone-world-panel').hidden=!world;
+    const world=action==='world',library=action==='voice-library',select=by('action');
+    // Invalidate async library data when leaving; carry only an explicit
+    // "Use in TTS" selection into the new voice form, not its consent.
+    const target=action==='voice'?voiceLibraryTarget:'';
+    clearPhoneVoiceLibrary();voiceLibraryTarget=target;
+    by('job').hidden=world||library;by('phone-world-panel').hidden=!world;by('phone-voice-library').hidden=!library;
     by('phone-studio-prompt-field').hidden=action==='transcription';
     by('phone-transcript-result').hidden=action!=='transcription'||!by('phone-transcript-text').value;
     by('run').textContent=action==='transcription'?'Transcribe recording':'Create';
     for(const tab of by('phone-studio-tabs').querySelectorAll('button')){
         if(tab.dataset.mode===action)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
     }
+    if(library){voiceLibraryOpen=true;optionsRequest++;voiceReferenceEpoch++;voiceTicket='';referenceReady=false;by('tool-options').replaceChildren();notice('tool-status','');void loadPhoneVoiceLibrary();return;}
     if(world){
         if(latestPhoneState)paintResponsiveOutputs(latestPhoneState);
         return;
     }
+    bindPhoneStudioPrompt(action);
     const changed=action&&select.value!==action;
     if(changed)select.value=action;
     if(changed||!by('tool-options').childElementCount)void loadOptions();
@@ -328,12 +424,12 @@ function openStudio(route){
     by('phone-action-field').hidden=!!mode;
     tabs.hidden=!['studio-3d','studio-voice'].includes(route);
     const buttons=(route==='studio-3d'?[...available,'world']:route==='studio-voice'?available:[]).map(value=>{
-        const btn=element('button',{'text-to-3d':'Text to 3D','image-to-3d':'Image to 3D','world':'World Studio','voice':'Generate speech','transcription':'Transcription'}[value]);
+        const btn=element('button',{'text-to-3d':'Text to 3D','image-to-3d':'Image to 3D','world':'World Studio','voice':'Generate speech','transcription':'Transcription','voice-library':'Voice Library'}[value]);
         btn.type='button';btn.dataset.mode=value;btn.onclick=()=>setStudioAction(value);return btn;
     });
     tabs.replaceChildren(...buttons);
     const first=mode?(available[0]||(route==='studio-3d'?'world':null)):select.value;
-    if(mode&&!first){by('job').hidden=true;by('phone-world-panel').hidden=true;notice('tool-status','This studio is not enabled on your paired PC.');}
+    if(mode&&!first){clearPhoneVoiceLibrary();by('job').hidden=true;by('phone-world-panel').hidden=true;notice('tool-status','This studio is not enabled on your paired PC.');}
     else setStudioAction(first);
     showView('create',route==='generic'?'create':route);
 }
@@ -378,9 +474,21 @@ function populateDrawer(){
     }
     const details=element('details',null,'phone-drawer-pc');
     details.append(element('summary','Available on the PC'),element('p','These workspaces need desktop controls and are not exposed on your phone.'));
-    const list=element('ul');
-    for(const text of ['AI Video Editor','Media Tools editing','Game Creation Studio','Character Studio','3D Editing & Post-processing','Rigging & Animation','3D Printing','Coding','Marketplace','Backends & Repositories','MCP management','System Settings'])list.append(element('li',text));
-    details.append(list);nav.append(details);
+    const groups=[
+      ['Image',['AI background removal','Upscaling','Brush and layers']],
+      ['Voice & audio',['Voice design, changer, dialogue, audiobook and dubbing','Sound effects, audio restoration and timeline editing']],
+      ['Video',['AI Video Editor','Director Studio and timeline']],
+      ['3D & worlds',['Multiview, flat cutout and layered relief','World generation and editing','3D Editing & Post-processing','Rigging & Animation','3D Printing']],
+      ['Projects & AI tools',['Game Creation Studio','Character Studio','Coding','Workflow Editor and Custom Workflows','Training Studio']],
+      ['Manage',['Marketplace','Model installation and updates','Backends & Repositories','MCP management','System Settings','Desktop output library']]
+    ];
+    for(const [heading,names] of groups){
+        const group=element('section',null,'phone-pc-feature-group');
+        group.append(element('h3',heading));const list=element('ul');
+        for(const text of names){const row=element('li');row.append(element('span',text),element('small','Desktop required','phone-pc-required'));list.append(row);}
+        group.append(list);details.append(group);
+    }
+    nav.append(details);
     const actions=by('phone-home-actions');
     actions.replaceChildren(...[['chat','Open Chat'],['tasks','Check Tasks'],['media','Session downloads'],['session','Phone settings']].map(([id,text])=>{
         const button=element('button',text);button.type='button';button.onclick=()=>phoneRoute(id);return button;
@@ -433,6 +541,53 @@ function showDirectStatus(){
 function attemptDirect(row){
     const size=directSize(row);
     return directSupported() && !!artifactTicket(row) && Number.isSafeInteger(size) && size>0 && size<=currentDirectLimit();
+}
+let phoneExportUrl='',phoneExportLink=null;
+function releasePhoneExport(){
+    if(phoneExportUrl){URL.revokeObjectURL(phoneExportUrl);phoneExportUrl='';}
+    if(phoneExportLink){phoneExportLink.hidden=true;phoneExportLink.removeAttribute('href');phoneExportLink=null;}
+}
+function phoneImageDownload(row,label='Download'){
+    const original=element('a',label,'file-link');
+    original.href=row.url+'?download=1';original.download=row.name;useDownload(original,row);
+    if(attemptDirect(row))original.textContent='Download options';
+    const formats=phoneCaps?.image_export_formats;
+    if(row.kind!=='Image'||!artifactTicket(row)||!Array.isArray(formats)||!formats.includes('png')||!/[.](png|jpe?g|webp)$/i.test(row.name))return original;
+    const box=element('div',null,'phone-image-download'),controls=element('div',null,'phone-image-download-controls');
+    const selector=element('select');selector.setAttribute('aria-label','Image export format');
+    for(const [value,text] of [['png','PNG'],['jpg','JPEG'],['webp','WebP'],['original','Original']]){
+        if(value==='original'||formats.includes(value)){const option=element('option',text);option.value=value;selector.append(option);}
+    }
+    const convert=element('button',null);convert.type='button';
+    const save=element('a','Save converted image','file-link');save.hidden=true;
+    const status=element('small',null,'phone-image-export-note');status.setAttribute('role','status');
+    const source=/[.](png|jpe?g|webp)$/i.exec(row.name)[1].toLowerCase().replace('jpeg','jpg');
+    function sync(){
+        const fmt=selector.value,same=fmt==='original'||fmt===source;
+        original.hidden=!same;convert.hidden=same;
+        convert.textContent=relayBrowser?'Convert & download via ngrok':'Convert image';
+        status.textContent=same?'':(fmt==='jpg'?'JPEG uses a white background. ':'')+(relayBrowser?'Converted files use your ngrok allowance. Select Original for direct transfer options.':'Save a converted copy; your original is unchanged.');
+        if(phoneExportLink===save)releasePhoneExport();save.hidden=true;
+    }
+    selector.onchange=sync;
+    convert.onclick=async()=>{
+        const epoch=sessionEpoch,fmt=selector.value,nav=phoneChatNavigationEpoch;
+        convert.disabled=true;selector.disabled=true;releasePhoneExport();status.textContent='Converting image on your PC…';
+        try{
+            const response=await sameOriginRequest('/api/image-export',{ticket:artifactTicket(row),format:fmt});
+            if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.error||'Could not convert the image.');}
+            const mime={png:'image/png',jpg:'image/jpeg',webp:'image/webp'}[fmt];
+            if(response.headers.get('Content-Type')!==mime)throw Error('The PC returned an unexpected image format.');
+            const file=await response.blob();
+            if(epoch!==sessionEpoch||nav!==phoneChatNavigationEpoch||!connected||!box.isConnected)return;
+            if(!file.size||file.size>80*1024*1024)throw Error('Converted image is too large.');
+            releasePhoneExport();phoneExportUrl=URL.createObjectURL(file);phoneExportLink=save;
+            save.href=phoneExportUrl;save.download=row.name.replace(/[.][^.]+$/,'')+'.'+fmt;save.hidden=false;
+            status.textContent='Ready to save '+fmt.toUpperCase()+'.';
+        }catch(error){if(epoch===sessionEpoch&&box.isConnected)status.textContent=error.message||'Could not convert the image.';}
+        finally{convert.disabled=false;selector.disabled=false;}
+    };
+    controls.append(selector,original,convert);box.append(controls,status,save);sync();return box;
 }
 function useDownload(node,row){
     if(phoneCaps?.direct_download!==true&&!relayBrowser)return;
@@ -557,6 +712,7 @@ by('phone-direct-start').onclick=async()=>{
 };
 
 function paintDownloads(state){
+    if(phoneExportLink&&!phoneExportLink.isConnected)releasePhoneExport();
     latestPhoneState=state;const shared=state.desktop_origin===true;by('phone-chat-create-trigger').hidden=shared;const plusControl=by('phone-chat-attachment-plus');if(plusControl)plusControl.hidden=shared;by('phone-shared-chat-note').hidden=!shared;paintResponsiveOutputs(state);
     const list=approvedArtifacts(state);
     const signature=JSON.stringify(list);
@@ -565,8 +721,7 @@ function paintDownloads(state){
     by('downloads-list').replaceChildren(...(list.length?list.map(row=>{
         const item=element('div',null,'phone-download');
         item.append(element('span',row.name));
-        const link=element('a','Download','file-link');
-        link.href=row.url+'?download=1';link.download=row.name;useDownload(link,row);item.append(link);return item;
+        item.append(phoneImageDownload(row));return item;
     }):[element('p','Files from this phone session will appear here.')]));
 }
 
@@ -639,9 +794,9 @@ function openPhoneImagePreview(artifact,img,button){
     if(!connected||!artifactTicket(artifact)||!img.isConnected||document.querySelector('.phone-output-preview[open]'))return;
     const dialog=element('dialog',null,'phone-output-preview'),head=element('div',null,'phone-model-sheet-heading'),title=element('h2',artifact.name),close=element('button','Close');
     dialog.setAttribute('aria-label','Image preview');close.type='button';head.append(title,close);
-    const download=element('a','Download image','file-link');download.href=artifact.url+'?download=1';download.download=artifact.name;useDownload(download,artifact);
+    const download=phoneImageDownload(artifact,'Download image');
     dialog.append(head,img,download);document.body.append(dialog);
-    close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{if(button.isConnected&&connected)button.append(img);dialog.remove();},{once:true});
+    close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{if(phoneExportLink&&dialog.contains(phoneExportLink))releasePhoneExport();if(button.isConnected&&connected)button.append(img);dialog.remove();},{once:true});
     bindPhoneBackdropDismiss(dialog);dialog.showModal();close.focus();
 }
 function preview(artifact) {
@@ -678,12 +833,7 @@ function preview(artifact) {
             figure.append(loadPreview);
         }else{media.setAttribute('src',previewUrl);figure.append(display);}
     }
-    const link = element('a', 'Download', 'file-link');
-    link.href = artifact.url + '?download=1';
-    link.download = artifact.name;
-    useDownload(link,artifact);
-    if(attemptDirect(artifact))link.textContent='Download options';
-    figure.append(link);
+    figure.append(phoneImageDownload(artifact));
     return figure;
 }
 
@@ -810,18 +960,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)closePhoneR
 
 // Subtle per-response actions. Keep the original reply as plain text: copying
 // it never requests a rerun or exposes any hidden model reasoning.
-function phoneReplyActions(message){
+function phoneReplyActions(message,user=false,retryOffer=null){
     const rail=element('div',null,'phone-reply-actions');
-    if(Number.isFinite(message.work_seconds)&&message.work_seconds>=0)
+    if(!user&&Number.isFinite(message.work_seconds)&&message.work_seconds>=0)
         rail.append(element('small','Worked for '+phoneDuration(message.work_seconds),'phone-reply-duration'));
     const value=typeof message.content==='string'?message.content:'';
     if(!value.trim())return rail;
     const trigger=element('button','\u2026','phone-reply-more-trigger');
-    trigger.type='button';trigger.setAttribute('aria-label','More response actions');trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded','false');
+    trigger.type='button';trigger.setAttribute('aria-label',user?'More message actions':'More response actions');trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded','false');
     const actions=element('div',null,'phone-reply-more-menu');
-    actions.id='phone-reply-menu-'+(++phoneReplyMenuSerial);actions.setAttribute('role','menu');actions.setAttribute('aria-label','Response actions');trigger.setAttribute('aria-controls',actions.id);
+    actions.id='phone-reply-menu-'+(++phoneReplyMenuSerial);actions.setAttribute('role','menu');actions.setAttribute('aria-label',user?'Message actions':'Response actions');trigger.setAttribute('aria-controls',actions.id);
     const feedback=element('small',null,'phone-reply-feedback');feedback.setAttribute('role','status');
-    const copy=element('button','Copy response');copy.type='button';copy.setAttribute('role','menuitem');
+    const copy=element('button',user?'Copy message':'Copy response');copy.type='button';copy.setAttribute('role','menuitem');
     copy.onclick=async()=>{
         let ok=false;
         try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);ok=true;}}catch{}
@@ -838,12 +988,38 @@ function phoneReplyActions(message){
     };
     actions.append(copy);
     if(typeof navigator.share==='function'){
-        const share=element('button','Share response');share.type='button';share.setAttribute('role','menuitem');
+        const share=element('button',user?'Share message':'Share response');share.type='button';share.setAttribute('role','menuitem');
         share.onclick=async()=>{
             try{await navigator.share({text:value});if(phoneReplyPopup?.trigger===trigger)closePhoneReplyPopup(true);}
             catch(error){if(error?.name!=='AbortError')feedback.textContent='Sharing is unavailable.';}
         };
         actions.append(share);
+    }
+    if(!user&&retryOffer){
+        const regenerate=element('button','Regenerate response');regenerate.type='button';regenerate.setAttribute('role','menuitem');
+        regenerate.onclick=async()=>{
+            if(phoneReplyPopup?.trigger===trigger)closePhoneReplyPopup(true);
+            if(!window.confirm('Replace the last response with a new reply?'))return;
+            await regeneratePhoneReply(retryOffer,feedback);
+        };
+        actions.append(regenerate);
+    }
+    if(message.management){
+        const management=message.management;
+        function add(label,callback){
+            const button=element('button',label);button.type='button';button.setAttribute('role','menuitem');
+            button.onclick=()=>{closePhoneReplyPopup();callback();};actions.append(button);
+        }
+        add('Use as prompt',()=>{
+            const field=by('message'),existing=field.value.trim();
+            if(existing&&existing!==value&&!window.confirm('Replace the unsent draft with this message?'))return;
+            if(value.length>20000){notice('chat-status','This message exceeds the phone prompt limit. Copy part of it instead.');return;}
+            field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
+        });
+        if(management.can_edit)add('Edit message',()=>showPhoneMessageEdit(management,value));
+        add('Delete message',()=>{
+            if(window.confirm('Permanently delete only this message from both devices?'))void changePhoneMessage(management,'delete');
+        });
     }
     rail.append(trigger,feedback);
     trigger.onclick=event=>openPhoneReplyPopup(trigger,actions,event.detail===0);
@@ -857,10 +1033,10 @@ function phoneReplyActions(message){
     });
     return rail;
 }
-function phoneMessageRow(message,node,user){
+function phoneMessageRow(message,node,user,retryOffer=null){
     const row=element('div',null,'phone-message-row '+(user?'phone-message-row-user':'phone-message-row-assistant'));
     const body=element('div',null,'phone-message-body');body.append(node);
-    if(!user&&!message.partial)body.append(phoneReplyActions(message));
+    if(!message.partial)body.append(phoneReplyActions(message,user,retryOffer));
     row.append(body);
     if(Number.isFinite(message.created_at)&&message.created_at>0){
         const stamp=new Date(message.created_at*1000);
@@ -872,6 +1048,42 @@ function phoneMessageRow(message,node,user){
         }
     }
     return row;
+}
+function showPhoneMessageEdit(management,value){
+    const dialog=element('dialog',null,'phone-message-edit-dialog');dialog.id='phone-message-edit-dialog';dialog.setAttribute('aria-label','Edit message');
+    const heading=element('h3','Edit message'),field=element('textarea');field.value=value;field.maxLength=20000;field.rows=6;field.setAttribute('aria-label','Message text');
+    const warning=element('p',management.following?'Saving removes '+management.following+' later message(s) on both devices. It does not run a model automatically.':'Saving replaces this message on both devices.');
+    const cancel=element('button','Cancel'),save=element('button','Save edit');cancel.type=save.type='button';
+    cancel.onclick=()=>dialog.close();save.onclick=()=>{
+        const content=field.value.trim();if(!content)return;
+        if(content===value.trim()){dialog.close();return;}
+        if(!window.confirm(management.following?'Save this edit and permanently remove the later messages?':'Save this edited message on both devices?'))return;
+        dialog.close();void changePhoneMessage(management,'edit',content);
+    };
+    dialog.append(heading,field,warning,cancel,save);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    document.body.append(dialog);dialog.showModal();field.focus();
+}
+async function changePhoneMessage(management,action,content){
+    if(!connected||awaiting||phoneChatNavigationBusy||phoneModelSavePending||phoneMessageQueue?.inFlight||latestPhoneState?.running||latestPhoneState?.workflows?.running){notice('chat-status','Wait for the current phone task.');return;}
+    if(management?.conversation!==phoneActiveChat){notice('chat-status','The active chat changed. Open the message again.');return;}
+    if(phoneMessageQueue?.list(phoneQueueScope).length){notice('chat-status','Send or remove queued messages before changing chat history.');return;}
+    const epoch=sessionEpoch,nav=++phoneChatNavigationEpoch;phoneChatNavigationBusy=true;
+    by('send').disabled=true;by('new-chat').disabled=true;by('message').readOnly=true;
+    try{
+        const data={conversation:management.conversation,index:management.index,stamp:management.stamp,action,confirmed:true};
+        if(action==='edit')data.content=content;
+        const result=await request('/api/phone-message-change',data);
+        if(!connected||epoch!==sessionEpoch||nav!==phoneChatNavigationEpoch)return;
+        if(result.conversation!==management.conversation||result.index!==management.index||result.action!==action||result.state?.active_chat!==management.conversation||!Array.isArray(result.state.messages))throw Error('The PC did not confirm the message change. Refresh and try again.');
+        latestPhoneState=result.state;paintOpenedPhoneChat(result.state);
+        notice('chat-status',action==='delete'?'Message deleted on both devices.':result.changed?'Message edited on both devices.':'No change.');
+    }catch(error){if(epoch===sessionEpoch&&nav===phoneChatNavigationEpoch)notice('chat-status',error.message);}
+    finally{
+        if(epoch===sessionEpoch&&nav===phoneChatNavigationEpoch){
+            phoneChatNavigationBusy=false;by('message').readOnly=false;syncPhoneQueueSend();renderPhoneMessageQueue();schedulePhoneQueuePump();
+            by('new-chat').disabled=Boolean(latestPhoneState?.running||awaiting);planPhonePoll(800);
+        }
+    }
 }
 let phoneChatWork=null,phoneChatWorkTimer=0;
 function phoneChatWorkTick(){
@@ -930,7 +1142,8 @@ function paintChatWork(state){
 })();
 
 function paintMessages(messages) {
-    const signature = JSON.stringify(messages);
+    const retryOffer=latestPhoneState?.retry_offer||null;
+    const signature = JSON.stringify([messages,retryOffer]);
     if (signature === previousMessages) return;
     const pane=by('messages');
     const priorTop=pane.scrollTop;
@@ -960,6 +1173,7 @@ function paintMessages(messages) {
             const action = element('button','Open in Tools');
             action.type = 'button';
             action.onclick = () => {
+                bindPhoneStudioPrompt(message.creation.action);
                 by('action').value = message.creation.action;
                 by('prompt').value = message.creation.prompt || '';
                 toggleTools(true);
@@ -967,7 +1181,7 @@ function paintMessages(messages) {
             };
             node.append(element('br'),action);
         }
-        result.push(phoneMessageRow(message,node,user));
+        result.push(phoneMessageRow(message,node,user,!user&&message===messages[messages.length-1]?retryOffer:null));
     }
     if (!result.length) result.push(element('h2','What can I help with?', 'empty phone-chat-greeting'));
     by('messages').replaceChildren(...result);
@@ -1007,6 +1221,7 @@ async function refresh() {
         const state = await request('/api/state');
         if (!connected || epoch!==sessionEpoch || nav!==phoneChatNavigationEpoch || phoneChatNavigationBusy || sendVersion!==phoneQueueSendVersion) return;
         setPhoneConnection(true);phoneQueueOptimisticBusy=false;
+        if(activeView==='home')void refreshPhoneHardware();
         bindPhoneQueueScope(state,true);
         phoneActiveChat=state.active_chat??null;applyPhoneConversationChoice(state);
         updateTaskCount(state.active_task_count);
@@ -1029,6 +1244,14 @@ async function refresh() {
         for(const id of ['stop','phone-image-stop','phone-creative-stop','cancel-workflow']){
             const button=by(id),pending=id==='cancel-workflow'?false:state.cancel_pending===true;
             button.disabled=pending;button.textContent=pending?'Stopping…':({'stop':'Stop','phone-image-stop':'Stop current phone job','phone-creative-stop':'Cancel phone job','cancel-workflow':'Stop workflow'})[id];
+        }
+        if(activeView==='image-edit'&&state.workflows?.image_upscale){
+            by('phone-image-stop').hidden=!(state.workflows.running||creative);
+            if(state.workflows.running){
+                by('phone-image-stop').textContent='Stop upscale';
+                by('phone-image-submit').disabled=true;
+            }else if(by('phone-image-edit-action').value==='upscale')by('phone-image-submit').disabled=false;
+            if(state.workflows.status)notice('phone-image-edit-status',state.workflows.status);
         }
         if (activeView==='create'&&creative&&!awaiting&&state.status)notice('tool-status',state.status);
         if (!awaiting) {
@@ -1284,8 +1507,80 @@ function paintInventory(){
     }
     by('phone-model-inventory-items').replaceChildren(...(groups.length?groups:[element('p','No matching models.')]));
 }
+// Manage Models catalog does not alter the installed-only Chat or Studio pickers.
+let phoneCatalogRows=[],phoneCatalogFlight=null,phoneCatalogVersion=0,phoneCatalogTicket='',phoneCatalogInstalling=false;
+function catalogBytes(n){return Number.isSafeInteger(n)&&n>=0?n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(1)+' MB':'Size not reported';}
+function paintPhoneCatalog(){
+    const q=by('phone-catalog-search').value.trim().toLowerCase(),filter=by('phone-catalog-filter').value;
+    const rows=phoneCatalogRows.filter(row=>(!q||[row.name,row.category].some(v=>v.toLowerCase().includes(q)))&&(!filter||(filter==='install'?row.install_available:row.status===filter)));
+    const list=by('phone-catalog-items'),groups=[];
+    for(const category of [...new Set(rows.map(row=>row.category))]){
+        const cards=rows.filter(row=>row.category===category).map(row=>{
+            const item=element('div',null,'phone-catalog-card');
+            const top=element('div',null,'phone-studio-model-info'),title=element('div');
+            title.append(element('strong',row.name),element('small',row.category));
+            top.append(title,element('span',row.status==='installed'?'Installed':row.install_available?'Available':row.status==='setup-required'?'PC setup':'Unavailable','phone-model-badge'));
+            const info=element('details');info.append(element('summary','Model details'),element('p',row.status_label+' · '+row.backend),element('p','License: '+row.license),element('p','Model files: '+catalogBytes(row.download_bytes)),element('p',row.compatibility),element('p',row.reason));
+            item.append(top,info);
+            if(row.install_available){const start=element('button','Review installation');start.type='button';start.onclick=()=>void reviewPhoneCatalogModel(row);item.append(start);}
+            return item;
+        });
+        groups.push(modelGroup(category,cards));
+    }
+    list.replaceChildren(...(groups.length?groups:[element('p','No matching catalog models.')]));
+}
+async function loadPhoneCatalog(){
+    const panel=by('phone-full-catalog');panel.hidden=phoneCaps?.manage_catalog!==true;
+    if(panel.hidden)return;
+    const epoch=sessionEpoch;
+    if(!phoneCatalogFlight){
+        const requestFlight=request('/api/phone-catalog').then(data=>{
+            if(epoch!==sessionEpoch)return;
+            phoneCatalogRows=Array.isArray(data?.rows)?data.rows.slice(0,2000).filter(row=>row&&typeof row.id==='string'&&typeof row.name==='string'&&typeof row.category==='string'&&['installed','setup-required','unavailable'].includes(row.status)):[];
+            if(activeView==='models')paintPhoneCatalog();
+            notice('phone-catalog-status','');
+        }).catch(error=>{if(epoch===sessionEpoch)notice('phone-catalog-status',error.message);});
+        phoneCatalogFlight=requestFlight;void requestFlight.finally(()=>{if(phoneCatalogFlight===requestFlight)phoneCatalogFlight=null;});
+    }
+    return phoneCatalogFlight;
+}
+async function reviewPhoneCatalogModel(row){
+    if(!connected||phoneCatalogInstalling)return;
+    const version=++phoneCatalogVersion,epoch=sessionEpoch,dialog=by('phone-catalog-review');
+    phoneCatalogTicket='';by('phone-catalog-approve').checked=false;by('phone-catalog-review-consent').hidden=true;
+    by('phone-catalog-install').hidden=true;by('phone-catalog-install').disabled=true;
+    by('phone-catalog-review-title').textContent='Install '+row.name;
+    by('phone-catalog-review-details').replaceChildren(element('p','Checking model files and disk space on your PC.'));
+    notice('phone-catalog-review-status','');dialog.showModal();
+    try{
+        const response=await request('/api/phone-catalog-review',{id:row.id}),plan=response.result;
+        if(epoch!==sessionEpoch||version!==phoneCatalogVersion||!dialog.open)return;
+        if(!plan||typeof plan.ticket!=='string')throw Error('The PC did not return a verified install review.');
+        phoneCatalogTicket=plan.ticket;
+        const files=element('details'),deps=element('details');
+        files.append(element('summary','Model files ('+plan.files.length+')'));
+        for(const file of plan.files)files.append(element('p',file.repo+' / '+file.name+' · '+catalogBytes(file.bytes)));
+        deps.append(element('summary','Runtime and packages'),element('p',plan.runtime+' · '+plan.device));
+        for(const pkg of plan.packages)deps.append(element('p',pkg));
+        by('phone-catalog-review-details').replaceChildren(element('p','Model download: '+catalogBytes(plan.download_bytes)+' · '+catalogBytes(plan.disk_free_bytes)+' free'),element('p','License: '+plan.license),element('p','Publisher: '+plan.publisher+' · '+plan.revision),element('p',plan.notice),files,deps);
+        by('phone-catalog-review-consent').hidden=false;by('phone-catalog-install').hidden=false;
+    }catch(error){if(epoch===sessionEpoch&&version===phoneCatalogVersion&&dialog.open)notice('phone-catalog-review-status',error.message);}
+}
+by('phone-catalog-search').oninput=paintPhoneCatalog;by('phone-catalog-filter').onchange=paintPhoneCatalog;
+by('phone-catalog-review-close').onclick=()=>by('phone-catalog-review').close();
+by('phone-catalog-review').addEventListener('close',()=>{phoneCatalogVersion++;phoneCatalogTicket='';by('phone-catalog-approve').checked=false;});
+by('phone-catalog-approve').onchange=()=>by('phone-catalog-install').disabled=!by('phone-catalog-approve').checked||!phoneCatalogTicket||phoneCatalogInstalling;
+by('phone-catalog-install').onclick=async()=>{
+    if(!phoneCatalogTicket||by('phone-catalog-approve').checked!==true||phoneCatalogInstalling)return;
+    const ticket=phoneCatalogTicket,epoch=sessionEpoch,dialog=by('phone-catalog-review');
+    phoneCatalogTicket='';phoneCatalogInstalling=true;by('phone-catalog-install').disabled=true;by('phone-catalog-approve').disabled=true;notePhoneWork();
+    try{const reply=await request('/api/phone-catalog-install',{ticket,approved:true});
+        if(epoch===sessionEpoch){dialog.close();notice('phone-catalog-status',typeof reply.result==='string'?reply.result:'Check Downloads & Tasks on your PC.');}
+    }catch(error){if(epoch===sessionEpoch&&dialog.open)notice('phone-catalog-review-status',error.message+' Review again before retrying.');}
+    finally{phoneCatalogInstalling=false;by('phone-catalog-approve').disabled=false;if(epoch===sessionEpoch){void loadPhoneCatalog();void refreshTasks();}}
+};
 async function openPhoneModels(){
-    void loadChatModels();
+    void loadChatModels();void loadPhoneCatalog();
     if(phoneCaps?.model_inventory!==true){by('phone-model-inventory').hidden=true;return;}
     by('phone-model-inventory').hidden=false;
     by('phone-model-inventory-items').replaceChildren(element('p','Loading models on your PC.'));
@@ -1413,6 +1708,7 @@ function fileField(label, name, accept, required, limit=95_000_000) {
 
 async function loadOptions() {
     const action = by('action').value, version = ++optionsRequest;
+    const libraryTarget=action==='voice'?voiceLibraryTarget:'';voiceLibraryTarget='';
     const holder = by('tool-options');
     holder.replaceChildren();
     voiceTicket = '';
@@ -1423,7 +1719,25 @@ async function loadOptions() {
         const options = await request('/api/options?action='+encodeURIComponent(action));
         if (version !== optionsRequest) return;
         if (action === 'image' || action === 'text-to-3d') holder.append(select('Image model','image',options.image,action));
-        if (action === 'image-to-3d' || action === 'text-to-3d') holder.append(select('3D model','mesh',options.mesh,action));
+        if (action === 'image-to-3d' || action === 'text-to-3d') {
+            holder.append(select('3D model','mesh',options.mesh,action));
+            const mesh=holder.querySelector('[name=mesh]'),panel=element('div',null,'phone-3d-controls');
+            function showMeshControls(){
+                panel.replaceChildren();
+                const controls=options.mesh.find(row=>row.id===mesh.value)?.mesh_controls;
+                if(!controls||!Array.isArray(controls.presets)||!controls.presets.length)return;
+                panel.append(select('3D quality preset','mesh_preset',controls.presets.map(p=>({id:p,name:p}))));
+                panel.querySelector('[name=mesh_preset]').value='Balanced';
+                const textures=Array.isArray(controls.textures)?controls.textures:[];
+                if(textures.length){
+                    panel.append(select('Optional extra texturing','mesh_texture',textures));
+                    panel.querySelector('[name=mesh_texture]').value='none';
+                }
+                panel.append(element('p',textures.length>1?'Optional UltraTex adds a separate texturing pass using an installed model. No new model is downloaded.':'No compatible UltraTex model is installed. Standard generation still uses the 3D model’s own output.','note'));
+            }
+            mesh.addEventListener('change',showMeshControls);
+            holder.append(panel);showMeshControls();
+        }
         if (['video','voice','music','workflow','transcription'].includes(action)) holder.append(select(({voice:'Voice model',music:'Music model',video:'Video model',transcription:'Transcription model'})[action]||'Installed workflow','media',options.media,['workflow','transcription'].includes(action)?undefined:action));
         if(action==='image-to-3d')holder.append(fileField('Reference image','reference','image/*',true,12_000_000));
         if(action==='voice'){
@@ -1448,6 +1762,20 @@ async function loadOptions() {
         const dynamic = element('div');
         holder.append(dynamic);
         const media = holder.querySelector('[name=media]');
+        let pendingVoiceLibraryTarget=libraryTarget,missingLibraryVoice=false;
+        if(libraryTarget&&action==='voice'){
+            const candidates=options.media.filter(r=>r.reference_allowed||r.reference_required);
+            if(candidates.length){
+                const chosen=candidates.find(r=>r.id===media.value)||candidates[0];media.value=chosen.id;
+                const visible=media.parentElement.querySelector('.phone-studio-model-current');
+                if(visible)visible.textContent=chosen.name;
+            }else{
+                by('run').disabled=true;
+                holder.append(phoneVoiceLibraryButton('Use standard TTS instead',()=>void loadOptions()));
+                notice('tool-status','Install a compatible voice-cloning model on the PC before reusing this saved voice.');
+                return;
+            }
+        }
         // Keep per-model file inputs only inside the current form/session. A
         // detached input preserves its selection without including it in a run.
         const cachedFields=new Map();let detailRevision=0;
@@ -1457,15 +1785,53 @@ async function loadOptions() {
             dynamic.replaceChildren();
             by('run').disabled=true;
             if (action === 'voice') {
-                voiceTicket = '';
+                voiceReferenceEpoch++;voiceTicket = '';
                 referenceReady = false;
                 const model = options.media.find(row=>row.id === chosen);
                 if (model?.reference_required||model?.reference_allowed) {
                     const field=rememberField('voice:'+chosen,()=>fileField(model.reference_required?'Reference recording':'Reference recording (optional)','voice',recordingAccept,model.reference_required===true,12_000_000));
-                    field.querySelector('input').onchange=()=>{voiceTicket='';referenceReady=false;};
-                    const consent=element('label'),checkbox=element('input');
+                    const upload=field.querySelector('input'),consent=element('label'),checkbox=element('input');
                     checkbox.type='checkbox';checkbox.name='voicePermission';consent.append(checkbox,document.createTextNode(' I have permission to use this voice recording.'));
-                    dynamic.append(field,consent);
+                    const profileLabel=element('label','Saved voice (optional)'),profile=element('select');
+                    profile.name='voice_profile';profile.setAttribute('aria-label','Saved voice');profileLabel.append(profile);
+                    const refreshProfiles=async selected=>{
+                        const saved=await request('/api/voice-profiles').catch(()=>[]);
+                        if(version!==optionsRequest||revision!==detailRevision)return;
+                        profile.replaceChildren();
+                        const first=element('option','Choose a new reference recording');first.value='';profile.append(first);
+                        for(const p of Array.isArray(saved)?saved:[]){const opt=element('option',p.name);opt.value=p.id;profile.append(opt);}
+                        if(selected&&[...profile.options].some(o=>o.value===selected))profile.value=selected;
+                    };
+                    const nameLabel=element('label','Save new voice as'),name=element('input');name.type='text';name.maxLength=80;name.placeholder='e.g. Narrator';nameLabel.append(name);
+                    const save=element('button','Save voice to library');save.type='button';
+                    const sync=()=>{
+                        const saved=!!profile.value;upload.disabled=saved;field.hidden=saved;upload.required=!saved&&model.reference_required===true;
+                        nameLabel.hidden=save.hidden=saved;save.disabled=saved||!upload.files[0]||!checkbox.checked;
+                    };
+                    profile.onchange=()=>{voiceReferenceEpoch++;voiceTicket='';referenceReady=false;checkbox.checked=false;sync()};
+                    upload.onchange=()=>{voiceReferenceEpoch++;voiceTicket='';referenceReady=false;checkbox.checked=false;sync()};
+                    checkbox.onchange=sync;
+                    save.onclick=async()=>{
+                        const file=upload.files[0],epoch=sessionEpoch,requestVersion=optionsRequest,profileRevision=detailRevision;
+                        const valid=()=>connected&&epoch===sessionEpoch&&requestVersion===optionsRequest&&profileRevision===detailRevision&&upload.isConnected;
+                        if(awaiting||!checkbox.checked||!file||!name.value.trim()||profile.value){notice('tool-status','Choose an authorized recording and enter a voice name.');return;}
+                        if(!confirm('Save an independent copy of this recording for future voice cloning? Existing voices will not change.'))return;
+                        awaiting=true;save.disabled=true;by('run').disabled=true;
+                        try{
+                            const ticket=await prepareVoice(file);
+                            if(!valid()||!checkbox.checked||upload.files[0]!==file||profile.value)throw Error('The reference or permission changed.');
+                            const reply=await request('/api/voice-profile',{ticket,name:name.value.trim(),authorized:true});
+                            if(!valid())return;
+                            await refreshProfiles(reply.result.id);profile.onchange();name.value='';
+                            notice('tool-status','Voice saved to the PC Voice Library. Confirm permission to reuse it.');
+                        }catch(error){if(valid())notice('tool-status',error.message)}
+                        finally{awaiting=false;if(valid()){by('run').disabled=false;sync();}}
+                    };
+                    dynamic.append(profileLabel,field,consent,nameLabel,save);
+                    const wanted=pendingVoiceLibraryTarget;pendingVoiceLibraryTarget='';
+                    await refreshProfiles(wanted);if(version!==optionsRequest||revision!==detailRevision)return;
+                    if(wanted&&profile.value!==wanted){missingLibraryVoice=true;}
+                    sync();
                 }
             }
             if(action==='video'&&chosen){
@@ -1485,7 +1851,7 @@ async function loadOptions() {
         if (version !== optionsRequest) return;
         const missing = [...holder.querySelectorAll('select')].some(input=>input.disabled);
         by('run').disabled = missing;
-        notice('tool-status',missing?'Install a compatible model in Creative Studio on the PC.':'');
+        notice('tool-status',missing?'Install a compatible model in Creative Studio on the PC.':missingLibraryVoice?'That saved voice is no longer available. Choose another voice.':'');
     } catch (error) {
         if (version === optionsRequest) notice('tool-status',error.message);
     }
@@ -1502,13 +1868,13 @@ async function readFile(file) {
     return {name:file.name,data};
 }
 
-async function prepareVoice(file) {
-    const epoch=sessionEpoch,version=optionsRequest;
-    const valid=()=>connected&&epoch===sessionEpoch&&version===optionsRequest;
-    if (file.size > 12_000_000) throw Error('Choose a reference under 12 MB.');
+async function prepareVoice(file,profileId='') {
+    const epoch=sessionEpoch,version=optionsRequest,referenceEpoch=voiceReferenceEpoch;
+    const valid=()=>connected&&epoch===sessionEpoch&&version===optionsRequest&&referenceEpoch===voiceReferenceEpoch;
+    if (!profileId&&(!file||file.size>12_000_000)) throw Error('Choose a reference under 12 MB.');
     if (!voiceTicket) {
-        notice('tool-status','Uploading reference and transcribing on the PC…');
-        const reply = await request('/api/voice-reference',{file:await readFile(file),authorized:true});
+        notice('tool-status',profileId?'Preparing saved voice on your PC.':'Uploading reference and transcribing on the PC…');
+        const reply = await request('/api/voice-reference',profileId?{profile_id:profileId,authorized:true}:{file:await readFile(file),authorized:true});
         if(!valid())throw Error('The phone session or studio changed. Choose the reference again.');
         voiceTicket = reply.result.ticket;
     }
@@ -1568,16 +1934,20 @@ by('paste-code').onclick=async()=>{
 let imageEditOptionsVersion=0;
 async function imageEditOptions(){
     const select=by('phone-image-edit-action'),canAI=phoneCaps?.image_edit?.includes('edit');
-    select.options[1].disabled=!canAI;select.options[1].hidden=!canAI;
+    select.querySelector('[value=edit]').disabled=!canAI;select.querySelector('[value=edit]').hidden=!canAI;
     if(!canAI&&select.value==='edit')select.value='resize';
     const canCPU=phoneCaps?.image_edit?.includes('background-cpu')===true,cpuOption=select.querySelector('[value=background-cpu]');
     cpuOption.hidden=!canCPU;cpuOption.disabled=!canCPU;
     if(!canCPU&&select.value==='background-cpu')select.value='resize';
-    const ai=select.value==='edit'&&canAI,cpu=select.value==='background-cpu'&&canCPU;
-    by('phone-background-note').hidden=!cpu;
+    const canBackground=phoneCaps?.image_edit?.includes('background')===true,backgroundOption=select.querySelector('[value=background]');
+    backgroundOption.disabled=!canBackground;backgroundOption.hidden=!canBackground;
+    if(!canBackground&&select.value==='background')select.value='resize';
+    const ai=select.value==='edit'&&canAI,cpu=select.value==='background-cpu'&&canCPU,background=select.value==='background'&&canBackground;
+    by('phone-background-note').hidden=!cpu&&!background;
+    if(cpu||background)by('phone-background-note').textContent=background?'AI background removal uses the installed BiRefNet model on your PC; the original is preserved.':'CPU background removal works best on plain backgrounds. The original is preserved.';
     const editToken=++imageEditOptionsVersion,epoch=sessionEpoch;
-    by('phone-image-ai').hidden=!ai;by('phone-image-dimensions').hidden=ai||cpu;
-    by('phone-image-width').disabled=ai||cpu;by('phone-image-height').disabled=ai||cpu;
+    by('phone-image-ai').hidden=!ai;by('phone-image-dimensions').hidden=ai||cpu||background;
+    by('phone-image-width').disabled=ai||cpu||background;by('phone-image-height').disabled=ai||cpu||background;
     by('phone-image-prompt').required=ai;by('phone-image-model').required=ai;
     by('phone-image-model').disabled=!ai;
     if(ai){
@@ -1593,6 +1963,33 @@ async function imageEditOptions(){
             putStudioModelPicker(picker,'Image editing model','image-edit','image',rows);
         }catch(error){if(editToken===imageEditOptionsVersion&&epoch===sessionEpoch)notice('phone-image-edit-status',error.message);}
     }else by('phone-image-submit').disabled=false;
+    // Installed-only 4x workflow. Keep independent of the other edit actions.
+    let upscaleOption=select.querySelector('[value=upscale]');
+    if(!upscaleOption){upscaleOption=new Option('Upscale 4× (Real-ESRGAN)','upscale');select.append(upscaleOption);}
+    const canUpscale=phoneCaps?.image_edit?.includes('upscale')===true;
+    upscaleOption.disabled=!canUpscale;
+    upscaleOption.textContent=canUpscale?'Upscale 4x (Real-ESRGAN)':'Upscale 4x (PC setup required)';
+    // Don't hide an unavailable desktop feature: provide the next safe step without offering a broken action.
+    upscaleOption.hidden=false;
+    if(!canUpscale&&select.value==='upscale'){select.value='resize';return imageEditOptions();}
+    let upscaleNote=by('phone-upscale-note');
+    if(!upscaleNote){upscaleNote=element('p','Uses the installed Real-ESRGAN model on your PC. Four times the width and height; source up to 1 megapixel (2048 px per side), output PNG without transparency.','note');upscaleNote.id='phone-upscale-note';by('phone-image-dimensions').before(upscaleNote);}
+    const upscaling=select.value==='upscale'&&canUpscale;
+    upscaleNote.hidden=canUpscale&&!upscaling;
+    upscaleNote.textContent=canUpscale?'Uses the installed Real-ESRGAN model on your PC. Four times the width and height; source up to 1 megapixel (2048 px per side), output PNG without transparency.':'4x upscaling requires Real-ESRGAN x4 on your PC (67.0 MB model; ComfyUI setup may also be required). Install it from PC Manage Models, then reconnect.';
+    let setupLink=by('phone-upscale-setup');
+    if(!setupLink){
+        setupLink=element('button','View model details');setupLink.id='phone-upscale-setup';setupLink.type='button';
+        setupLink.onclick=()=>{by('phone-catalog-search').value='Real-ESRGAN x4';by('phone-catalog-filter').value='';showView('models');};
+        upscaleNote.after(setupLink);
+    }
+    setupLink.hidden=canUpscale||phoneCaps?.manage_catalog!==true;
+    if(upscaling){
+        by('phone-image-ai').hidden=true;by('phone-image-dimensions').hidden=true;
+        by('phone-image-width').disabled=true;by('phone-image-height').disabled=true;
+        by('phone-image-prompt').required=false;by('phone-image-model').required=false;by('phone-image-model').disabled=true;
+        by('phone-image-submit').disabled=Boolean(latestPhoneState?.workflows?.running);
+    }
     if(latestPhoneState)paintResponsiveOutputs(latestPhoneState);
 }
 by('phone-image-edit-action').onchange=()=>void imageEditOptions();
@@ -1647,7 +2044,7 @@ async function openPhoneConversation(ident,status){
     if(ident!==null&&ident===phoneActiveChat){phoneRoute('chat');return;}
     const previous=phoneActiveChat,draft=currentPhoneDraft();
     if(!canSavePhoneDraft(previous,draft)){status.hidden=false;status.textContent='Too many unsent drafts. Send or remove a draft before switching.';return;}
-    const nav=++phoneChatNavigationEpoch,epoch=sessionEpoch;phoneChatNavigationBusy=true;
+    const nav=++phoneChatNavigationEpoch,epoch=sessionEpoch;releasePhoneExport();phoneChatNavigationBusy=true;
     by('send').disabled=true;by('new-chat').disabled=true;by('message').readOnly=true;status.hidden=false;status.textContent='Opening chat…';
     try{
         const response=await request(ident===null?'/api/phone-chat-new':'/api/phone-chat-open',ident===null?{}:{id:ident});
@@ -1679,7 +2076,77 @@ function paintPhoneDrawerHistory(){
     by('phone-history-clear').hidden=!search.value;
     const matches=phoneHistoryRows.filter(row=>row.title.toLowerCase().includes(query));
     status.textContent=matches.length?'':phoneHistoryRows.length?'No matching saved chats.':'No chats yet.';
-    list.replaceChildren(...matches.map(row=>{const button=element('button',row.title.slice(0,100)||'Untitled chat','phone-drawer-chat');button.type='button';button.dataset.chatId=row.id;button.setAttribute('aria-current',row.id===phoneHistoryActive?'page':'false');button.title=row.title;button.onclick=()=>openPhoneConversation(row.id,status);return button;}));
+    list.replaceChildren(...matches.map(row=>{
+        const line=element('div',null,'phone-drawer-chat-row');
+        const title=row.title.slice(0,100)||'Untitled chat';
+        const button=element('button',title,'phone-drawer-chat');button.type='button';button.dataset.chatId=row.id;button.setAttribute('aria-current',row.id===phoneHistoryActive?'page':'false');button.title=row.title;button.onclick=()=>openPhoneConversation(row.id,status);
+        if(row.pinned){button.classList.add('phone-history-pinned');button.setAttribute('aria-label','Pinned: '+title);}
+        const options=element('button','⋯','phone-drawer-chat-options');options.type='button';options.setAttribute('aria-label','Options for '+title);options.dataset.optionsChatId=row.id;
+        options.title='Rename, pin or delete';options.onclick=()=>openPhoneHistoryOptions(row,status);
+        line.append(button,options);return line;
+    }));
+}
+function openPhoneHistoryOptions(row,status){
+    const title=row.title.slice(0,100)||'Untitled chat';
+    const dialog=element('dialog',null,'phone-chat-history-options');dialog.id='phone-chat-history-options';dialog.setAttribute('aria-label','Chat options');
+    const name=element('h3',title);dialog.append(name);
+    function action(label,callback){
+        const btn=element('button',label);btn.type='button';btn.onclick=()=>{dialog.close();callback();};dialog.append(btn);return btn;
+    }
+    action('Rename',()=>{const value=window.prompt('Rename chat',row.title);if(value===null)return;const clean=value.trim().replace(/\s+/g,' ');if(!clean||clean.length>80){status.textContent='Enter a chat title of 1 to 80 characters.';return;}void organizePhoneConversation(row,{title:clean},status);});
+    action(row.pinned?'Unpin':'Pin',()=>void organizePhoneConversation(row,{pinned:!row.pinned},status));
+    const remove=action('Delete',()=>void deletePhoneConversation(row,status));remove.className='phone-history-danger';remove.dataset.deleteChatId=row.id;
+    remove.disabled=row.deletable===false||row.id===phoneActiveChat||row.id===phoneHistoryActive;remove.title=remove.disabled?'Switch chats on the phone and PC before deleting.':'Delete this chat from both devices';
+    if(remove.disabled)dialog.append(element('small','Switch away from this chat on the phone and PC before deleting it.'));
+    action('Cancel',()=>{});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+    document.body.append(dialog);dialog.showModal();
+}
+async function organizePhoneConversation(row,change,status){
+    if(!connected||awaiting||phoneChatNavigationBusy||phoneModelSavePending||phoneMessageQueue?.inFlight||latestPhoneState?.running){status.textContent='Wait for the current phone request.';return;}
+    const epoch=sessionEpoch,nav=++phoneChatNavigationEpoch;releasePhoneExport();drawerHistoryVersion++;phoneChatNavigationBusy=true;
+    by('send').disabled=true;by('new-chat').disabled=true;by('message').readOnly=true;
+    status.textContent='Updating chat.';
+    try{
+        const response=await request('/api/phone-chat-organize',{id:row.id,...change});
+        if(!connected||epoch!==sessionEpoch||nav!==phoneChatNavigationEpoch)return;
+        if(response.updated!==row.id||!Array.isArray(response.chats)||!response.chats.some(item=>item.id===row.id))throw Error('The PC did not confirm the chat change. Refresh chat history.');
+        phoneHistoryRows=response.chats.filter(item=>item&&typeof item.id==='string'&&typeof item.title==='string').slice(0,250);
+        phoneHistoryActive=response.active??null;paintPhoneDrawerHistory();status.textContent='Chat updated on both devices.';
+    }catch(error){if(epoch===sessionEpoch&&nav===phoneChatNavigationEpoch)status.textContent=error.message;}
+    finally{
+        if(epoch===sessionEpoch&&nav===phoneChatNavigationEpoch){
+            phoneChatNavigationBusy=false;by('message').readOnly=false;syncPhoneQueueSend();renderPhoneMessageQueue();schedulePhoneQueuePump();
+            by('new-chat').disabled=Boolean(latestPhoneState?.running||awaiting);planPhonePoll(800);
+        }
+    }
+}
+async function deletePhoneConversation(row,status){
+    if(!connected||awaiting||phoneChatNavigationBusy||phoneModelSavePending||phoneMessageQueue?.inFlight||latestPhoneState?.running||latestPhoneState?.workflows?.running){status.textContent='Wait for the current phone request or task.';return;}
+    if(row.deletable===false||row.id===phoneActiveChat||row.id===phoneHistoryActive){status.textContent='Switch away from this chat on the phone and PC before deleting it.';return;}
+    const localDraft=phoneUnsavedDrafts.has(row.id),queued=Boolean(phoneMessageQueue?.list(row.id).length);
+    const warning=localDraft||queued?' Unsent drafts and queued messages for this chat will also be removed.':'';
+    if(!window.confirm('Permanently delete "'+(row.title.slice(0,100)||'Untitled chat')+'"? This removes the chat from the phone and PC. Generated files are kept.'+warning))return;
+    const epoch=sessionEpoch,nav=++phoneChatNavigationEpoch;releasePhoneExport();drawerHistoryVersion++;phoneChatNavigationBusy=true;
+    by('send').disabled=true;by('new-chat').disabled=true;by('message').readOnly=true;
+    status.textContent='Deleting chat.';
+    try{
+        const response=await request('/api/phone-chat-delete',{id:row.id,confirmed:true});
+        if(!connected||epoch!==sessionEpoch||nav!==phoneChatNavigationEpoch)return;
+        if(response.deleted!==row.id||!Array.isArray(response.chats)||response.chats.some(item=>item.id===row.id))throw Error('The PC did not confirm deletion. Refresh chat history.');
+        // Remove only this confirmed conversation's local unsent work.
+        phoneUnsavedDrafts.delete(row.id);
+        for(const item of phoneMessageQueue?.list(row.id)||[])phoneMessageQueue.remove(row.id,item.id);
+        phoneHistoryRows=response.chats.filter(item=>item&&typeof item.id==='string'&&typeof item.title==='string').slice(0,250);
+        phoneHistoryActive=response.active??null;paintPhoneDrawerHistory();
+        status.textContent='Chat deleted from both devices.';
+    }catch(error){if(epoch===sessionEpoch&&nav===phoneChatNavigationEpoch)status.textContent=error.message;}
+    finally{
+        if(epoch===sessionEpoch&&nav===phoneChatNavigationEpoch){
+            phoneChatNavigationBusy=false;by('message').readOnly=false;syncPhoneQueueSend();renderPhoneMessageQueue();schedulePhoneQueuePump();
+            by('new-chat').disabled=Boolean(latestPhoneState?.running||awaiting);planPhonePoll(800);
+        }
+    }
 }
 async function loadPhoneDrawerHistory(){
     const version=++drawerHistoryVersion,epoch=sessionEpoch;const list=by('phone-drawer-history-list'),status=by('phone-drawer-history-status');
@@ -1783,7 +2250,7 @@ by('forget-phone').onclick=async()=>{
 by('close-tasks').onclick=()=>{if(taskFlyoutOpen()){closeTaskFlyout();by('open-phone-tasks').focus();return;}const target=taskReturnRoute;taskReturnRoute='chat';phoneRoute(target);by('open-phone-tasks').focus();};
 
 by('close-tools').onclick = () => toggleTools(false);
-by('action').onchange = () => void loadOptions();
+by('action').onchange = () => {bindPhoneStudioPrompt(by('action').value);void loadOptions();};
 let listedPhoneModels='';
 const phoneEffortLabels=['Low','Medium','High','Extra high','Ultra'],phoneBudgetLabels=['Short','Standard','Detailed','Extended','Maximum'],phoneBudgetLimits=[1536,3072,6144,8192,10240];
 // Desktop and phone now use the same native request values. Preserve prior 1-4 budgets;
@@ -1908,12 +2375,12 @@ function phoneLibraryRows(key){
 }
 function paintAllModels(){
     const content=by('phone-all-models-items'),search=by('phone-all-models-search'),title=by('phone-all-models-title'),status=by('phone-all-models-status');
-    const groups=[...phoneAllGroups,['texture','Texture / materials',[]],['library','Other catalog models',[]]];const group=groups.find(row=>row[0]===phoneAllGroup);let items=[];
+    const groups=phoneAllGroups;const group=groups.find(row=>row[0]===phoneAllGroup);let items=[];
     by('phone-all-models-back').hidden=!group;search.hidden=!group;title.textContent=group?group[1]:'Models';
     if(!phoneAllCatalog){content.replaceChildren();status.textContent='Loading compatible models…';return;}
     status.textContent=group?'Choose a default for this phone. Only compatible installed models can be selected.':'Choose a category. These preferences do not start a job.';
-    if(!group){for(const [key,label,slots] of groups){const count=slots.reduce((sum,[a,s])=>sum+groupModelRows(a,s).length,0),library=phoneLibraryRows(key).length;if(key==='vision'&&!count&&!library)continue;const button=element('button',null,'phone-all-category');button.type='button';button.append(element('span',label),element('small',count?count+' available'+(library?' · '+library+' in catalog':''):library?library+' in catalog':'No model installed'),element('span','›'));button.onclick=()=>{phoneAllGroup=key;search.value='';paintAllModels();};items.push(button);}
-       const other=element('button',null,'phone-all-category');other.type='button';other.append(element('span','Other models'),element('small','Manage installed models'),element('span','›'));other.onclick=()=>{allModelsSheet.close();phoneRoute('models');};items.push(other);
+    if(!group){for(const [key,label,slots] of groups){const count=new Set(slots.flatMap(([a,s])=>groupModelRows(a,s).map(row=>row.id).filter(id=>id&&id!=='llm'))).size,library=phoneLibraryRows(key).length;if(key==='vision'&&!count&&!library)continue;const button=element('button',null,'phone-all-category');button.type='button';button.append(element('span',label),element('small',count?count+' available'+(library?' · '+library+' in catalog':''):library?library+' in catalog':'No model installed'),element('span','›'));button.onclick=()=>{phoneAllGroup=key;search.value='';paintAllModels();};items.push(button);}
+       const other=element('button',null,'phone-all-category');other.type='button';other.append(element('span','Manage models'),element('small','Installed inventory'),element('span','›'));other.onclick=()=>{allModelsSheet.close();phoneRoute('models');};items.push(other);
     }else{const q=search.value.trim().toLowerCase();for(const [action,slot,label] of group[2]){
        const rows=groupModelRows(action,slot),section=element('section',null,'phone-all-model-group');section.append(element('h3',label));
        if(!rows.length){section.append(element('p','No compatible model is installed.'));items.push(section);continue;}
@@ -2185,6 +2652,24 @@ function clearCapturedPhoneDraft(snapshot,originalText){
     draftNotice.hidden=true;if(phonePhotosSheet.open)phonePhotosSheet.close();else releasePhonePhotoURLs();
     by('message').dispatchEvent(new Event('input',{bubbles:true}));
 }
+async function regeneratePhoneReply(offer,feedback){
+    const state=latestPhoneState,epoch=sessionEpoch,scope=phoneQueueScope;
+    const current=()=>connected&&epoch===sessionEpoch&&scope===phoneQueueScope;
+    if(!current()||!state||state.desktop_origin||state.running||state.workflows?.running||awaiting||phoneChatNavigationBusy||phoneModelSavePending||phoneQueueOptimisticBusy||phoneMessageQueue?.inFlight||phoneMessageQueue?.list(scope).length){
+        feedback.textContent='Wait for the current chat or queued requests to finish.';return;
+    }
+    if(JSON.stringify(state.retry_offer)!==JSON.stringify(offer)){feedback.textContent='The last response changed. Choose it again.';return;}
+    const model=by('chat-model').value;
+    if(!model){feedback.textContent='Choose a compatible installed model or Auto.';return;}
+    awaiting=true;syncPhoneQueueSend();notePhoneWork();++phoneQueueSendVersion;
+    try{
+        const reply=await request('/api/phone-chat-regenerate',{...offer,model,effort:phoneSupportsEffort(model)?phoneEffortRequest(model):0});
+        if(!current())return;
+        if(reply.result!=='Added to Tasks.')throw Error(reply.result||'Regeneration not confirmed.');
+        phoneQueueOptimisticBusy=true;feedback.textContent='Regenerating response.';notice('chat-status','Regenerating response.');
+    }catch(error){if(current())feedback.textContent=error.message;}
+    finally{++phoneQueueSendVersion;awaiting=false;syncPhoneQueueSend();if(current()){void refresh();planPhonePoll(350);}}
+}
 async function sendPhoneSnapshot(snapshot){
     const epoch=sessionEpoch,scope=phoneQueueScope;
     ++phoneQueueSendVersion;
@@ -2262,7 +2747,7 @@ by('compose').onsubmit = async event => {
 };
 by('new-chat').onclick=()=>void openPhoneConversation(null,by('chat-status'));
 by('phone-creative-stop').onclick = by('phone-image-stop').onclick = by('stop').onclick = by('cancel-workflow').onclick = async event => {
-    const button=event.currentTarget,target=button.id==='cancel-workflow'?'workflow':'chat';
+    const button=event.currentTarget,target=button.id==='cancel-workflow'||button.id==='phone-image-stop'&&latestPhoneState?.workflows?.image_upscale&&latestPhoneState.workflows.running?'workflow':'chat';
     if(button.disabled)return;
     const status=activeView==='create'?'tool-status':activeView==='image-edit'?'phone-image-edit-status':'chat-status';
     button.disabled=true;notice(status,'Requesting cancellation…');notePhoneWork();
@@ -2283,6 +2768,11 @@ by('job').onsubmit = async event => {
     const holder = by('tool-options');
     try {
         for (const field of holder.querySelectorAll('select')) data[field.name] = field.value;
+        if(data.action==='voice'&&data.voice_profile){
+            if(!holder.querySelector('[name=voicePermission]')?.checked)throw Error('Confirm you have permission to use this saved voice.');
+            data.voice_authorized=true;data.voice_ticket=await prepareVoice(null,data.voice_profile);
+            if(!holder.querySelector('[name=voicePermission]')?.checked||holder.querySelector('[name=voice_profile]')?.value!==data.voice_profile)throw Error('The selected saved voice or permission changed.');
+        }
         let total = 0;
         for (const field of holder.querySelectorAll('input[type=file]')) {
             const file = field.files[0];
@@ -2293,6 +2783,7 @@ by('job').onsubmit = async event => {
             if (field.name === 'voice') {
                 if(!holder.querySelector('[name=voicePermission]')?.checked)throw Error('Confirm you have permission to use this voice recording.');
                 data.voice_authorized=true;data.voice_ticket=await prepareVoice(file);
+                if(!holder.querySelector('[name=voicePermission]')?.checked||field.files[0]!==file||field.disabled)throw Error('The reference recording or permission changed.');
             }
             else if(field.name==='recording'){
                 if(file.size>12_000_000)throw Error('Choose a recording under 12 MB.');

@@ -193,7 +193,9 @@ class VoiceAudioTools:
         if not isinstance(ident,str) or not UID.fullmatch(ident):return None
         path=self.library/ident/'profile.json'
         try:
-            if path.stat().st_size>200_000:return None
+            stamp=path.lstat()
+            if (not stat.S_ISREG(stamp.st_mode) or getattr(stamp,'st_file_attributes',0)&0x400 or
+                path.resolve(strict=True)!=path or stamp.st_size>200_000):return None
             data=json.loads(path.read_text(encoding='utf-8'))
             if (data.get('id')!=ident or data.get('authorized') is not True or (data.get('archived') and not include_archived) or
                 not isinstance(data.get('name'),str) or not isinstance(data.get('transcript'),str)):return None
@@ -231,6 +233,39 @@ class VoiceAudioTools:
             return {'id':ident,'name':data['name'],'transcript':data['transcript'],'authorized':True,
                     'reference':self._register(target,data['name']+' reference',info,token=ident)}
 
+    def profile_metadata(self):
+        """Safe phone metadata only. Never return reference paths, clips or transcript text."""
+        active=[{'id':p['id'],'name':p['name'],'has_transcript':bool(p['transcript'].strip()),'archived':False}
+                for p in self.profiles()]
+        archived=[]
+        for p in self.archived_profiles():
+            data=self._profile(p['id'],include_archived=True)
+            if data and data.get('archived'):
+                archived.append({'id':p['id'],'name':p['name'],'has_transcript':bool(data['transcript'].strip()),'archived':True})
+        return active+archived
+
+    def rename_profile(self,ident,name):
+        """Rename only the metadata. The original recording, ID and transcript stay unchanged."""
+        if not isinstance(name,str) or not 1<=len(name.strip())<=80 or any(ord(c)<32 for c in name):
+            raise ValueError('Enter a voice name (1-80 characters).')
+        name=name.strip()
+        with self._job():
+            data=self._profile(ident,include_archived=True)
+            if not data:raise ValueError('Choose an existing voice profile.')
+            if any(p['id']!=ident and p['name'].casefold()==name.casefold() for p in self.profile_metadata()):
+                raise ValueError('That voice name already exists. Choose a different name.')
+            # A rename cannot make an invalid voice usable or overwrite any recording.
+            path=self.library/ident/'profile.json'
+            data['name']=name
+            temp=path.with_name('profile-'+uuid.uuid4().hex+'.json')
+            try:
+                with temp.open('x',encoding='utf-8') as handle:json.dump(data,handle,ensure_ascii=False)
+                os.replace(temp,path)
+            finally:
+                if temp.exists():temp.unlink()
+            with self._lock:self._records.pop(ident,None)
+            return {'id':ident,'name':name,'has_transcript':bool(data['transcript'].strip()),'archived':bool(data.get('archived'))}
+
     def remove_profile(self,ident):
         """Archive metadata; never delete the voice recording or other profiles."""
         with self._job():
@@ -257,7 +292,7 @@ class VoiceAudioTools:
             if not data or not data.get('archived'):raise ValueError('Choose an archived voice profile.')
             if any(row['name'].casefold()==data['name'].casefold() for row in self.profiles()):raise ValueError('An active profile with that name already exists.')
             # Validate that the original retained recording can still be read.
-            info=inspect_wav(self.library/ident/'reference.wav')
+            info=inspect_wav(_local(self.library/ident/'reference.wav'))
             data['archived']=False;path=self.library/ident/'profile.json';temp=path.with_name('profile-'+uuid.uuid4().hex+'.json')
             temp.write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8');os.replace(temp,path)
             return self._profile_row(data)

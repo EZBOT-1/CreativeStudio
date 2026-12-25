@@ -105,7 +105,12 @@ h3{font-size:.95rem;margin:18px 0 6px}
 .phone-drawer-group button{justify-content:flex-start;text-align:start;padding-inline:12px}
 .phone-drawer-group button[aria-current=page],.phone-studio-tabs button[aria-current=page]{background:var(--phone-selected);border-color:var(--phone-user-line)}
 .phone-drawer-pc{border-top:1px solid var(--line);padding:12px 0;color:var(--muted)}
-.phone-drawer-pc li{margin:4px 0}
+.phone-pc-feature-group{margin-top:13px}
+.phone-pc-feature-group h3{font-size:.8rem;color:var(--muted);margin:0 0 4px}
+.phone-pc-feature-group ul{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.phone-drawer-pc li{display:flex;gap:4px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;margin:0;padding-bottom:5px;border-bottom:1px solid var(--line);font-size:.86rem;min-width:0}
+.phone-drawer-pc li span{overflow-wrap:anywhere;min-width:0}
+.phone-pc-required{font-size:.67rem;border:1px solid var(--line);border-radius:9px;padding:2px 5px;white-space:nowrap;color:var(--muted)}
 .phone-home-actions,.phone-studio-tabs,.phone-two-fields{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-block:9px}
 .phone-home-actions button,.phone-studio-tabs button{white-space:normal;padding-inline:8px}
 #gallery-outputs,#phone-world-outputs,#phone-image-edit-output{display:grid;gap:10px;min-width:0}
@@ -605,6 +610,7 @@ main{padding-bottom:env(safe-area-inset-bottom)}
 #chat-view .phone-message-row:focus-visible .phone-message-time{opacity:1;transform:none}
 #chat-view .phone-message-row-user:focus-visible .phone-message-body{transform:translateX(-78px)}
 #chat-view .phone-reply-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;color:var(--muted);padding-inline:3px;margin-top:1px}
+#chat-view .phone-message-row-user .phone-reply-actions{justify-content:flex-end}
 #chat-view .phone-reply-duration,#chat-view .phone-reply-feedback{font-size:.76rem;color:var(--muted)}
 #chat-view .phone-reply-more-trigger{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;background:transparent;border:0;padding:0;color:var(--muted);cursor:pointer;border-radius:10px;font-weight:700;font-size:1.25rem;line-height:1;user-select:none;-webkit-user-select:none}
 #chat-view .phone-reply-more-trigger:hover,#chat-view .phone-reply-more-trigger[aria-expanded="true"]{background:var(--phone-control);color:var(--phone-fg)}
@@ -647,6 +653,8 @@ body>.phone-reply-more-menu button{display:block;width:100%;flex:none;min-height
 .phone-generated-images{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 30px);overflow:auto;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:inherit}.phone-generated-images::backdrop{background:var(--phone-dim)}.phone-generated-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.phone-generated-images input{width:100%;box-sizing:border-box}.phone-generated-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;max-height:45dvh;overflow:auto;margin-top:12px}.phone-generated-grid button{display:grid;min-width:0;gap:6px;padding:6px}.phone-generated-grid img{width:100%;aspect-ratio:1;object-fit:contain}.phone-generated-grid span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .phone-upload-field{display:grid;gap:5px;margin:9px 0}.phone-upload-field>label{margin:0;font-weight:600}.phone-upload-field>input[type=file]{width:100%;min-width:0;box-sizing:border-box;white-space:normal}.phone-upload-field>button{justify-self:start;min-height:34px}.phone-upload-field .note{margin:0;overflow-wrap:anywhere}.phone-upload-field [hidden],#phone-transcript-result[hidden],#phone-studio-prompt-field[hidden]{display:none!important}#phone-transcript-result{margin-top:12px}#phone-transcript-text{width:100%;white-space:pre-wrap;resize:vertical}
+/* Voice Library uses only metadata and existing phone button/theme tokens. */
+#phone-voice-library{min-width:0}#phone-voice-library[hidden]{display:none!important}.phone-voice-library-row{display:grid;gap:6px;border:1px solid var(--phone-line);border-radius:12px;padding:10px;margin:9px 0;min-width:0}.phone-voice-library-row strong{overflow-wrap:anywhere}.phone-voice-library-row .actions{display:flex;gap:7px;flex-wrap:wrap}.phone-voice-library-row .actions button{min-height:44px;max-width:100%;white-space:normal}.phone-voice-library-row label{display:grid;gap:5px}.phone-voice-library-row input{min-width:0;width:100%;box-sizing:border-box}#phone-voice-library-archive summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 
 /* Compact, searchable local chat picker. */
 #workspace #chat-view #chat-model,#workspace #chat-view label[for=chat-model]{display:none}
@@ -715,3 +723,78 @@ input[type=checkbox][role=switch]:focus-visible{outline:2px solid var(--accent,#
 /* The visible phone row retains a 44px tap area for the native control. */
 .remember-option:has(>input[role=switch]){min-height:44px;align-items:center;gap:10px;cursor:pointer}
 .remember-option>input[role=switch]{width:46px!important;min-width:46px!important;max-width:46px!important;flex-basis:46px!important;height:26px!important;min-height:26px!important;max-height:26px!important}
+
+/* Responsive phone polish: never compress model names or VRAM badges into
+   the cropped rows of a short picker. The list scrolls at natural row size. */
+#phone-model-sheet-items{grid-auto-rows:max-content;align-content:start;min-height:70px}
+#phone-model-sheet .phone-chat-choice{min-height:43px;overflow:visible}
+#phone-model-sheet .phone-chat-choice>.phone-model-sheet-row{min-height:43px}
+#phone-model-sheet .phone-chat-choice-name{line-height:1.28}
+#phone-model-sheet .phone-chat-vram{flex:none;align-self:center}
+#phone-all-models-sheet .phone-model-sheet-row{width:100%;justify-content:space-between;text-align:start;gap:10px;padding-inline:12px}
+#phone-all-models-sheet .phone-model-sheet-row>span:first-child{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#phone-all-models-sheet .phone-model-check{flex:0 0 16px;text-align:end;color:var(--accent)}
+#phone-all-models-sheet .phone-model-sheet-row[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:var(--phone-user-line)}
+#tool-options label:has(>input[name=voicePermission]){display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--phone-control);font-size:.88rem;line-height:1.35;cursor:pointer}
+#tool-options input[name=voicePermission]{flex:0 0 22px;width:22px;height:22px;min-width:22px;min-height:22px;margin:0;accent-color:var(--accent);padding:0}
+@media(max-width:365px){
+ .bar:has(#open-phone-tasks:not([hidden])) .connection-label[data-connection]{flex:0 0 10px;width:10px;height:10px;min-width:10px;padding:0;border:0;background:var(--phone-good)}
+ .bar:has(#open-phone-tasks:not([hidden])) .connection-label[data-connection=reconnecting]{background:var(--accent)}
+}
+@media(max-height:560px){
+ #phone-model-sheet[open]{max-height:calc(100dvh - 12px);overflow:auto;overscroll-behavior:contain}
+ #phone-model-sheet[open]>*{flex-shrink:0}
+ #phone-model-sheet-items{flex:none;min-height:0;overflow:visible}
+ #phone-model-sheet .phone-model-sheet-heading{position:sticky;top:-14px;z-index:2;background:var(--surface);padding-block:4px}
+}
+
+
+/* Compact chat history actions; each control has its own accessible target. */
+.phone-drawer-chat-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:5px;align-items:center;min-width:0}
+.phone-drawer-chat-row .phone-drawer-chat{width:100%;min-width:0}
+.phone-history-pinned::before{content:'◆';color:var(--accent);margin-right:6px;font-size:.75em}
+#phone-drawer .phone-drawer-chat-options{min-height:44px;padding:0;border-color:transparent;background:transparent;color:var(--muted);font-size:1.35rem;justify-content:center}
+#phone-chat-history-options{max-width:min(360px,calc(100% - 28px));width:100%;max-height:calc(100dvh - 40px);box-sizing:border-box;padding:14px;border:1px solid var(--line);border-radius:14px;color:var(--phone-fg);background:var(--surface);overflow:auto}
+#phone-chat-history-options[open]{display:grid;gap:7px}
+#phone-chat-history-options h3{margin:3px 0 7px;font-size:1rem;overflow-wrap:anywhere}
+#phone-chat-history-options button{min-height:44px;justify-content:flex-start}
+#phone-chat-history-options small{color:var(--muted);font-size:.8em}
+#phone-chat-history-options .phone-history-danger:not(:disabled){color:#f07584}
+#phone-chat-history-options::backdrop{background:var(--phone-dim)}
+/* Compact catalog cards and review details; never affect ordinary pickers. */
+#phone-full-catalog{margin-top:17px;border-top:1px solid var(--line)}
+.phone-catalog-card{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.phone-catalog-card .phone-studio-model-info{border-bottom:0}
+.phone-catalog-card details{margin:3px 6px 8px}
+.phone-catalog-card details p,#phone-catalog-review-details p{font-size:.86rem;overflow-wrap:anywhere}
+#phone-catalog-review{max-width:min(96vw,540px);max-height:86dvh;overflow:auto}
+#phone-catalog-review .primary{margin-top:10px;width:100%}
+#phone-catalog-review-consent{font-size:.9rem;display:block;margin:10px 0}
+#phone-catalog-review-consent[hidden]{display:none}
+
+/* Text-only phone-origin message actions and explicit edit review. */
+.phone-message-row-user .phone-reply-actions{justify-content:flex-end}
+#phone-message-edit-dialog{width:min(440px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:14px;border:1px solid var(--line);border-radius:14px;color:var(--phone-fg);background:var(--surface)}
+#phone-message-edit-dialog[open]{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#phone-message-edit-dialog h3,#phone-message-edit-dialog textarea,#phone-message-edit-dialog p{grid-column:1/-1;margin:0}
+#phone-message-edit-dialog textarea{width:100%;min-width:0;box-sizing:border-box}
+#phone-message-edit-dialog button{min-height:44px}
+#phone-message-edit-dialog p{font-size:.86rem;color:var(--muted)}
+#phone-message-edit-dialog::backdrop{background:var(--phone-dim)}
+/* Full desktop image export formats, in a compact, touch-sized phone control. */
+.phone-image-download{min-width:0;max-width:100%;display:grid;gap:5px}
+.phone-image-download-controls{display:flex;flex-wrap:wrap;gap:5px;min-width:0;align-items:center}
+.phone-image-download-controls select{flex:0 1 auto;max-width:100%;font-size:.83rem;padding-inline:8px}
+.phone-image-download-controls button,.phone-image-download-controls .file-link{flex:1 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:.83rem}
+.phone-image-export-note{display:block;font-size:.75rem;opacity:.8;overflow-wrap:anywhere}
+.phone-image-export-note:empty{display:none}
+.phone-download:has(.phone-image-download){flex-wrap:wrap;align-items:flex-start}
+.phone-download .phone-image-download{flex:1 1 150px}
+.phone-image-download [hidden]{display:none!important}
+/* Read-only phone PC resource dashboard, no desktop device IDs. */
+.phone-hardware-card{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.phone-hardware-card h2,.phone-hardware-card h3{margin:0 0 7px}
+#phone-hardware-status{font-size:.8rem;color:var(--muted);margin:4px 0 8px}
+.phone-hardware-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;min-width:0;overflow-wrap:anywhere}
+.phone-hardware-row b{text-align:right}
+.phone-hardware-gpu{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:6px}

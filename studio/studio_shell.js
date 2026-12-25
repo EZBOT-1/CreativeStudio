@@ -839,7 +839,7 @@
   const models=e('section',null,'card home-card'),modelInfo=e('p','Checking installed modelsâ€¦','note'),manage=e('button','Manage models');manage.onclick=()=>activate('models');models.append(e('h2','Models'),modelInfo,manage);
   const modelProgress=studioInlineProgress(modelInfo,'Installed model check');
   modelProgress(true);
-  const projectAssets=window.studioProjectAssetsCard();left.append(tools,projectAssets.root);right.append(tasks,resources,models);layout.append(left,right,outputs);page.append(layout);
+  const projectAssets=window.studioProjectAssetsCard();left.append(tools,outputs,projectAssets.root);right.append(tasks,resources,models);layout.append(left,right);page.append(layout);
   let resourcesKey='',tasksKey='',setupKey='';
   const metric=(label,value)=>{const row=e('div');row.append(e('span',label),e('b',value));return row};
   function renderHomeResources(data){

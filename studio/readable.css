@@ -2592,3 +2592,24 @@ body :is(#page,dialog) input[type=checkbox][role=switch],
 #page .studio-option-with-settings:has(>.studio-option-row input[type=checkbox][role=switch])>.studio-option-settings{
  flex:0 1 auto;max-width:100%;white-space:normal;margin-inline-start:auto
 }
+
+/* Keep model/prompt controls readable as the actual workspace gets narrow.
+   At short heights use the page's scrollbar rather than a second tiny input pane. */
+@container(max-width:800px){
+ .studio-generation,.studio-generation.image-workspace,.studio-generation.model-comparison-workspace:has(.model-comparison),.print-workspace{grid-template-columns:minmax(0,1fr)}
+ #page .studio-generation>.studio-input-shell,#page .print-workspace>.studio-input-shell{max-height:none;overflow:visible}
+ #page .studio-input-shell>.studio-input-scroll{overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+ #page .studio-input-shell>.studio-action-bar{max-height:none;overflow:visible}
+ .studio-generation .output-history{grid-column:1/-1}
+ main>#page[data-kind=chat]>.chat-layout,main>#page[data-kind=code]>.chat-layout{--chat-inset:clamp(12px,2.5vw,22px)}
+ .chat-layout .chat-messages .chat-bubble.assistant{max-width:90%;margin-inline:0 auto}
+ .chat-layout .chat-messages .chat-bubble.user{max-width:80%;margin-inline:auto 0}
+}
+@media(max-height:720px){
+ #page .studio-generation>.studio-input-shell,#page .print-workspace>.studio-input-shell{max-height:none;overflow:visible}
+ #page .studio-input-shell>.studio-input-scroll{overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+ #page .studio-input-shell>.studio-action-bar{max-height:none;overflow:visible}
+}
+#page .studio-input-shell>.studio-action-bar{border-end-start-radius:var(--studio-radius);border-end-end-radius:var(--studio-radius)}
+/* Dashboard outputs can now be reached without scrolling past system metrics. */
+.home-grid .recent-output-panel .home-outputs{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
