@@ -1,21 +1,21 @@
 {
-  "version": "0.9.283",
+  "version": "0.9.284",
   "scope": "Exact retained frozen input files only; additional associated source and documentation are distinguished",
-  "frozen_input_manifest_sha256": "53455dc96c40f241c33e6728731859c396183cd1f533a7831803b869f0846471",
-  "original_candidate_source_sha256": "c18d4a337a2e8d59bd36e4762369b17f4e74f7ecdbc68e7ab6f8a03bd2aa191b",
+  "frozen_input_manifest_sha256": "40f10145b4f62b1d7aa73c7d032796cd65bbb6a1e6278fdcbd4529e43fc542f1",
+  "original_candidate_source_sha256": "cd8ffbc27cb2895f24153f2c3afd9d6f554e0682aa00fb913c3008fd5e18a710",
   "installer": {
-    "filename": "Creative Studio Setup 0.9.283.exe",
-    "bytes": 154341901,
-    "sha256": "7c4afdacaa86291acebf9edd2b26328e6a225dfc478bc2ee96aa3ae43c17070f",
+    "filename": "Creative Studio Setup 0.9.284.exe",
+    "bytes": 154693650,
+    "sha256": "298a50d94bab47e33e1c02cfce88f09e61b7fb0c8ca39a06c4c2a29398cf343d",
     "signature": "Not digitally signed"
   },
-  "original_input_count": 628,
-  "retained_count": 589,
+  "original_input_count": 630,
+  "retained_count": 591,
   "omitted_count": 39,
   "retained": [
     {
       "path": "CreativeStudio.iss",
-      "sha256": "55ab6961de729f269ad469db698545eb9515cc96f7ef8ce265838b5bef0c3102",
+      "sha256": "4d05eaf3d116041ab5b3d46c347e787a8c8da372384d2eaea79aadda7a3b9417",
       "bytes": 13919
     },
     {
@@ -114,9 +114,9 @@
       "bytes": 2807
     },
     {
-      "path": "studio/Release Notes 0.9.283.txt",
-      "sha256": "66599816f775a8154623dfcc5af3f76c19f6282b220a59608df6ad593e484215",
-      "bytes": 1556
+      "path": "studio/Release Notes 0.9.284.txt",
+      "sha256": "f234b2fe8d4242a8625499e41bfbee634aa2197d929118461c7d8e578f4d303c",
+      "bytes": 1527
     },
     {
       "path": "studio/Start-Creative-Studio.bat",
@@ -1575,8 +1575,8 @@
     },
     {
       "path": "studio/chat_intent.py",
-      "sha256": "e6ffa7de8fcd7d762b5ce6eed809ea1ca838303bc2485a8efccc27f84fa9bff0",
-      "bytes": 36272
+      "sha256": "a72eae2b1d59b680e9063796eb45c99f90fd0478bd990c952f135ccd64669d40",
+      "bytes": 36767
     },
     {
       "path": "studio/chat_message_queue.css",
@@ -1605,8 +1605,8 @@
     },
     {
       "path": "studio/chat_studio_tools.py",
-      "sha256": "f11c539cb89e70ee388ba15c66198e2fe6b5255264d2766fb5da76643f4c215e",
-      "bytes": 24937
+      "sha256": "9537b69df861ee66ee59a1dfa24e4f2c397ff935935ffcafe7d024fb573ea1e5",
+      "bytes": 25404
     },
     {
       "path": "studio/chat_tabs.js",
@@ -2520,13 +2520,13 @@
     },
     {
       "path": "studio/studio-version.ini",
-      "sha256": "1a2fdbdc209d2bea5d2d09b5139e4b991c98edcbf59c54b3d5404da51a4b280f",
+      "sha256": "d52261c4ec75f0eda25f72a6ceb9b25c8b67daa42572c69a08ddb7e3a7c3acbe",
       "bytes": 36
     },
     {
       "path": "studio/studio.py",
-      "sha256": "f25d52ff859dc7a6b9a6193ea8243fd8616fde3ed43b0017344bdfd2b7c47719",
-      "bytes": 460384
+      "sha256": "42a8c6448bc99d1e4e815daffd554eff03a804c0b9e4e1071ce9415ffce91799",
+      "bytes": 460913
     },
     {
       "path": "studio/studio_components.js",
@@ -2585,8 +2585,8 @@
     },
     {
       "path": "studio/studio_web.py",
-      "sha256": "7377cc88e7bd913a96268accb7e61cf0b41ba61f04f6e74a015d3359f628b30b",
-      "bytes": 175844
+      "sha256": "08eeb0bfc4c6d67ac53647c00b80f955172f97aa77cda0647ca162355d6bded7",
+      "bytes": 176176
     },
     {
       "path": "studio/support_report.py",
@@ -2672,6 +2672,16 @@
       "path": "studio/timeline_ui.js",
       "sha256": "372985dd7d037bbfe4810178d57173722d10196819af4f74f88815725dc67d40",
       "bytes": 22505
+    },
+    {
+      "path": "studio/trained_intent.py",
+      "sha256": "098775476ff1c6b0b4ab045a82adab62ddc1c4f06704dec3ffe4034645f44461",
+      "bytes": 2980
+    },
+    {
+      "path": "studio/trained_intent_weights.py",
+      "sha256": "c12d2c18b5dfe23988f2d467ad01750c3547355f932d8741d786bcefd71b0998",
+      "bytes": 194833
     },
     {
       "path": "studio/training_caption.py",

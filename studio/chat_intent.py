@@ -152,7 +152,7 @@ def creative_intent(text, has_image=False):
     if re.search(r'\b(?:3[ -]?d\s*(?:model|mesh|asset|object|figurine)?|mesh|text[ -]to[ -]3d)\b', target):
         reference = has_image or bool(re.search(r'\b(?:from|using|based on) (?:this|that|the|my|an?|attached) (?:reference |uploaded )?(?:image|picture|photo)\b', target))
         return 'image-to-3d' if reference else 'text-to-3d'
-    if re.match(r'(?:song|music|instrumental|melody|soundtrack|beat)\b', lead) or verb=='compose':
+    if re.match(r'(?:song|music|instrumental|melody|soundtrack|beat|tune|piece of music)\b', lead):
         return 'music'
     if verb in {'say','read aloud'} or re.match(r'(?:speech|tts|voiceover|voice-over|voice (?:recording|clip)|text[ -]to[ -]speech|narration)\b', lead):
         return 'voice'

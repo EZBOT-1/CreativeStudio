@@ -2106,6 +2106,12 @@ class PhoneServer:
                 if offer:note=offer['workspace']['label']+': '+note
                 tracker.note=note
                 return note
+            if creative_action=='auto' and not named and not initial_action and not edit_request and not mesh and not plan:
+                from trained_intent import review_hint
+                hint=review_hint(request_text)
+                if hint:
+                    tracker.note=hint[0]
+                    return tracker.note
             from chat_model_registry import ASSISTANT_PROFILE, ASSISTANT_TAG
             text = data.get('text','')
             model = data.get('model',prefs.get('chat',{}).get('model','llm'))

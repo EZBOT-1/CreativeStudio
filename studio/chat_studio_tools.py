@@ -108,6 +108,7 @@ _GUIDED_REQUESTS=(
     ('restoration',r'(?:restore|denoise|clean up|remove noise from|remove reverb from|isolate vocals from|separate vocals from)\b.*\b(?:audio|recording|sound|music|voice|clip)\b'),
     ('audio-edit',r'(?:trim|cut|split|edit|normalize|adjust volume of|fade)\b.*\b(?:audio|recording|sound|waveform|clip)\b'),
     ('sound-effects',r'(?:make|generate|create|produce)\s+(?:(?:me|for me|a|an|some|the)\s+)*(?:sound effects?|sfx|soundscape|foley)\b.*'),
+    ('voice-library',r'(?:save|archive|restore|rename|manage)\s+(?:(?:me|for me|a|an|the|my|our|this|that|saved)\s+)*(?:speaker reference|voice reference|voice profile|cloned voice)\b.*'),
     ('voice-clone',r'(?:clone|copy)\b.*\b(?:voice|voices)\b|(?:make|create|save)\b.*\b(?:cloned voice|voice profile|voice clone)\b'),
     ('voice-design',r'(?:design|invent|create)\b.*\b(?:custom voice|new voice|voice design)\b'),
     ('voice-changer',r'(?:change|convert|transform)\b.*\b(?:voice|speaker)\b'),

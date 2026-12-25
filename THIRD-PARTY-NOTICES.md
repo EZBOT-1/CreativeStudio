@@ -23,7 +23,7 @@ License copies are scoped to the respective third-party materials. Project brand
 
 ## Omitted model/engine source archives
 
-The exact v0.9.283 packaged source archives are omitted, not silently relicensed. Their original filenames/sizes/hashes are listed in `OMITTED-FILES.csv`. The corresponding adapters remain in the application source. Some archives are separately repackaged and contain nested components; original source clones are not byte-identical replacement artifacts.
+The exact v0.9.284 packaged source archives are omitted, not silently relicensed. Their original filenames/sizes/hashes are listed in `OMITTED-FILES.csv`. The corresponding adapters remain in the application source. Some archives are separately repackaged and contain nested components; original source clones are not byte-identical replacement artifacts.
 
 | Artifact | Upstream project / observed license caveats |
 |---|---|

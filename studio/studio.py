@@ -7026,6 +7026,14 @@ class Api(TrainingStudioApi):
 
 
 
+                # Learned routing is only a review hint after every deterministic branch has had precedence.
+                if kind=='chat' and online in (None,False,'off') and not request and not requested_model and not initial_action and not action and not prior and not media_ids:
+                    from trained_intent import review_hint
+                    hint=review_hint(text)
+                    if hint:
+                        note,offer=hint
+                        return service.record_exchange(text,note,offer)
+
         route=None
 
 
