@@ -74,9 +74,34 @@ def download(app,row,current,progress,cancel,session_factory=requests.Session):
     finally:
         if tmp is not None and tmp.is_file() and tmp.parent.resolve()==folder.resolve():tmp.unlink()
 
+def previous_update_failure(app):
+    # On reopen, surface interrupted or canceled newer installs rather than silently resetting to idle.
+    try:
+        current=version_key(installed_version(app))
+        root=Path(app).resolve().parent/'installer-cache'
+        if current is None or not safe_file(root,True):return None
+        results=[]
+        for folder in root.glob('app-update-*'):
+            match=re.fullmatch(r'app-update-([0-9]+(?:\.[0-9]+){2,3})-[a-f0-9]{12}',folder.name)
+            if not match or not version_key(match.group(1)) or version_key(match.group(1))<=current or not safe_file(folder,True):continue
+            log=folder/'update-outcome.txt'
+            if not log.exists() or not safe_file(log) or log.stat().st_size>4096:continue
+            text=log.read_text(encoding='utf-8-sig',errors='replace').strip()
+            if text.startswith('Update canceled or failed:'):
+                message='The previous Windows update did not finish: '+text.split(':',1)[1].strip()[:230]+' You can retry using the cached installer.'
+            elif text.startswith(('Update finished.','Verified installer;','Update helper is waiting','Update helper started')):
+                message='The previous update was not confirmed installed. Retry Install Update or run the verified installer manually.'
+            else:continue
+            results.append((log.stat().st_mtime,match.group(1),message))
+        if results:
+            _,version,message=max(results)
+            return dict(status='failed',message=message,version=version)
+    except (OSError,ValueError,TypeError):pass
+    return None
+
 class UpdateJob:
     def __init__(self,app,busy,launch,*,fetch=fetch_releases,downloader=download):
-        self.app=Path(app).resolve();self.busy=busy;self.launch=launch;self.fetch=fetch;self.downloader=downloader;self.lock=threading.RLock();self.cancel_event=threading.Event();self.state={'status':'idle','message':'No app update is downloading.'};self.row=None;self.path=None
+        self.app=Path(app).resolve();self.busy=busy;self.launch=launch;self.fetch=fetch;self.downloader=downloader;self.lock=threading.RLock();self.cancel_event=threading.Event();self.state=previous_update_failure(self.app) or {'status':'idle','message':'No app update is downloading.'};self.row=None;self.path=None
     def snapshot(self):
         with self.lock:return dict(self.state)
     def set(self,**values):
@@ -122,27 +147,115 @@ class UpdateJob:
                 if self.state['status']=='ready':self.set(status='canceled',message='Update canceled before setup started.')
             return self.snapshot()
 
-# The fixed helper waits for the existing application to release its mutex and files, then uses the normal Windows elevation prompt. No UAC or publisher-warning bypass.
-HELPER=r"""
+# A separate Windows helper must acknowledge that it is running before the UI closes.
+# The helper uses normal Windows elevation for the verified installer; no publisher-warning or UAC bypass.
+HELPER=r'''
 $ErrorActionPreference='Stop';$app=$env:CREATIVE_UPDATE_APP;$exe=$env:CREATIVE_UPDATE_FILE;$sha=$env:CREATIVE_UPDATE_SHA;$size=[long]$env:CREATIVE_UPDATE_BYTES;$pidToWait=[int]$env:CREATIVE_UPDATE_PID
+$attempt=$env:CREATIVE_UPDATE_ATTEMPT;$token=$env:CREATIVE_UPDATE_TOKEN;$ready=Join-Path $attempt 'ready.txt';$go=Join-Path $attempt 'go.txt';$cancel=Join-Path $attempt 'cancel.txt'
 $log=Join-Path (Split-Path -Parent $exe) 'update-outcome.txt'
+$setupLog=Join-Path $attempt 'setup.log'
+$mayRestart=$false
+function Status([string]$text) { $text | Set-Content -LiteralPath $log -Encoding UTF8 }
 try {
- Wait-Process -Id $pidToWait -Timeout 120 -ErrorAction SilentlyContinue
- if(Get-Process -Id $pidToWait -ErrorAction SilentlyContinue){throw 'CreativeStudio did not close.'}
- if((Get-Item -LiteralPath $exe).Length -ne $size -or (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $sha){throw 'Installer verification failed.'}
  if(!(Test-Path -LiteralPath (Join-Path $app 'CreativeStudio.exe') -PathType Leaf)){throw 'CreativeStudio installation missing.'}
- $setup=Start-Process -FilePath $exe -Verb RunAs -ArgumentList @('/SILENT','/NORESTART',('/DIR="'+$app+'"')) -Wait -PassThru
- if($setup.ExitCode -ne 0){throw 'The update was canceled or did not complete.'}
- 'Update finished.' | Set-Content -LiteralPath $log -Encoding UTF8
-} catch { 'Update canceled or failed. The current installation was not confirmed updated.' | Set-Content -LiteralPath $log -Encoding UTF8 }
-if(Test-Path -LiteralPath (Join-Path $app 'CreativeStudio.exe') -PathType Leaf){Start-Process -FilePath (Join-Path $app 'CreativeStudio.exe') -WorkingDirectory $app}
-"""
+ if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw 'Downloaded installer missing.'}
+ Status 'Update helper started; waiting for application handoff.'
+ Set-Content -LiteralPath $ready -Value $token -Encoding ASCII -NoNewline
+ $deadline=(Get-Date).AddSeconds(30)
+ while(!(Test-Path -LiteralPath $go -PathType Leaf)){
+   if(Test-Path -LiteralPath $cancel -PathType Leaf){throw 'Update handoff canceled before the app closed.'}
+   if((Get-Date) -ge $deadline){throw 'CreativeStudio did not confirm the update handoff.'}
+   Start-Sleep -Milliseconds 100
+ }
+ if((Get-Content -Raw -LiteralPath $go) -ne $token){throw 'Invalid update handoff.'}
+ Status 'Update helper is waiting for CreativeStudio to close.'
+ Wait-Process -Id $pidToWait -Timeout 120 -ErrorAction SilentlyContinue
+ if(Get-Process -Id $pidToWait -ErrorAction SilentlyContinue){throw 'CreativeStudio did not close; finish any work and retry.'}
+ $mayRestart=$true
+ if(Test-Path -LiteralPath $cancel -PathType Leaf){throw 'Update handoff canceled.'}
+ if((Get-Item -LiteralPath $exe).Length -ne $size -or (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $sha){throw 'Installer verification failed.'}
+ Status 'Verified installer; waiting for Windows setup approval or completion.'
+ $setup=Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -Verb RunAs -ArgumentList @('/SILENT','/NORESTART',('/DIR="'+$app+'"'),('/LOG="'+$setupLog+'"')) -Wait -PassThru
+ if($setup.ExitCode -ne 0){throw ('Windows setup exited with code '+$setup.ExitCode+'. See the setup log.')}
+ Status 'Update finished. CreativeStudio will reopen.'
+} catch { Status ('Update canceled or failed: '+$_.Exception.Message) }
+if($mayRestart -and (Test-Path -LiteralPath (Join-Path $app 'CreativeStudio.exe') -PathType Leaf)){
+ try{Start-Process -FilePath (Join-Path $app 'CreativeStudio.exe') -WorkingDirectory $app}catch{Status ('Update finished or failed; reopen CreativeStudio manually: '+$_.Exception.Message)}
+}
+'''
+
+_helper_spawn_lock=threading.Lock()
+
+def system_helper_env(app,base_env=None):
+    # A PyInstaller process must not pass its private runtime/DLL environment to Windows PowerShell or restart.
+    import ntpath
+    env=dict(os.environ if base_env is None else base_env)
+    for key in list(env):
+        if key.upper().startswith('_PYI_') or key.upper() in {'_MEIPASS2','PYTHONHOME','PYTHONPATH'}:env.pop(key,None)
+    bundle=ntpath.normcase(ntpath.normpath(str(getattr(sys,'_MEIPASS',Path(app)/'_internal'))))
+    def safe_path(value):
+        if not value:return False
+        entry=ntpath.normcase(ntpath.normpath(value.strip('"')))
+        return not (entry==bundle or entry.startswith(bundle+ntpath.sep))
+    for key in list(env):
+        if key.upper()=='PATH':env[key]=';'.join(x for x in env[key].split(';') if safe_path(x))
+    env['PYINSTALLER_RESET_ENVIRONMENT']='1'
+    return env
+
+def spawn_system_helper(ps,command,env,diagnostics):
+    # Restore the Windows standard DLL search path only for process creation.
+    import ctypes
+    from ctypes import wintypes
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    get=kernel.GetDllDirectoryW;get.argtypes=[wintypes.DWORD,wintypes.LPWSTR];get.restype=wintypes.DWORD
+    put=kernel.SetDllDirectoryW;put.argtypes=[wintypes.LPCWSTR];put.restype=wintypes.BOOL
+    flags=getattr(subprocess,'CREATE_NO_WINDOW',0)|getattr(subprocess,'CREATE_NEW_PROCESS_GROUP',0)
+    args=[str(ps),'-NoProfile','-NonInteractive','-EncodedCommand',base64.b64encode(command.encode('utf-16le')).decode('ascii')]
+    with _helper_spawn_lock:
+        n=get(0,None);previous=ctypes.create_unicode_buffer(n+1)
+        if n:get(n+1,previous)
+        if not put(None):raise OSError('Could not prepare the Windows update helper environment.')
+        try:
+            with Path(diagnostics).open('xb') as output:
+                options=dict(env=env,cwd=str(ps.parent),stdin=subprocess.DEVNULL,stdout=output,stderr=subprocess.STDOUT,close_fds=True)
+                try:return subprocess.Popen(args,creationflags=flags|getattr(subprocess,'CREATE_BREAKAWAY_FROM_JOB',0x01000000),**options)
+                except OSError as error:
+                    if getattr(error,'winerror',None) not in (5,87):raise
+                    return subprocess.Popen(args,creationflags=flags,**options)
+        finally:put(previous.value or None)
+
+def handoff_update(app,path,row,quit_app,*,spawn=spawn_system_helper,helper=None,wait_seconds=15):
+    import uuid
+    attempt=path.parent/('handoff-'+uuid.uuid4().hex)
+    attempt.mkdir()
+    if not safe_file(attempt,True) or attempt.resolve().parent!=path.parent.resolve():raise ValueError('The update handoff folder is not safe.')
+    token=uuid.uuid4().hex
+    ready=attempt/'ready.txt';go=attempt/'go.txt';cancel=attempt/'cancel.txt'
+    ps=Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32'/'WindowsPowerShell'/'v1.0'/'powershell.exe'
+    env=system_helper_env(app)
+    env.update(CREATIVE_UPDATE_APP=str(app),CREATIVE_UPDATE_FILE=str(path),CREATIVE_UPDATE_SHA=row['sha256'],CREATIVE_UPDATE_BYTES=str(row['bytes']),CREATIVE_UPDATE_PID=str(os.getpid()),CREATIVE_UPDATE_ATTEMPT=str(attempt),CREATIVE_UPDATE_TOKEN=token,PSModulePath=str(ps.parent/'Modules'))
+    try:
+        process=spawn(ps,HELPER if helper is None else helper,env,attempt/'helper-console.log')
+        deadline=time.monotonic()+wait_seconds
+        while time.monotonic()<deadline:
+            if process.poll() is not None:raise ValueError('Windows update helper stopped before setup could start. CreativeStudio is still open. Run the downloaded installer manually or retry.')
+            try:
+                if ready.exists() and safe_file(ready) and ready.stat().st_size<=64 and ready.read_text('ascii')==token:break
+            except (OSError,UnicodeError):pass
+            time.sleep(.1)
+        else:raise ValueError('Windows update helper did not respond. CreativeStudio is still open. Run the downloaded installer manually or retry.')
+        # The helper can only proceed after the user-approved handoff is confirmed.
+        with go.open('x',encoding='ascii') as f:f.write(token)
+        quit_app()
+    except BaseException:
+        try:
+            with cancel.open('x',encoding='ascii') as f:f.write(token)
+        except OSError:pass
+        raise
+
 def launch_after_exit(app,path,row,quit_app):
     app=Path(app).resolve();path=Path(path).resolve();verify_file(path,row)
     if os.name!='nt' or not getattr(sys,'frozen',False) or Path(sys.executable).resolve()!=app/'CreativeStudio.exe':raise ValueError('Run an installed Windows copy of CreativeStudio to install automatically.')
     if not callable(quit_app):raise ValueError('The desktop window is not ready for an update.')
     if not path.is_relative_to((app.parent/'installer-cache').resolve()):raise ValueError('The installer is outside the verified local cache.')
-    ps=Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32'/'WindowsPowerShell'/'v1.0'/'powershell.exe'
-    env={**os.environ,'CREATIVE_UPDATE_APP':str(app),'CREATIVE_UPDATE_FILE':str(path),'CREATIVE_UPDATE_SHA':row['sha256'],'CREATIVE_UPDATE_BYTES':str(row['bytes']),'CREATIVE_UPDATE_PID':str(os.getpid()),'PSModulePath':str(ps.parent/'Modules')}
-    subprocess.Popen([str(ps),'-NoProfile','-NonInteractive','-EncodedCommand',base64.b64encode(HELPER.encode('utf-16le')).decode('ascii')],env=env,creationflags=subprocess.CREATE_NO_WINDOW|subprocess.DETACHED_PROCESS,close_fds=True)
-    quit_app()
+    handoff_update(app,path,row,quit_app)

@@ -171,7 +171,7 @@ window.studioHi3dControl=function(scope,onChange,allowSetup=false) {
  label.className='three-texture-label';
  label.title='Refines the generated geometry before any selected texture pass.';
  const toggle=document.createElement('input');
- toggle.type='checkbox';
+ toggle.type='checkbox';toggle.setAttribute('role','switch');
  toggle.disabled=true;
  const title=document.createElement('strong');
  title.textContent='Use Hi3D 1.0';
@@ -271,7 +271,7 @@ window.openStudioSupraTexSettings=openSupraTexSettings;
 window.studioSupraTexControl=function(scope,onChange=()=>{},allowSetup=false){
  const root=document.createElement('div'),label=document.createElement('label'),toggle=document.createElement('input'),name=document.createElement('span'),setup=document.createElement('button'),status=document.createElement('small');
  const key='studio-use-supratex-'+scope;
- label.className='three-texture-label';toggle.type='checkbox';toggle.disabled=true;
+ label.className='three-texture-label';toggle.type='checkbox';toggle.setAttribute('role','switch');toggle.disabled=true;
  name.textContent='Use SUPRA-Tex via WanGP';label.append(toggle,name);setup.type='button';setup.textContent='Install WanGP for SUPRA-Tex';status.setAttribute('role','status');
  const options=document.createElement('details'),details=document.createElement('summary'),connect=document.createElement('button');
  details.textContent='Already have WanGP?';connect.textContent='Connect an existing installation';connect.type='button';
@@ -312,7 +312,7 @@ window.studioTextureAppearance=function(){
  root.className='post-settings-grid';frontLabel.textContent='Side shown in the reference photo';
  for(const [value,label] of [[0,'Front (+Z)'],[-90,'Right (+X)'],[180,'Back (−Z)'],[90,'Left (−X)']])front.add(new Option(label,value));
  front.value=localStorage.studioTextureFront||'0';front.onchange=()=>{localStorage.studioTextureFront=front.value};
- matte.type='checkbox';matte.checked=localStorage.studioTextureMatte!=='false';matte.onchange=()=>{localStorage.studioTextureMatte=String(matte.checked)};
+ matte.type='checkbox';matte.setAttribute('role','switch');matte.checked=localStorage.studioTextureMatte!=='false';matte.onchange=()=>{localStorage.studioTextureMatte=String(matte.checked)};
  matteLabel.className='three-texture-label';matteLabel.append(matte,document.createTextNode('Matte colors · reduce dark shading'));frontLabel.append(front);root.append(frontLabel,matteLabel);
  const sampleLabel=document.createElement('label'),sample=document.createElement('select');
  sampleLabel.textContent='UltraTex view resolution';
@@ -328,7 +328,7 @@ window.studioTextureAppearance=function(){
 };
 window.studioPaintControl=function(onChange=()=>{}){
  const root=document.createElement('div'),label=document.createElement('label'),toggle=document.createElement('input'),title=document.createElement('strong'),note=document.createElement('small'),link=document.createElement('a'),connect=document.createElement('button'),weights=document.createElement('a');
- root.hidden=true;label.className='three-texture-label';toggle.type='checkbox';toggle.disabled=true;
+ root.hidden=true;label.className='three-texture-label';toggle.type='checkbox';toggle.setAttribute('role','switch');toggle.disabled=true;
  title.textContent='Use Hunyuan3D Paint 2.1';label.append(toggle,title);root.append(studioOptionRow(label),note,connect,link,weights);
  note.setAttribute('role','status');connect.type='button';connect.textContent='Connect Paint 2.1 weights';
  link.textContent='Model license';link.href='https://huggingface.co/tencent/Hunyuan3D-2.1/blob/0b94677654c57bb9a6b6845cd7b704ccf551d327/LICENSE';link.target='_blank';link.rel='noreferrer';
@@ -382,7 +382,7 @@ window.ultratexControls=function({simple=false,scope='mesh',compact=false,hi3dEn
  const element=create('div'),advanced=create('div'),row=create('div');
  element.className=simple?'three-texture':'post-subsection';row.className='post-settings-grid';advanced.append(row);
  function field(label,options,parent=row){const wrapper=create('label',label),select=create('select');for(const [value,title] of options)select.add(new Option(title,value));wrapper.append(select);parent.append(wrapper);return select}
- const printToggle=create('input');printToggle.type='checkbox';
+ const printToggle=create('input');printToggle.type='checkbox';printToggle.setAttribute('role','switch');
  const printLabel=create('label');printLabel.className='three-texture-label';printLabel.append(printToggle,create('strong','Optimize for 3-D printing'));
  const targetLabel=create('label','Print triangle target'),target=create('input'),targetValue=create('output');target.type='range';target.min=10000;target.max=2000000;target.step=10000;target.value=localStorage['studio-print-target-'+scope]||200000;
  const printUpdate=()=>{targetLabel.hidden=!printToggle.checked;targetValue.textContent=Number(target.value).toLocaleString()+' triangles';target.setAttribute('aria-valuetext',targetValue.textContent)};

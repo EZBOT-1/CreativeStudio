@@ -77,6 +77,11 @@ _live_backend_status=BackendStatus()
 service_processes = {}
 
 
+from vram_release import VramManager
+gpu_tasks.memory_manager=VramManager(APP_DIR,lambda port:service_processes.get(port),
+    extra_busy=lambda:bool(globals().get('state',{}).get('running')))
+
+
 
 service_gpu_environment = {}
 
@@ -129,6 +134,9 @@ def start_service(port, args, cwd, extra_env=None):
     logs=APP_DIR/'logs';logs.mkdir(parents=True,exist_ok=True)
 
 
+
+    from worker_environment import isolated_python_environment
+    env=isolated_python_environment(env)
 
     with (logs/f'engine-{port}.log').open('a',encoding='utf-8') as output:
 
@@ -2956,6 +2964,22 @@ class Api(TrainingStudioApi):
             rows.append(dict(id='custom:'+profile['id'],name=profile['name'],installed=bool(profile.get('check',{}).get('ok')) if profile.get('check') else False,action='custom',path=profile.get('folder',profile['url']),detail=profile['url'],models=[dict(name=m,installed=True,status='Server listed') for m in (profile.get('check') or {}).get('models',[])]+[dict(name=m['model'],installed=m.get('phase')=='ready',status=m.get('phase','')) for m in profile.get('bindings',[])]))
         return {'rows':rows,'scanning':detected['scanning']}
 
+    def models_backend_health(self,ident):
+        from backend_diagnostics import describe, available_logs
+        if not isinstance(ident,str) or len(ident)>1500:
+            raise ValueError('Choose a listed backend.')
+        row=next((row for row in self.models_backend_rows()['rows'] if row['id']==ident),None)
+        if row is None:raise ValueError('Refresh your backend list and choose a listed backend.')
+        return {**describe(row,_live_backend_status.snapshot()),'logs':available_logs(APP_DIR)}
+
+    def backend_diagnostic_sources(self):
+        from backend_diagnostics import available_logs
+        return available_logs(APP_DIR)
+
+    def backend_diagnostic_log(self,source):
+        from backend_diagnostics import read_log
+        return read_log(APP_DIR,source)
+
     def models_backend_folder(self):
         from backend_manager import inspect_folder
         value=self.chat_pick_project_folder()
@@ -3561,6 +3585,7 @@ class Api(TrainingStudioApi):
 
 
             self.pixel_service=Pixel(APP_DIR,gpu_tasks,lambda:ready_engine(8188,'three'),name_asset,hardware)
+            gpu_tasks.memory_manager.pixel_process=lambda:self.pixel_service.process
 
 
 
@@ -5877,33 +5902,88 @@ class Api(TrainingStudioApi):
 
 
 
-    def _chat(self,kind='chat'):
+    def _chat_route_guard(self):
+        # One process-wide initialization lock avoids two Chat instances for one record.
+        return self.__dict__.setdefault('_shared_chat_lock',threading.RLock())
 
+    def _new_chat_service(self,kind,restore=True):
+        from chat_service import Chat
+        return Chat(APP_DIR,gpu_tasks,self._catalog(),start_services,kind,lambda key:self._custom_backends().local_chat_target(key),restore=restore,restore_phone=False,remember_phone=kind=='phone')
 
-
+    def _base_chat(self,kind):
         if kind not in ('chat','code','workflow','phone'):raise ValueError('Choose a known chat workspace.')
-
-
-
         name=kind+'_service'
+        with self._chat_route_guard():
+            if not hasattr(self,name):
+                service=self._new_chat_service(kind,restore=kind!='phone');setattr(self,name,service)
+                if kind=='phone':
+                    from phone_chat_history import saved_selection,rows
+                    known,ident=saved_selection(service.history)
+                    if not known:
+                        saved=rows(service.history);ident=saved[0]['id'] if saved else None
+                    if ident:self.phone_service=self._shared_record(ident,phone=True)
+            return getattr(self,name)
 
+    def _chat(self,kind='chat'):
+        if kind=='chat':
+            shared=getattr(self,'desktop_shared_chat',None)
+            if shared is not None:return shared
+        return self._base_chat(kind)
 
+    def _shared_record(self,ident,phone=False):
+        from phone_chat_history import _ident,rows
+        history=self._base_chat('chat').history
+        if ident is None:return self._new_chat_service('phone' if phone else 'chat',restore=False)
+        _ident(ident);record_kind=history.conversation_kind(ident)
+        if record_kind not in ('chat','phone'):raise ValueError('Choose an existing saved Chat conversation.')
+        for existing in (getattr(self,'phone_service',None),getattr(self,'desktop_shared_chat',None),getattr(self,'chat_service',None)):
+            if existing is not None and existing.active==ident:
+                if not phone and existing.phone_project_unloaded:
+                    if existing.select(ident)!='Ready':raise ValueError('Wait for the current phone response before opening desktop project tools.')
+                return existing
+        service=self._new_chat_service(record_kind,restore=False);service.remember_phone=False
+        if service.select(ident,load_project=not phone)!='Ready':raise ValueError('Could not open the saved conversation.')
+        return service
 
-        if not hasattr(self,name):
+    def _select_chat_record(self,ident,kind):
+        with self._chat_route_guard():
+            current=self._chat(kind)
+            if current.state['running'] or getattr(current,'creative_job',None):return 'Stop the current response before switching chats.'
+            if kind=='phone':
+                from phone_chat_history import remember_selection
+                target=self._shared_record(ident,phone=True)
+                current.remember_phone=False;target.remember_phone=True
+                self.phone_service=target;remember_selection(target.history,ident)
+                return 'Ready'
+            if kind=='chat':
+                ordinary=self._base_chat('chat')
+                if ident is not None:
+                    target=self._shared_record(ident)
+                    if target.kind=='phone':self.desktop_shared_chat=target
+                    else:self.chat_service=target;self.desktop_shared_chat=None
+                    return 'Ready'
+                if ordinary is getattr(self,'phone_service',None):self.chat_service=self._new_chat_service('chat',restore=False)
+                else:
+                    result=ordinary.select(None)
+                    if result!='Ready':return result
+                    ordinary.unsaved_model=None
+                self.desktop_shared_chat=None;return 'Ready'
+            return current.select(ident)
 
-
-
-            from chat_service import Chat
-
-
-
-            setattr(self,name,Chat(APP_DIR,gpu_tasks,self._catalog(),start_services,kind,lambda key:self._custom_backends().local_chat_target(key)))
-
-
-
-        return getattr(self,name)
-
-
+    def chat_model_preference(self,conversation,model,kind='chat'):
+        import re
+        from phone_model_inventory import identifier
+        if kind not in ('chat','phone') or not isinstance(model,str) or not (model in ('llm','studio:assistant') or identifier(model) and (model.startswith('ollama:') or kind=='chat' and model.startswith('openai-local:'))):raise ValueError('Choose a supported model.')
+        service=self._chat(kind)
+        with service.lock:
+            if conversation!=service.active:raise ValueError('Chat changed before model selection. Choose the model again.')
+            if kind=='phone' and model!='llm':
+                from chat_model_registry import ASSISTANT_TAG
+                installed=self.ollama_catalog_installed()
+                if model=='studio:assistant' and ASSISTANT_TAG not in installed or model!='studio:assistant' and model not in {'ollama:'+tag for tag in installed}:raise ValueError('Choose an installed local model.')
+            if service.active:service.history.set_conversation_model(service.active,model)
+            else:service.unsaved_model=model
+            return {'conversation':conversation,'model':model}
 
     def _design(self):
 
@@ -6193,7 +6273,29 @@ class Api(TrainingStudioApi):
 
 
 
-        options=settings or {}
+        options=dict(settings or {})
+        if kind in ('chat','phone') and service.active is None and isinstance(model,str) and (model in ('llm','studio:assistant') or model.startswith('ollama:') or kind=='chat' and model.startswith('openai-local:')):service.unsaved_model=model
+        if kind=='phone' and service.kind=='chat':
+            # Remote continuation of an existing desktop record is local text only.
+            from chat_model_registry import ASSISTANT_PROFILE,ASSISTANT_TAG
+            installed=self.ollama_catalog_installed() if model not in ('llm','auto',None,'') else ()
+            if model==ASSISTANT_PROFILE and ASSISTANT_TAG not in installed or model not in ('llm','auto',None,'',ASSISTANT_PROFILE) and model not in {'ollama:'+tag for tag in installed}:raise ValueError('Choose an installed local model.')
+            if attachments or options.get('media_ids') or retry or online not in (None,False,'off'):raise ValueError('This desktop chat supports local text only on your phone.')
+            return service.send(text,'llm' if model in ('auto',None,'') else model,approved,False,settings=options,phone_plain=True)
+        if kind=='chat' and service.kind=='phone':
+            # Shared phone chats use the local-only phone engine and cannot open desktop-only files or projects.
+            if attachments or options.get('media_ids') or online not in (None,False,'off'):
+                raise ValueError('Shared phone chat supports local text. Use a desktop-only chat for desktop attachments or online tools.')
+            from chat_model_registry import ASSISTANT_PROFILE,ASSISTANT_TAG
+            installed=self.ollama_catalog_installed() if model not in ('llm','auto',None,'') else ()
+            if model==ASSISTANT_PROFILE and ASSISTANT_TAG not in installed or model not in ('llm','auto',None,'',ASSISTANT_PROFILE) and model not in {'ollama:'+tag for tag in installed}:
+                raise ValueError('Choose an installed local model for this shared conversation.')
+            model='llm' if model in ('auto',None,'') else model
+            return service.send(text,model,approved,False,settings={'project_mode':'chat','creative_mode':'chat','reasoning_effort':options.get('reasoning_effort',0)},retry=retry)
+        from chat_auto_router import project_turn_mode
+        effective_project_text=text if retry is not True else next((m.get('content','') for m in reversed(service.messages) if m.get('role')=='user'),text)
+        options['project_mode']=project_turn_mode(effective_project_text,options.get('project_mode','chat'),bool(service.project))
+        settings=options
 
 
 
@@ -7402,7 +7504,8 @@ class Api(TrainingStudioApi):
 
 
 
-    def chat_status(self,kind='chat'):return self._chat(kind).snapshot()
+    def chat_status(self,kind='chat'):
+        service=self._chat(kind);return {**service.snapshot(),'shared_phone':kind=='chat' and service.kind=='phone'}
 
 
 
@@ -8562,7 +8665,7 @@ class Api(TrainingStudioApi):
 
 
 
-    def chat_clear(self,kind='chat'):return self._chat(kind).clear()
+    def chat_clear(self,kind='chat'):return self._select_chat_record(None,kind)
 
 
 
@@ -8570,13 +8673,15 @@ class Api(TrainingStudioApi):
 
         service=self._chat(kind)
 
-        ordinary=service.list()
-
+        ordinary=self._base_chat('chat').list() if kind=='chat' else service.list()
         if kind!='chat':return ordinary
 
         from phone_chat_history import rows
 
-        return ordinary+rows(service.history)
+        merged={row['id']:row for row in ordinary+rows(service.history)}
+        with service.history.connection() as db:
+            order=db.execute("SELECT id FROM conversations WHERE kind IN ('chat','phone') ORDER BY pinned DESC,updated DESC,rowid DESC").fetchall()
+        return [merged[ident] for ident, in order if ident in merged]
 
 
 
@@ -8589,20 +8694,8 @@ class Api(TrainingStudioApi):
 
 
     def chat_phone_continue(self,ident):
-
-        from phone_chat_history import continue_on_pc
-
-        service=self._chat('chat')
-
-        with service.lock:
-
-            if service.state['running'] or getattr(service,'creative_job',None):
-
-                raise ValueError('Wait for the current desktop Chat task to finish.')
-
-            return service.select(continue_on_pc(service.history,ident,self._generated_asset))
-
-
+        # Backward-compatible entry point now selects the original record.
+        return self.chat_select(ident,'chat')
 
     def game_starter_detect(self):
 
@@ -8848,6 +8941,11 @@ class Api(TrainingStudioApi):
 
 
 
+        if kind=='chat' and self._chat(kind) is getattr(self,'phone_service',None) and self._chat(kind).kind=='chat' and action=='open':
+            if self.chat_clear(kind)!='Ready':raise ValueError('Stop the current response before switching chats.')
+        if kind=='chat' and self._chat(kind).kind=='phone':
+            if action!='open':raise ValueError('Start a desktop-only chat to manage projects.')
+            if self.chat_clear(kind)!='Ready':raise ValueError('Stop the current response before switching chats.')
         return self._chat(kind).named_project(action,ident,name,folder)
 
 
@@ -9160,6 +9258,7 @@ class Api(TrainingStudioApi):
 
 
 
+        if kind=='chat' and service.kind=='phone':return {'files':[],'errors':['Use a desktop-only chat to attach desktop files and folders.']}
         results={'files':[],'errors':[]}
 
 
@@ -9232,6 +9331,7 @@ class Api(TrainingStudioApi):
 
 
 
+        if kind=='chat' and self._chat(kind).kind=='phone':raise ValueError('Use a desktop-only chat to attach desktop files.')
         return self._chat(kind).add_attachment(name,base64.b64decode(data,validate=True))
 
 
@@ -9512,6 +9612,7 @@ class Api(TrainingStudioApi):
 
 
 
+        if kind=='chat' and self._chat(kind).kind=='phone':raise ValueError('Use the paired phone or a desktop-only chat for this creative action.')
         return self._chat_start_generation(action,prompt,image_id,kind,mesh_model,artifact_url,image_model=image_model,
 
 
@@ -9525,6 +9626,7 @@ class Api(TrainingStudioApi):
 
 
     def _chat_start_generation(self, action, prompt, image_id=None, kind='chat', mesh_model=None, artifact_url=None, response=None, confirmed_image=None,image_model=None,media_model=None,voice_reference=None,voice_instruction='',texture_options=None,preparation_only=False):
+        if kind=='chat' and self._chat(kind).kind=='phone':raise ValueError('Use the paired phone or a desktop-only chat for this creative action.')
 
 
 
@@ -10463,15 +10565,17 @@ class Api(TrainingStudioApi):
 
 
 
-    def chat_select(self,ident,kind='chat'):return self._chat(kind).select(ident)
+    def chat_select(self,ident,kind='chat'):return self._select_chat_record(ident,kind)
 
 
 
-    def chat_delete(self,ident,kind='chat'):return self._chat(kind).delete(ident)
+    def chat_delete(self,ident,kind='chat'):
+        if kind=='chat' and getattr(getattr(self,'phone_service',None),'active',None)==ident:raise ValueError('Switch to a different chat on the phone before deleting this shared conversation.')
+        return self._base_chat(kind).delete(ident) if kind=='chat' else self._chat(kind).delete(ident)
 
 
 
-    def chat_organize(self,ident,title=None,pinned=None,kind='chat'):return self._chat(kind).organize(ident,title,pinned)
+    def chat_organize(self,ident,title=None,pinned=None,kind='chat'):return self._base_chat(kind).organize(ident,title,pinned) if kind=='chat' else self._chat(kind).organize(ident,title,pinned)
 
 
 
@@ -10906,6 +11010,13 @@ class Api(TrainingStudioApi):
     def hardware_state(self):return hardware.snapshot()
 
 
+    def free_vram(self):
+        from vram_release import ACTIVE,blocked_result
+        if any(row.get('status') in ACTIVE for row in self.tasks()):
+            return blocked_result('A task is running or queued. Wait for it to finish before freeing VRAM.')
+        return gpu_tasks.release_idle_memory()
+
+
 
     def model_storage_location(self):
 
@@ -10958,6 +11069,26 @@ class Api(TrainingStudioApi):
         return choose(APP_DIR,folder)
 
 
+
+    def external_model_sources(self):
+        from external_model_sources import rows
+        return rows(APP_DIR)
+
+    def external_model_source_add(self,kind):
+        from external_model_sources import add
+        selected=webview.windows[0].create_file_dialog(webview.FileDialog.FOLDER)
+        if not selected:return None
+        return add(APP_DIR,selected[0] if isinstance(selected,(list,tuple)) else selected,kind)
+
+    def external_model_source_remove(self,ident,approved=False):
+        if approved is not True:raise PermissionError('Confirm disconnecting the source. Existing files are kept.')
+        from external_model_sources import remove
+        remove(APP_DIR,ident)
+        return self.external_model_sources()
+
+    def external_model_source_scan(self):
+        from external_model_sources import scan_catalog
+        return scan_catalog(APP_DIR)
 
     def dashboard_resources(self):
 
@@ -13797,6 +13928,8 @@ class Api(TrainingStudioApi):
 
 
 
+                        from external_model_sources import seed_ollama
+                        seed_ollama(APP_DIR,store,row['tag'],event,progress,limit=row['bytes'],verified_layers=current.get('verified_layers'))
                         pull_with_resume_repair(OLLAMA,row['tag'],event,progress,store)
 
 
@@ -16849,7 +16982,12 @@ class Api(TrainingStudioApi):
 
 
 
-        if row['key'] in {'chat','code'}:return self.chat_cancel(row['key'])
+        if row['key'] in {'chat','code'}:return self._base_chat(row['key']).cancel()
+        if row['key']=='phone':
+            for service in (self._base_chat('phone'),getattr(self,'desktop_shared_chat',None)):
+                if service is not None and service.event is row['event']:return service.cancel()
+            row['event'].set();gpu_tasks.cancel_queued(row['key'],row['event'])
+            return 'Stopping the response.'
 
 
 

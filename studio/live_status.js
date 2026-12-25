@@ -124,6 +124,32 @@
  const memoryLevel=value=>value>=90?'critical':value>=80?'warning':'';
  summary.append(title,overview);disclosure.append(summary,status);
  header.insertBefore(disclosure,header.querySelector('.studio-header-tools'));
+ // Compact, accessible action in the header. Keep the result in the
+ // hardware disclosure, not an obstructing toast or invented GB count.
+ const release=e('button',null,'studio-model-alerts studio-free-vram');
+ release.type='button';release.title='Free VRAM (idle Creative Studio engines)';
+ release.setAttribute('aria-label','Free VRAM');
+ release.style.flex='none';release.style.padding='6px 10px';
+ const glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ glyph.setAttribute('viewBox','0 0 24 24');glyph.setAttribute('aria-hidden','true');
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('d','M5 7h14v10H5z M9 4v3 M15 4v3 M9 17v3 M15 17v3 M8 12h3m2 0h3');
+ glyph.append(path);release.append(glyph);
+ const releaseLabel=e('span','Free VRAM');
+ release.append(releaseLabel);
+ const updateReleaseLabel=()=>{releaseLabel.hidden=innerWidth<1100||document.querySelector('main').clientWidth<780};
+ new ResizeObserver(updateReleaseLabel).observe(document.querySelector('main'));updateReleaseLabel();
+ header.querySelector('.studio-header-tools').prepend(release);
+ const releaseStatus=e('p','Release cached models after tasks finish.','studio-vram-release-status');
+ releaseStatus.setAttribute('role','status');releaseStatus.style.cssText='margin:4px 0 0;font-size:12px;line-height:1.4;overflow-wrap:anywhere';
+ status.append(releaseStatus);
+ release.onclick=async()=>{
+  if(release.disabled)return;
+  release.disabled=true;disclosure.open=true;releaseStatus.textContent='Checking idle local engines...';
+  try{const result=await pywebview.api.free_vram();releaseStatus.textContent=result?.message||'Could not verify memory release.'}
+  catch{releaseStatus.textContent='Could not check idle engines. Try again after tasks finish.'}
+  finally{release.disabled=false}
+ };
  document.addEventListener('pointerdown',event=>{
   if(disclosure.open&&!event.composedPath().includes(disclosure))disclosure.open=false;
  },true);

@@ -49,7 +49,7 @@ def in_image_stage(state):
 
 class GPUQueue:
     def __init__(self):
-        self.pending=deque();self.records=[];self.condition=threading.Condition();self.active=None;self.on_complete=None
+        self.pending=deque();self.records=[];self.condition=threading.Condition();self.active=None;self.on_complete=None;self.memory_manager=None
         threading.Thread(target=self._worker,daemon=True).start()
     def submit(self,key,title,fn,state,event,resource="gpu"):
         continuation=mesh_continuation.get()
@@ -74,6 +74,20 @@ class GPUQueue:
         return record['id']
     def snapshot(self,*,visible_only=False):
         from task_timing import snapshot
+        import math
+        def token_usage(state):
+            source=state.get('usage')
+            if not isinstance(source,dict):source={}
+            out={}
+            for key in ('prompt_tokens','generated_tokens','total_tokens'):
+                value=source.get(key)
+                if type(value) is int and 0<=value<=2**53-1:out[key]=value
+            if 'total_tokens' not in out and 'prompt_tokens' in out and 'generated_tokens' in out:
+                total=out['prompt_tokens']+out['generated_tokens']
+                if total<=2**53-1:out['total_tokens']=total
+            rate=source.get('tokens_per_second',state.get('tokens_per_second'))
+            if type(rate) in (int,float) and math.isfinite(rate) and 0<=rate<=1_000_000:out['tokens_per_second']=rate
+            return out or None
         with self.condition:
             records=[record for record in self.records
                      if not visible_only or record['state'].get('task_panel_visible',True)]
@@ -84,6 +98,7 @@ class GPUQueue:
                      **{key:r['state'].get(key) for key in ('model_load_file','model_load_bytes','model_load_total_bytes','model_load_phase')},
                      'downloaded_bytes':r['state'].get('downloaded_bytes'),'total_download_bytes':r['state'].get('total_download_bytes'),
                      'transfer_bytes_per_second':timing.get('transfer_bytes_per_second'),
+                     'usage':token_usage(r['state']),
                      'files_completed':timing.get('files_completed'),'files_total':timing.get('files_total'),
                      'runtime_steps_completed':timing.get('runtime_steps_completed'),'runtime_steps_total':timing.get('runtime_steps_total'),
                      'eta':timing.get('eta') or timing.get('total_eta') or timing.get('stage_eta'),
@@ -92,15 +107,46 @@ class GPUQueue:
                      'production':r['state'].get('production_plan'),'measurements':r['state'].get('production_measurements'),
                      'result_kind':'model' if r['state'].get('preview_model') or str(r['state'].get('result','')).lower().endswith('.glb') else None,
                      'started_at':r['state'].get('started_at',0),'finished_at':r['state'].get('finished_at',0)} for r in records[-15:] for timing in (snapshot(r['state']),)]
-    def cancel_queued(self,key):
+    def cancel_queued(self,key,event=None):
         with self.condition:
             for record in list(self.pending):
-                if record['key']==key:
+                if record['key']==key and (event is None or record['event'] is event):
                     record['event'].set();self.pending.remove(record);record['state'].update(running=False,queued=False,message='Queued task canceled.',finished_at=time.time());record['state']=dict(record['state']);record['status']='canceled';return True
         return False
     def clear_finished(self):
         with self.condition:
             before=len(self.records);self.records=[r for r in self.records if r['status'] in {'queued','running'}];return before-len(self.records)
+    def release_idle_memory(self):
+        from vram_release import ACTIVE,blocked_result
+        # Hold the submission barrier: no app job can start during a manual
+        # release and queued/background jobs are never displaced.
+        with self.condition:
+            if self.active is not None or any(r['status'] in ACTIVE for r in self.records):
+                return blocked_result('A task is running or queued. Wait for it to finish before freeing VRAM.')
+            if self.memory_manager is None:
+                return {'status':'unavailable','message':'Local VRAM management is not available.', 'engines':[]}
+            return self.memory_manager.release()
+
+    def _release_before_job(self,record):
+        from vram_release import ACTIVE,SERIALIZED,keep_for
+        if self.memory_manager is None or record.get('resource') not in SERIALIZED:
+            return
+        with self.condition:
+            # Pending serial tasks have not acquired the GPU. Background work
+            # is independent and may be using it (including CPU fallbacks).
+            if any(row is not record and row['status'] in ACTIVE and
+                   (row.get('resource') not in SERIALIZED or row['status'] != 'queued')
+                   for row in self.records):
+                return
+            if record['event'].is_set():
+                return
+            try:
+                result=self.memory_manager.release(keep_for(record),canceled=record['event'])
+                record['state']['idle_memory_release']=result['message']
+            except Exception:
+                # Releasing caches is an optimization, not a task prerequisite.
+                record['state']['idle_memory_release']='Idle memory release unavailable.'
+
     def _worker(self):
         while True:
             with self.condition:
@@ -123,13 +169,16 @@ class GPUQueue:
 
     def _run(self,record):
         state=record['state'];event=record['event']
-        if event.is_set():state.update(running=False,queued=False,message='Queued task canceled.',finished_at=time.time());record['status']='canceled';record['state']=dict(state);return
+        if event.is_set():
+            with self.condition:
+                state.update(running=False,queued=False,message='Queued task canceled.',finished_at=time.time());record['status']='canceled';record['state']=dict(state)
+                if self.active is record:self.active=None
+            return
         record['status']='running';state.update(queued=False,started_at=time.time(),message='Starting '+record['title'].lower()+'…')
         record_usage=None
         try:
-            # Both local engines share one GPU. Release idle weights before
-            # switching engines or starting a voice/music/rigging worker.
-            if record.get('resource','gpu')=='gpu':
+            # Wait for external Comfy jobs rather than interfering with them.
+            if record.get('resource','gpu') in {'gpu','local-llm','isolated-gpu'}:
                 import requests
                 for port in (8188,8190):
                     busy_since=None
@@ -146,12 +195,15 @@ class GPUQueue:
                                 from job_control import Cancelled
                                 raise Cancelled('Canceled while waiting for the local engine')
                             queue=requests.get(f'http://127.0.0.1:{port}/queue',timeout=5).json()
-                        if port==8190 or record['key'] not in ('image','three','assistant'):requests.post(f'http://127.0.0.1:{port}/free',json={'unload_models':True,'free_memory':True},timeout=10)
                     except (requests.RequestException,ValueError) as error:
                         if busy_since is not None:
                             raise RuntimeError(f'The local engine on port {port} stopped responding while busy. Retry once the other job finishes.') from error
                     finally:
                         state.pop('engine_wait_detail',None)
+            self._release_before_job(record)
+            if event.is_set():
+                from job_control import Cancelled
+                raise Cancelled()
             state.update(engine_waiting=False,timing_started_at=time.time())
             if state.get('production_plan'):
                 from production_workflows import track
@@ -182,7 +234,8 @@ class GPUQueue:
                 try:record_duration(state['timing_key'],max(0,time.time()-(state.get('timing_started_at') or state['started_at'])-state.get('timing_paused_seconds',0)))
                 except OSError:pass
             state.update(running=False,queued=False,engine_waiting=False,finished_at=time.time());record['state']=dict(state)
-            if self.active is record:self.active=None
+            with self.condition:
+                if self.active is record:self.active=None
             if self.on_complete:
                 try:self.on_complete()
                 except Exception:pass

@@ -60,7 +60,7 @@
   panel.engines={...names};if(multi)delete panel.engines.cas4;
   body.style.cssText='padding:12px 0';body.append(description);const seed=field(body,'Seed',42),tokens=field(body,'Maximum program tokens',8192);
   text.placeholder='Optional text prompt instead of images';text.oninput=changed;
-  const geometry=item('input'),row=item('label',' Geometry only');geometry.type='checkbox';row.prepend(geometry);
+  const geometry=item('input'),row=item('label',' Geometry only');geometry.type='checkbox';geometry.setAttribute('role','switch');row.prepend(geometry);
   body.append(text,row,editor);body.hidden=true;panel.append(body,window.shapeManagerButton());
   panel.selectModel=id=>{
    body.hidden=!panel.engines[id];const cas=id==='cas4';

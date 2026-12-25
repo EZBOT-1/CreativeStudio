@@ -647,3 +647,71 @@ body>.phone-reply-more-menu button{display:block;width:100%;flex:none;min-height
 .phone-generated-images{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 30px);overflow:auto;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:inherit}.phone-generated-images::backdrop{background:var(--phone-dim)}.phone-generated-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.phone-generated-images input{width:100%;box-sizing:border-box}.phone-generated-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;max-height:45dvh;overflow:auto;margin-top:12px}.phone-generated-grid button{display:grid;min-width:0;gap:6px;padding:6px}.phone-generated-grid img{width:100%;aspect-ratio:1;object-fit:contain}.phone-generated-grid span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .phone-upload-field{display:grid;gap:5px;margin:9px 0}.phone-upload-field>label{margin:0;font-weight:600}.phone-upload-field>input[type=file]{width:100%;min-width:0;box-sizing:border-box;white-space:normal}.phone-upload-field>button{justify-self:start;min-height:34px}.phone-upload-field .note{margin:0;overflow-wrap:anywhere}.phone-upload-field [hidden],#phone-transcript-result[hidden],#phone-studio-prompt-field[hidden]{display:none!important}#phone-transcript-result{margin-top:12px}#phone-transcript-text{width:100%;white-space:pre-wrap;resize:vertical}
+
+/* Compact, searchable local chat picker. */
+#workspace #chat-view #chat-model,#workspace #chat-view label[for=chat-model]{display:none}
+#workspace #chat-view #phone-model-trigger{display:inline-flex;gap:5px;max-width:58%;min-width:0;min-height:40px;overflow:hidden}
+#workspace #chat-view #phone-model-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#workspace #chat-view #phone-model-trigger svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+#phone-model-sheet{max-height:min(87dvh,720px)}
+#phone-model-sheet-items{flex:1;min-height:70px;align-content:start}
+#phone-chat-model-search{min-height:40px;font-size:16px}
+#phone-chat-model-note{margin:0;color:var(--accent)}
+.phone-chat-choice{display:flex;min-width:0;border-radius:10px;background:var(--phone-control);overflow:hidden;align-items:stretch}
+#phone-model-sheet .phone-chat-choice>.phone-model-sheet-row{flex:1;min-width:0;border-radius:0;min-height:43px;padding:7px 9px}
+#phone-model-sheet .phone-chat-choice>.phone-model-sheet-row:disabled{opacity:.85;color:inherit}
+.phone-chat-choice-name{min-width:0;flex:1;white-space:normal;overflow-wrap:anywhere}
+.phone-chat-choice-name small,.phone-chat-family-sub{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}
+.phone-chat-vram{white-space:nowrap;padding:4px 5px;font-size:.72rem;color:var(--accent);border:1px solid var(--line);border-radius:6px}
+.phone-chat-install{flex:0 0 auto;font-size:.72rem;min-height:43px;border-radius:0;padding:5px 8px}
+.phone-chat-group{margin:9px 3px 2px;font-size:.78rem;color:var(--muted)}
+#phone-model-sheet .phone-model-check{display:none}#phone-model-sheet [aria-pressed=true] .phone-model-check{display:inline}
+#phone-model-sheet .phone-quant-panel{margin:0;padding:7px;gap:3px}#phone-model-sheet .phone-quant-panel>label>select{width:80%;max-width:100%;font-size:14px;min-height:36px}
+#phone-model-sheet .phone-quant-use{min-height:34px;padding:5px}#phone-model-sheet .phone-quant-detail{margin:0;font-size:.73rem}
+#phone-model-sheet .phone-quant-use[hidden]{display:none}
+
+/* Phone usability: searchable history, scoped output preview, real transfer and reconnect status. */
+.phone-history-search{display:flex;gap:5px;margin:8px 0 3px;align-items:center;min-width:0}.phone-history-search input{flex:1;min-width:0;width:100%;min-height:44px;font-size:16px}.phone-history-search button{flex:0 0 44px;min-width:44px;min-height:44px;padding:0}
+.phone-transfer-detail{font-size:.78rem;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+#connection-label[data-connection=reconnecting]{color:var(--phone-fg);background:var(--phone-control);border-color:var(--accent)}
+@media(max-width:580px){.bar:has(#open-phone-tasks:not([hidden])) #connection-label[data-connection=reconnecting]:after{content:'Retrying';font-size:.72rem}}
+@media(max-width:370px){.bar:has(#open-phone-tasks:not([hidden])) #connection-label[data-connection=reconnecting]:after{content:''}#connection-label[data-connection=reconnecting]{background:var(--accent)!important}}
+.phone-image-enlarge{display:block;width:100%;height:auto;max-width:100%;padding:0;border:0;background:transparent;cursor:zoom-in;overflow:hidden}.phone-image-enlarge img{display:block;width:100%;height:auto;margin:0}
+.phone-output-preview{width:min(700px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--surface);color:var(--phone-fg);border:1px solid var(--line);border-radius:16px;padding:12px}.phone-output-preview::backdrop{background:var(--phone-dim)}.phone-output-preview h2{min-width:0;overflow-wrap:anywhere;font-size:1rem}.phone-output-preview img{display:block;width:100%;height:auto;max-height:65dvh;object-fit:contain;margin:10px auto}.phone-output-preview .file-link{display:flex;min-height:44px;justify-content:center;align-items:center}
+
+.phone-token-usage{font-size:.76rem;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}#phone-shared-chat-note{font-size:.76rem;color:var(--muted);margin:0 8px 4px}
+/* Native switches: preserve checkbox form, keyboard, and accessibility behavior.
+   Only explicit role=switch preferences get a track; selections and approvals stay checks. */
+input[type=checkbox][role=switch]{
+ -webkit-appearance:none!important;appearance:none!important;
+ box-sizing:border-box!important;width:42px!important;height:24px!important;
+ min-width:42px!important;max-width:42px!important;min-height:24px!important;
+ max-height:24px!important;flex:0 0 42px!important;padding:0!important;
+ margin:0!important;vertical-align:middle;align-self:center;justify-self:start;
+ border:1px solid color-mix(in srgb,var(--muted,#8a8b93) 55%,var(--line,#65666d))!important;
+ border-radius:999px!important;
+ background-color:color-mix(in srgb,var(--muted,#8a8b93) 38%,var(--panel,var(--surface,#292a30)))!important;
+ background-image:radial-gradient(circle at center,#fff 0 7.5px,#e6e6e9 8px,rgba(0,0,0,.22) 8.5px,transparent 9.5px)!important;
+ background-size:20px 20px!important;background-repeat:no-repeat!important;
+ background-position:1px center!important;
+ cursor:pointer;transition:background-color .16s ease,border-color .16s ease,background-position .16s cubic-bezier(.2,.75,.25,1);
+}
+input[type=checkbox][role=switch]:checked{
+ background-color:var(--accent,#a694ff)!important;border-color:var(--accent,#a694ff)!important;
+ background-position:calc(100% - 1px) center!important
+}
+input[type=checkbox][role=switch]:disabled{opacity:.53;cursor:not-allowed}
+input[type=checkbox][role=switch]:focus-visible{outline:2px solid var(--accent,#a694ff);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){input[type=checkbox][role=switch]{transition:none!important}}
+@media(forced-colors:active){
+ input[type=checkbox][role=switch]{
+  forced-color-adjust:none;background-color:ButtonFace!important;border-color:ButtonText!important;
+  background-image:radial-gradient(circle at center,ButtonText 0 8px,transparent 9px)!important
+ }
+ input[type=checkbox][role=switch]:checked{background-color:Highlight!important;border-color:HighlightText!important;background-image:radial-gradient(circle at center,HighlightText 0 8px,transparent 9px)!important}
+ input[type=checkbox][role=switch]:focus-visible{outline-color:Highlight}
+}
+
+/* The visible phone row retains a 44px tap area for the native control. */
+.remember-option:has(>input[role=switch]){min-height:44px;align-items:center;gap:10px;cursor:pointer}
+.remember-option>input[role=switch]{width:46px!important;min-width:46px!important;max-width:46px!important;flex-basis:46px!important;height:26px!important;min-height:26px!important;max-height:26px!important}

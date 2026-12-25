@@ -652,9 +652,34 @@ class PhoneServer:
             self._forget_file(ident)
             return None
 
+    def _phone_task_scope(self):
+        # Dismissal is a paired view preference, not desktop administration.
+        # Only known phone category records and observed owned creative jobs qualify.
+        if getattr(self,'_phone_task_scope_token',None)!=self.session:
+            self._phone_task_scope_token=self.session;self._phone_owned_tasks=set();self._phone_dismissed_tasks=set()
+        if self.session is None:return set(),set()
+        owned=self._phone_owned_tasks;dismissed=self._phone_dismissed_tasks
+        try:
+            record=getattr(self.api._chat(KIND),'creative_job',None)
+            if isinstance(record,dict) and isinstance(record.get('id'),str) and len(owned)<2048:owned.add(record['id'])
+        except (AttributeError,ValueError,RuntimeError):pass
+        return owned,dismissed
+
+    @staticmethod
+    def _phone_clearable_task(row,owned):
+        ident=row.get('id');section=str(row.get('section','')).split(':',1)[0]
+        return isinstance(ident,str) and bool(ident) and row.get('status') in ('finished','failed','canceled') and (section in ('phone','phone-workflow') or ident in owned)
+
+    def clear_phone_finished_tasks(self):
+        owned,dismissed=self._phone_task_scope();rows=self.api.tasks();before=len(dismissed)
+        for row in rows:
+            if isinstance(row,dict) and self._phone_clearable_task(row,owned) and len(dismissed)<2048:dismissed.add(row['id'])
+        return len(dismissed)-before
+
     def task_summary(self):
         from phone_eta import task_eta
         result=[]
+        owned,dismissed=self._phone_task_scope()
         # Desktop hints may include private names, prompts, paths, outputs, and
         # full errors. Do not expose those to a paired phone via this view.
         for row in self.api.tasks():
@@ -663,13 +688,15 @@ class PhoneServer:
             status=row.get('status')
             if status not in ('queued','running','finished','failed','canceled'):
                 continue
+            clearable=self._phone_clearable_task(row,owned)
+            if clearable and row.get('id') in dismissed:continue
             section=str(row.get('section','')).split(':',1)[0]
-            title=TASK_GROUPS.get(section,'Creative Studio job')
+            title=TASK_GROUPS.get(section,'Phone chat' if section=='phone' else 'Creative Studio job')
             value=row.get('percent')
             progress=round(value) if type(value) in (float,int) and 0<=value<=100 else None
             when=row.get('started_at')
             started=when if type(when) in (float,int) and 0<when<=time.time()+3600 else 0
-            result.append({'category':title,'status':status,'percent':progress,'started_at':started,**task_eta(self.phone_eta,row,section,progress,started)})
+            result.append({'category':title,'status':status,'percent':progress,'started_at':started,'phone_clearable':clearable,**task_eta(self.phone_eta,row,section,progress,started)})
         result.sort(key=lambda r:(r['status'] in ('running','queued'),r['started_at']),reverse=True)
         return result[:TASK_LIMIT]
 
@@ -703,9 +730,14 @@ class PhoneServer:
 
     def state(self):
         state = self.api.chat_status(KIND)
+        from phone_chat_history import safe_phone_text
+        from phone_eta import safe_token_usage
+        desktop_origin=self.api._chat(KIND).kind=='chat' if hasattr(self.api._chat(KIND),'kind') else False
         messages = []
         for message in state.get('messages', []):
             row = {key: message[key] for key in ('role', 'content', 'creation') if key in message}
+            if desktop_origin:
+                row['content']=safe_phone_text(row.get('content'));row.pop('creation',None)
             # History.append stores the actual message creation time. Never
             # infer a timestamp from conversation updated time or message order.
             stamp=message.get('created_at')
@@ -714,6 +746,8 @@ class PhoneServer:
             work=message.get('work_seconds')
             if row.get('role')=='assistant' and type(work) in (int,float) and 0<=work<31536000:
                 row['work_seconds']=work
+            metrics=safe_token_usage(message.get('usage'));
+            if metrics:row['usage']=metrics
             if row.get('role')=='assistant' and message.get('response_model') and isinstance(message.get('model_attribution'),str):
                 row['model_attribution']=message['model_attribution'][:160]
             if row.get('creation'):
@@ -721,7 +755,7 @@ class PhoneServer:
             # Stored phone input attachments have safe names/kinds in
             # message metadata; never send private paths or base64 source data
             # back through the state poll. Generated outputs use ticketed files.
-            if row.get('role')=='user' and isinstance(message.get('media'),list):
+            if not desktop_origin and row.get('role')=='user' and isinstance(message.get('media'),list):
                 from phone_model_inventory import label
                 media=[]
                 for item in message['media'][:6]:
@@ -757,13 +791,13 @@ class PhoneServer:
                  and not working.get('queued') and not working.get('paused') else None)
         active=state.get('active')
         active=active if isinstance(active,str) and re.fullmatch('[0-9a-f]{32}',active) else None
-        return {'active_chat':active,'messages':messages, 'partial':state.get('partial',''),
+        return {'active_chat':active,'desktop_origin':desktop_origin,'chat_model':('desktop-only' if str(state.get('chat_model','')).startswith('openai-local:') else state.get('chat_model')),'messages':messages, 'partial':('' if state.get('project') and state.get('running') and not state.get('phone_plain') else safe_phone_text(state.get('partial',''))) if desktop_origin else state.get('partial',''),
                 'chat_work_elapsed_seconds':elapsed,
                 'active_task_count':self.active_task_count(),
                 'image_progress':image_eta(self.phone_eta,creative,self.image_progress(creative, bool(tracker and tracker.session==self.session and getattr(tracker,'cancel_requested',False)))),
                 'running':bool(state.get('running') or creative.get('running')),
                 'creative_running':bool(creative.get('running')), 'cancel_pending':cancel_pending,
-                'status':note or (creative.get('message') if creative.get('running') or not state.get('running') and creative else state.get('message')),
+                'usage':safe_token_usage(state.get('usage'),state.get('tokens_per_second')),'status':note or (creative.get('message') if creative.get('running') or not state.get('running') and creative else state.get('message')),
                 'workflows':{'running':bool(workflow.get('running')), 'status':workflow.get('message'), 'artifact':result}}
 
     def workflows(self):
@@ -909,7 +943,7 @@ class PhoneServer:
         service=self.api._chat(KIND)
         with service.lock:
             from phone_chat_history import rows
-            return {'active':service.active,'chats':[{'id':row['id'],'title':label(row['title'],'Phone chat')} for row in rows(service.history)][:250]}
+            return {'active':service.active,'chats':[{'id':row['id'],'title':label(row['title'],'Saved chat'),'source':row.get('source','phone')} for row in rows(service.history,include_desktop=True)][:250]}
 
     def available_vision_models(self):
         # Native vision capability is verified by the installed Ollama adapter.
@@ -985,12 +1019,14 @@ class PhoneServer:
         ready.add(chat,'chat','model')
         ready.add(actions['vision']['model'],'vision','model')
         items,counts=inventory([*desktops,*rows],ready)
+        items=[item for item in items if item['status']=='ready'];counts={key:sum(item['status']==key for item in items) for key in ('ready','desktop-only','setup-required','unavailable')};counts.update(installed=len(items),total=len(items))
         from phone_model_inventory import quantization_metadata,effort_metadata
         installed_ids={r['id'] for r in chat}
         quantizations=[]
         for row in self.api.chat_model_options():
             if not isinstance(row,dict) or not (meta:=quantization_metadata(row)):continue
             ident=row.get('id')
+            if ident not in installed_ids:continue
             quantizations.append({**meta,**(effort_metadata(row) if ident in installed_ids else {}),'id':ident if ident in installed_ids else None,
                                   'installed':ident in installed_ids,'installable':False})
         return {'rows':items,'counts':counts,'actions':actions,'chat_quantizations':quantizations}
@@ -1096,13 +1132,13 @@ class PhoneServer:
             if image_id:
                 self.api.chat_remove_attachment(image_id, KIND)
 
-    def available_chat_models(self):
+    def available_chat_models(self,model_rows=None):
         from chat_model_registry import ASSISTANT_PROFILE, ASSISTANT_TAG, ASSISTANT_NAME, ASSISTANT_DESCRIPTION, display_model
         from phone_model_inventory import choice,identifier
         installed=sorted({tag for tag in self.api.ollama_catalog_installed()
                           if isinstance(tag,str) and identifier('ollama:'+tag)},key=str.casefold)
         ids={'ollama:'+tag for tag in installed}
-        model_rows=self.api.chat_model_options()
+        if model_rows is None:model_rows=self.api.chat_model_options()
         known={item['id']:item for row in model_rows if isinstance(row,dict)
                and row.get('id') in ids and (item:=choice(row))}
         out=[known.get('ollama:'+tag) or choice({'id':'ollama:'+tag,'name':display_model(tag)}) for tag in installed]
@@ -1111,6 +1147,38 @@ class PhoneServer:
             row=next((r for r in model_rows if isinstance(r,dict) and r.get('id')==ASSISTANT_PROFILE),{'id':ASSISTANT_PROFILE})
             out.append({'id':ASSISTANT_PROFILE,'name':ASSISTANT_NAME,'description':ASSISTANT_DESCRIPTION,**effort_metadata(row)})
         return out
+
+    def phone_chat_picker(self):
+        from phone_model_inventory import choice,identifier,label,quantization_metadata
+        from chat_model_registry import ASSISTANT_PROFILE,ASSISTANT_NAME,ASSISTANT_BYTES
+        rows=self.api.chat_model_options()
+        installed=self.available_chat_models(rows)
+        installed_ids={row['id'] for row in installed}
+        choices=[];variants=[];seen=set()
+        def metadata(row):
+            size=row.get('bytes');size=size if type(size) is int and 0<size<10**13 else 0
+            estimate=row.get('vram_estimate_bytes');estimate=estimate if type(estimate) is int and 0<estimate<10**13 else int(size*1.2+1.5*1024**3) if size else 0
+            return {'bytes':size,'vram_estimate_bytes':estimate,'fit':label(row.get('fit'),'Hardware fit not measured')}
+        for row in rows:
+            if not isinstance(row,dict):continue
+            ident=identifier(row.get('id'));key=identifier(row.get('key'));ready=ident in installed_ids
+            profile=row.get('profile') is True and key==ASSISTANT_PROFILE
+            if not (ready or row.get('installable') is True or profile or row.get('family')=='muse-glimmer-1.5'):continue
+            if meta:=quantization_metadata(row):
+                variants.append({**meta,'id':ident if ready else None,'installed':ready,'installable':row.get('installable') is True and not ready})
+                continue
+            if not key and not ident:continue
+            uid=ident if ready else key
+            if not uid or uid in seen:continue
+            seen.add(uid)
+            choices.append({'id':ident if ready else None,'key':key,'name':label(row.get('name')),'installed':ready,
+                'installable':row.get('installable') is True and not ready,'profile':profile,'status':'Installed' if ready else label(row.get('status'),'Not installed'),**metadata(row)})
+        if not any(row['profile'] for row in choices):
+            choices.insert(0,{'id':ASSISTANT_PROFILE if ASSISTANT_PROFILE in installed_ids else None,'key':ASSISTANT_PROFILE,'name':ASSISTANT_NAME,'installed':ASSISTANT_PROFILE in installed_ids,'installable':False,'profile':True,'status':'Installed' if ASSISTANT_PROFILE in installed_ids else 'Set up on PC',**metadata({'bytes':ASSISTANT_BYTES})})
+        for row in installed:
+            if row['id'] in seen or row['id']==ASSISTANT_PROFILE or quantization_metadata(row):continue
+            choices.append({'id':row['id'],'key':None,'name':row['name'],'installed':True,'installable':False,'profile':False,'status':'Installed',**metadata(row)})
+        return {'installed':installed,'choices':[row for row in choices if row['installed']][:1000],'chat_quantizations':[row for row in variants if row['installed']][:40]}
 
     def chat_with_phone_attachments(self,data,effort):
         # Only files explicitly included in this authenticated Send request; no client
@@ -1160,6 +1228,20 @@ class PhoneServer:
             for ident in ids:self.api.chat_remove_attachment(ident,KIND)
 
     def command(self, path, data):
+        if path=='/api/chat-model-preference':
+            if set(data)!={'conversation','model'}:raise ValueError('Choose a model for the selected chat.')
+            return self.api.chat_model_preference(data['conversation'],data['model'],KIND)
+        desktop_origin=getattr(self.api._chat(KIND),'kind',None)=='chat'
+        if desktop_origin and path in ('/api/generate','/api/image-edit','/api/voice-reference','/api/transcription'):raise ValueError('This desktop conversation supports local text only on your phone. Start a phone chat for creative tools and attachments.')
+        if desktop_origin and path=='/api/chat':
+            if 'phone_attachments' in data or data.get('creative_action','auto')!='auto':raise ValueError('This desktop conversation supports local text only on your phone.')
+            model=data.get('model','llm');text=data.get('text');effort=data.get('effort',0)
+            if not isinstance(text,str) or not text.strip() or len(text)>20000 or type(effort) is not int or not 0<=effort<=5:raise ValueError('Enter a message and choose a response effort.')
+            if model!='llm' and model not in {r['id'] for r in self.available_chat_models()}:raise ValueError('Choose an installed local model.')
+            return self.api.chat_send(text,model,approved=True,kind=KIND,settings={'project_mode':'chat','creative_mode':'chat','reasoning_effort':effort})
+        if path=='/api/phone-tasks-clear':
+            if data!={}:raise ValueError('Choose Clear finished phone tasks.')
+            return self.clear_phone_finished_tasks()
         if path == '/api/chat':
             effort=data.get('effort',0)
             if type(effort) is not int or not 0<=effort<=5:
@@ -1410,14 +1492,15 @@ class PhoneServer:
             from phone_chat_history import _ident,rows as saved_phone_rows
             if path=='/api/phone-chat-open':_ident(ident)
             service=self.api._chat(KIND)
-            with service.lock:
+            from contextlib import nullcontext
+            with (self.api._chat_route_guard() if hasattr(self.api,'_chat_route_guard') else service.lock):
                 status=self.api.chat_status(KIND)
                 if status.get('running') or (status.get('creative') or {}).get('running') or getattr(service,'creative_job',None) or self.template_api.template_status().get('running'):
                     raise ValueError('Wait for or stop the current phone task before switching chats.')
-                if ident is not None and ident not in {row['id'] for row in saved_phone_rows(service.history)}:
+                if ident is not None and ident not in {row['id'] for row in saved_phone_rows(service.history,include_desktop=True)}:
                     raise ValueError('Choose an existing saved phone chat.')
                 outcome=self.api.chat_select(ident,KIND) if ident is not None else self.api.chat_clear(KIND)
-                if outcome!='Ready' or service.active!=ident:
+                if outcome!='Ready' or self.api._chat(KIND).active!=ident:
                     raise ValueError('The chat could not be selected. Try again after the current response finishes.')
                 self.chat_image_intent.reset()
                 # Return the actual selected history atomically under the same
@@ -1602,7 +1685,7 @@ class PhoneServer:
                                 return self.json(401,AUTH_REQUIRED)
                             return self.json(200,companion.task_summary())
                     if url.path == '/api/capabilities':
-                        return self.json(200,{'chat':True,'chat_effort':True,'model_inventory':True,'generation':sorted(ACTIONS),'installed_workflows':True,'file_transcription':True,
+                        return self.json(200,{'chat':True,'chat_effort':True,'model_inventory':True,'chat_picker':True,'conversation_models':True,'generation':sorted(ACTIONS),'installed_workflows':True,'file_transcription':True,
                             'job_summary':'redacted','cancel':'phone jobs only','media':'ticketed phone outputs',
                             'phone_history':'separate','administration':False,'model_pref_scope':companion.model_pref_scope(),
                             'image_edit':companion.image_edit_actions(),**companion.direct_availability()})
@@ -1610,6 +1693,8 @@ class PhoneServer:
                         with companion.lock:
                             if not self.authorized():return self.json(401,AUTH_REQUIRED)
                             return self.json(200,companion.phone_chats())
+                    if url.path == '/api/chat-picker':
+                        return self.json(200,companion.phone_chat_picker())
                     if url.path == '/api/models':
                         return self.json(200,companion.available_chat_models())
                     if url.path == '/api/options':
@@ -1654,7 +1739,7 @@ class PhoneServer:
                         return self.json(403,{'error':'Send requests from the paired Creative Studio page.'})
                     if self.path not in {'/api/pair','/api/resume','/api/request-device','/api/claim-device'} and not self.authorized():
                         return self.json(401,AUTH_REQUIRED)
-                    limits={'/api/pair':512,'/api/resume':512,'/api/request-device':128,'/api/claim-device':128,'/api/forget':512,'/api/chat':33_000_000,'/api/new':1024,'/api/phone-chat-open':1024,'/api/phone-chat-new':1024,'/api/cancel':1024,
+                    limits={'/api/pair':512,'/api/resume':512,'/api/request-device':128,'/api/claim-device':128,'/api/forget':512,'/api/chat':33_000_000,'/api/new':1024,'/api/phone-chat-open':1024,'/api/phone-chat-new':1024,'/api/cancel':1024,'/api/phone-tasks-clear':128,'/api/chat-model-preference':1024,
                             '/api/generate':140_000_000,'/api/voice-reference':16_100_000,'/api/transcription':16_100_000,
                             '/api/image-edit':PHONE_IMAGE_JSON_LIMIT,
                             '/api/dictate':3_000_000,
@@ -1754,6 +1839,7 @@ class PhoneServer:
                         if not self.authorized():
                             return self.json(401,AUTH_REQUIRED)
                         outcome = companion.command(self.path,data)
+                        if self.path in ('/api/chat','/api/generate','/api/image-edit'):companion._phone_task_scope()
                     if self.path in ('/api/phone-chat-open','/api/phone-chat-new') and isinstance(outcome,dict):return self.json(200,outcome)
                     return self.json(200,{'result':outcome})
                 except (BrokenPipeError,ConnectionResetError):

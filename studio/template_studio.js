@@ -132,6 +132,7 @@
     const label=e('label',name),input=e('input');
     input.type=typeof value==='boolean'?'checkbox':typeof value==='number'?'number':'text';
     if(input.type==='checkbox'){
+     input.setAttribute('role','switch');
      // Older builds saved the default unchecked value with every TripoSplat run.
      const meshPreference=key==='extract_mesh'&&selectedModel.includes('-triposplat-');
      const preference=meshPreference?localStorage.getItem(triposplatMeshPreference):null;

@@ -1739,12 +1739,12 @@ main>header #subtitle:empty{display:none}
 .studio-horizontal-tabs {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding:4px 2px 9px;margin:0 0 10px;scrollbar-width:thin}
 .studio-horizontal-tabs button {flex:0 0 auto;white-space:nowrap;min-height:35px}
 .studio-horizontal-tabs button[aria-pressed="true"] {color:var(--text,#eef2ff);font-weight:650;outline:1px solid var(--accent,#898cf5);outline-offset:-2px}
-.studio-workflow-imports {display:grid;gap:12px;max-width:1100px}
+.studio-workflow-imports {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:1100px;min-width:0}
 .studio-workflow-imports [hidden] {display:none!important}
 .studio-workflow-imports section,.studio-workflow-imports article {min-width:0;overflow-wrap:anywhere}
 .studio-workflow-imports .actions input[type="url"] {flex:1 1 340px;min-width:0}
 .studio-workflow-imports select {max-width:100%}
-.studio-workflow-drop {border:1px dashed var(--border,#687089);padding:12px;border-radius:calc(10px * var(--studio-round-scale,1));margin-top:10px}
+.studio-workflow-drop {min-width:0;max-width:100%;box-sizing:border-box;border:1px dashed var(--border,#687089);padding:12px;border-radius:calc(10px * var(--studio-round-scale,1));margin-top:10px}
 .studio-workflow-imports progress {width:100%;margin-top:8px}
 .studio-workflow-catalog {margin:0 0 12px}
 .studio-workflow-catalog p {overflow-wrap:anywhere}
@@ -2519,3 +2519,76 @@ main>header{position:relative;z-index:1000}
 .chat-quant-summary-name{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .card .chat-model-menu .chat-model-filter input[type=search]{height:32px;min-height:32px!important;padding:4px 7px!important;font-size:.77rem}
 .card .chat-model-menu .chat-model-filter select{height:30px;min-height:30px!important;padding:3px 6px!important}
+
+/* Compact chat lanes and clickable saved-project folder attachment. */
+.chat-layout .chat-messages .chat-bubble.assistant{max-width:min(76%,680px);margin-inline:max(0px,calc((100% - 900px)/2)) auto;min-width:0;overflow-wrap:anywhere}
+.chat-layout .chat-messages .chat-bubble.user{max-width:min(68%,485px);margin-inline:auto max(0px,calc((100% - 900px)/2));min-width:0;overflow-wrap:anywhere}
+.chat-project-attachment{max-width:100%;margin-top:12px}
+.chat-project-folder-card{display:flex;align-items:center;text-align:left;gap:12px;width:min(100%,360px);padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.chat-project-folder-card>svg{flex:none;color:var(--accent)}
+.chat-project-folder-card>svg:last-child{margin-left:auto;color:var(--muted)}
+.chat-project-folder-text{display:flex;flex-direction:column;gap:4px;min-width:0;overflow:hidden}
+.chat-project-folder-text>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-project-folder-text>small{font-size:.76rem;color:var(--muted)}
+@media(max-width:600px){.chat-layout .chat-messages .chat-bubble.assistant{max-width:88%;margin-inline:0 auto}.chat-layout .chat-messages .chat-bubble.user{max-width:78%;margin-inline:auto 0}}
+
+/* Native file inputs have an intrinsic width; keep workflow import controls inside the workspace. */
+.studio-workflow-drop>input[type=file]{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* Open composer popups must scroll at short sizes, rather than extending beyond the window. */
+.chat-composer :is(.chat-model-menu,.chat-add-menu)[open]>.chat-model-options{max-height:min(80dvh,580px,calc(100dvh - 16px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+
+/* Native upload widgets must resolve their intrinsic width against the current card, including audio editing. */
+#page input[type=file]{box-sizing:border-box;min-width:0;max-width:100%}
+
+/* Native switches: preserve checkbox form, keyboard, and accessibility behavior.
+   Only explicit role=switch preferences get a track; selections and approvals stay checks. */
+input[type=checkbox][role=switch]{
+ -webkit-appearance:none!important;appearance:none!important;
+ box-sizing:border-box!important;width:42px!important;height:24px!important;
+ min-width:42px!important;max-width:42px!important;min-height:24px!important;
+ max-height:24px!important;flex:0 0 42px!important;padding:0!important;
+ margin:0!important;vertical-align:middle;align-self:center;justify-self:start;
+ border:1px solid color-mix(in srgb,var(--muted,#8a8b93) 55%,var(--line,#65666d))!important;
+ border-radius:999px!important;
+ background-color:color-mix(in srgb,var(--muted,#8a8b93) 38%,var(--panel,var(--surface,#292a30)))!important;
+ background-image:radial-gradient(circle at center,#fff 0 7.5px,#e6e6e9 8px,rgba(0,0,0,.22) 8.5px,transparent 9.5px)!important;
+ background-size:20px 20px!important;background-repeat:no-repeat!important;
+ background-position:1px center!important;
+ cursor:pointer;transition:background-color .16s ease,border-color .16s ease,background-position .16s cubic-bezier(.2,.75,.25,1);
+}
+input[type=checkbox][role=switch]:checked{
+ background-color:var(--accent,#a694ff)!important;border-color:var(--accent,#a694ff)!important;
+ background-position:calc(100% - 1px) center!important
+}
+input[type=checkbox][role=switch]:disabled{opacity:.53;cursor:not-allowed}
+input[type=checkbox][role=switch]:focus-visible{outline:2px solid var(--accent,#a694ff);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){input[type=checkbox][role=switch]{transition:none!important}}
+@media(forced-colors:active){
+ input[type=checkbox][role=switch]{
+  forced-color-adjust:none;background-color:ButtonFace!important;border-color:ButtonText!important;
+  background-image:radial-gradient(circle at center,ButtonText 0 8px,transparent 9px)!important
+ }
+ input[type=checkbox][role=switch]:checked{background-color:Highlight!important;border-color:HighlightText!important;background-image:radial-gradient(circle at center,HighlightText 0 8px,transparent 9px)!important}
+ input[type=checkbox][role=switch]:focus-visible{outline-color:Highlight}
+}
+
+/* Existing specialized checkbox sizes and settings columns must not squeeze a switch. */
+body :is(#page,dialog) input[type=checkbox][role=switch],
+#page .model-edit-layout input[type=checkbox][role=switch]{
+ width:42px!important;height:24px!important;min-width:42px!important;min-height:24px!important;
+ max-width:42px!important;max-height:24px!important;flex:0 0 42px!important
+}
+#page[data-kind=settings] .studio-settings-section .preference-row:has(>input[role=switch]){grid-template-columns:minmax(0,1fr) 46px 32px;min-height:34px}
+#page[data-kind=settings] .studio-settings-section .preference-row:has(>input[role=switch]):not(:has(>button)){grid-template-columns:minmax(0,1fr) 46px}
+#page[data-kind=settings] .studio-settings-section .preference-row:has(>input[role=switch])>input{justify-self:center}
+
+/* Keep switch labels reachable when their neighboring option-settings button is wide. */
+#page .studio-option-with-settings:has(>.studio-option-row input[type=checkbox][role=switch]){
+ display:flex;flex-wrap:wrap;align-items:center
+}
+#page .studio-option-with-settings:has(>.studio-option-row input[type=checkbox][role=switch])>.studio-option-row{
+ flex:1 1 150px;width:auto;min-width:min(100%,120px)
+}
+#page .studio-option-with-settings:has(>.studio-option-row input[type=checkbox][role=switch])>.studio-option-settings{
+ flex:0 1 auto;max-width:100%;white-space:normal;margin-inline-start:auto
+}

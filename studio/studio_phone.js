@@ -78,7 +78,7 @@ const phoneQueueHolder=element('section',null,'message-queue');
 phoneQueueHolder.hidden=true;phoneQueueHolder.setAttribute('aria-label','Queued phone chat messages');
 by('compose').prepend(phoneQueueHolder);
 window.addEventListener('beforeunload',event=>{if(phoneMessageQueue?.count()){event.preventDefault();event.returnValue='';}});
-let refreshing = false;
+let refreshing = false,phoneConnectionFailures=0;
 let phoneChatNavigationEpoch=0,phoneChatNavigationBusy=false,phoneActiveChat=null;
 const phoneUnsavedDrafts=new Map();
 let previousMessages = '';
@@ -159,8 +159,18 @@ function notePhoneWork(){phoneWarmUntil=Date.now()+20000;planPhonePoll(800);}
 
 
 function sameOriginRequest(route,data){
-    return fetch(route,{credentials:'same-origin',cache:'no-store',...(data===undefined?{}:{method:'POST',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})});
+    // A stalled status request must not permanently prevent new polls. Never
+    // time out and retry a state-changing POST: its result could be ambiguous.
+    if(data!==undefined)return fetch(route,{credentials:'same-origin',cache:'no-store',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),relayBrowser?25000:15000);
+    return fetch(route,{credentials:'same-origin',cache:'no-store',signal:controller.signal}).finally(()=>clearTimeout(timer));
+}
+function setPhoneConnection(ok){
+    const badge=by('connection-label');phoneConnectionFailures=ok?0:phoneConnectionFailures+1;
+    badge.dataset.connection=ok?'paired':'reconnecting';badge.textContent=ok?'Paired with PC':'Reconnecting…';
+    badge.title=ok?'Connected to your paired PC':'Connection interrupted. Retrying without losing this pairing.';
+    badge.setAttribute('aria-label',badge.title);
+    if(!ok)planPhonePoll(Math.min(relayBrowser?30000:16000,(relayBrowser?5000:2000)*2**Math.min(phoneConnectionFailures-1,3)));
 }
 function showDeviceStatus(){
     by('device-status').textContent=remembered?'This trusted browser is remembered by your PC.':
@@ -214,6 +224,8 @@ async function request(route, data) {
 
 function showLogin() {
     document.querySelector('dialog.phone-generated-images[open]')?.close();
+    document.querySelector('dialog.phone-output-preview[open]')?.close();
+    phoneHistoryRows=[];phoneHistoryActive=null;by('phone-history-search').value='';by('phone-history-clear').hidden=true;by('phone-drawer-history-list').replaceChildren();
     closePhoneReplyPopup();
     phoneChatNavigationEpoch++;phoneChatNavigationBusy=false;phoneActiveChat=null;phoneUnsavedDrafts.clear();
     // A different/expired pairing cannot inherit the old user's queue.
@@ -227,7 +239,7 @@ function showLogin() {
     if(by('phone-studio-model-sheet').open)by('phone-studio-model-sheet').close();
     if(by('phone-chat-create-sheet').open)by('phone-chat-create-sheet').close();
     resetPhoneChatCreation();phoneModelPreferences={};boundPhonePrefs='';
-    phoneInventory=null;phoneInventoryAt=0;inventoryFlight=null;phoneChatRows=[];phoneQuantRows=[];phoneQuantAt=0;phoneQuantFocus=false;phoneQuantPreview='';
+    phoneConversationChoice=null;phoneModelSavePending=false;++phoneModelSaveVersion;phoneInventory=null;phoneInventoryAt=0;inventoryFlight=null;phoneChatRows=[];phonePickerRows=[];phoneQuantRows=[];phoneQuantAt=0;phoneQuantFocus=false;phoneQuantPreview='';
     by('phone-model-inventory-items').replaceChildren();by('phone-studio-model-items').replaceChildren();
     by('chat-model').replaceChildren(new Option('Auto','llm'));syncPhoneModelSheet();
     phoneCaps=null;connected = false;remembered=false;showDeviceStatus();planPhonePoll();
@@ -545,7 +557,7 @@ by('phone-direct-start').onclick=async()=>{
 };
 
 function paintDownloads(state){
-    latestPhoneState=state;paintResponsiveOutputs(state);
+    latestPhoneState=state;const shared=state.desktop_origin===true;by('phone-chat-create-trigger').hidden=shared;const plusControl=by('phone-chat-attachment-plus');if(plusControl)plusControl.hidden=shared;by('phone-shared-chat-note').hidden=!shared;paintResponsiveOutputs(state);
     const list=approvedArtifacts(state);
     const signature=JSON.stringify(list);
     if(signature===shownDownloads)return;
@@ -567,6 +579,8 @@ function updateTaskCount(count){
     button.title=label;
 }
 const taskLabels={queued:'Queued',running:'Running',finished:'Completed',failed:'Failed',canceled:'Canceled'};
+function phoneTokenText(usage){if(!usage||typeof usage!=='object')return '';const count=k=>Number.isSafeInteger(usage[k])&&usage[k]>=0;const parts=[];if(count('total_tokens'))parts.push(usage.total_tokens.toLocaleString()+' tokens total');if(count('prompt_tokens'))parts.push(usage.prompt_tokens.toLocaleString()+' prompt');if(count('generated_tokens'))parts.push(usage.generated_tokens.toLocaleString()+' generated');if(Number.isFinite(usage.tokens_per_second)&&usage.tokens_per_second>=0)parts.push(usage.tokens_per_second.toFixed(1)+' tokens/s');return parts.join(' · ');}
+function phoneTransferSize(value){return value>=1e9?(value/1e9).toFixed(2)+' GB':(value/1e6).toFixed(1)+' MB';}
 function phoneDuration(seconds){
     if(!Number.isFinite(seconds)||seconds<0)return '';
     if(seconds<60)return Math.round(seconds)+'s';
@@ -587,8 +601,8 @@ async function refreshTasks() {
         const rows = await request('/api/tasks');
         if (!connected || by('job-monitor').hidden) return;
         syncTaskFlyoutControls();
-        phoneTaskWork=rows.some(row=>['running','queued'].includes(row.status));
-        const signature=JSON.stringify(rows);
+        phoneTaskWork=rows.some(row=>['running','queued'].includes(row.status));by('phone-task-clear-finished').disabled=!rows.some(row=>row.phone_clearable===true);
+        const currentUsage=phoneTokenText(latestPhoneState?.usage),signature=JSON.stringify([rows,currentUsage,latestPhoneState?.running]);
         if (signature!==previousTasks) {
             previousTasks=signature;
             const cards=rows.map(row=>{
@@ -603,13 +617,16 @@ async function refreshTasks() {
                     const line=element('div',null,'phone-task-progress-label');
                     line.append(element('span',row.stage|| (row.status==='queued'?'Queued':'Working')),element('span',measurable===null?'Working':Math.round(measurable)+'%'+(row.progress_scope==='stage'?' · stage':row.progress_scope==='transfer'?' · transfer':'')));
                     card.append(line,bar,element('p',phoneEtaText(row),'phone-task-eta'));
+                    if(row.progress_scope==='transfer'&&Number.isFinite(row.downloaded_bytes)&&Number.isFinite(row.total_download_bytes)){const done=row.downloaded_bytes,total=row.total_download_bytes,speed=row.transfer_bytes_per_second;card.append(element('p',phoneTransferSize(done)+' / '+phoneTransferSize(total)+' · '+phoneTransferSize(Math.max(0,total-done))+' remaining'+(Number.isFinite(speed)?' · '+(speed/1e6).toFixed(1)+' MB/s':''),'phone-transfer-detail'));}
                 }
+                const tokens=phoneTokenText(row.usage);if(tokens)card.append(element('p',tokens,'phone-token-usage'));
                 if (row.started_at) {
                     const when=new Date(row.started_at*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
                     card.append(element('span',when,'phone-task-date'));
                 }
                 return card;
             });
+            if(currentUsage){const usage=element('li',null,'phone-task');usage.append(element('strong','Current conversation'),element('p',currentUsage,'phone-token-usage'));cards.unshift(usage);}
             by('tasks-list').replaceChildren(...cards);
         }
         notice('tasks-status',rows.length?'':'No tasks reported yet.');
@@ -618,6 +635,15 @@ async function refreshTasks() {
     } finally { tasksLoading=false; }
 }
 
+function openPhoneImagePreview(artifact,img,button){
+    if(!connected||!artifactTicket(artifact)||!img.isConnected||document.querySelector('.phone-output-preview[open]'))return;
+    const dialog=element('dialog',null,'phone-output-preview'),head=element('div',null,'phone-model-sheet-heading'),title=element('h2',artifact.name),close=element('button','Close');
+    dialog.setAttribute('aria-label','Image preview');close.type='button';head.append(title,close);
+    const download=element('a','Download image','file-link');download.href=artifact.url+'?download=1';download.download=artifact.name;useDownload(download,artifact);
+    dialog.append(head,img,download);document.body.append(dialog);
+    close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{if(button.isConnected&&connected)button.append(img);dialog.remove();},{once:true});
+    bindPhoneBackdropDismiss(dialog);dialog.showModal();close.focus();
+}
 function preview(artifact) {
     const figure = element('figure');
     figure.append(element('figcaption', artifact.name));
@@ -642,11 +668,15 @@ function preview(artifact) {
         }
     }
     if (media) {
+        let display=media;
+        if(artifact.kind==='Image'&&artifactTicket(artifact)){
+            const enlarge=element('button',null,'phone-image-enlarge');enlarge.type='button';enlarge.setAttribute('aria-label','Enlarge image '+artifact.name);enlarge.append(media);enlarge.onclick=()=>openPhoneImagePreview(artifact,media,enlarge);display=enlarge;
+        }
         if(phoneCaps?.direct_download===true&&artifactTicket(artifact)){
             const loadPreview=element('button',relayBrowser?'Load preview through ngrok':'Load preview');
-            loadPreview.type='button';loadPreview.onclick=()=>{media.setAttribute('src',previewUrl);loadPreview.replaceWith(media);};
+            loadPreview.type='button';loadPreview.onclick=()=>{media.setAttribute('src',previewUrl);loadPreview.replaceWith(display);};
             figure.append(loadPreview);
-        }else{media.setAttribute('src',previewUrl);figure.append(media);}
+        }else{media.setAttribute('src',previewUrl);figure.append(display);}
     }
     const link = element('a', 'Download', 'file-link');
     link.href = artifact.url + '?download=1';
@@ -857,13 +887,13 @@ function phoneChatWorkTick(){
     }
     const text=label.firstElementChild;
     const seconds=phoneChatWork.elapsed===null?null:phoneChatWork.elapsed+(performance.now()-phoneChatWork.checked)/1000;
-    const value=seconds===null?'Working…':'Working for '+phoneDuration(Math.floor(seconds));
+    const value=(seconds===null?'Working.':'Working for '+phoneDuration(Math.floor(seconds)))+(phoneChatWork.tokens?' · '+phoneChatWork.tokens:'');
     if(text.textContent!==value)text.textContent=value;
 }
 function paintChatWork(state){
     if(!state.running){phoneChatWork=null;phoneChatWorkTick();return;}
     const elapsed=Number.isFinite(state.chat_work_elapsed_seconds)&&state.chat_work_elapsed_seconds>=0?state.chat_work_elapsed_seconds:null;
-    phoneChatWork={elapsed,checked:performance.now()};phoneChatWorkTick();
+    phoneChatWork={elapsed,checked:performance.now(),tokens:phoneTokenText(state.usage)};phoneChatWorkTick();
     if(!phoneChatWorkTimer)phoneChatWorkTimer=setInterval(phoneChatWorkTick,1000);
 }
 
@@ -920,6 +950,7 @@ function paintMessages(messages) {
             }
         }else node.append(phoneMarkdown(message.content));
         if(message.role==='assistant'&&typeof message.model_attribution==='string'&&message.model_attribution)node.append(element('small',message.model_attribution,'phone-model-attribution'));
+        const tokens=phoneTokenText(message.usage);if(message.role==='assistant'&&tokens)node.append(element('small',tokens,'phone-token-usage'));
         if (message.artifact) {
             const media=preview(message.artifact);
             if(message.artifact.kind==='Image'){node.classList.add('phone-chat-image-result');media.classList.add('phone-chat-image-preview');}
@@ -975,9 +1006,9 @@ async function refresh() {
         const epoch=sessionEpoch,nav=phoneChatNavigationEpoch,sendVersion=phoneQueueSendVersion;
         const state = await request('/api/state');
         if (!connected || epoch!==sessionEpoch || nav!==phoneChatNavigationEpoch || phoneChatNavigationBusy || sendVersion!==phoneQueueSendVersion) return;
-        phoneQueueOptimisticBusy=false;
+        setPhoneConnection(true);phoneQueueOptimisticBusy=false;
         bindPhoneQueueScope(state,true);
-        phoneActiveChat=state.active_chat??null;
+        phoneActiveChat=state.active_chat??null;applyPhoneConversationChoice(state);
         updateTaskCount(state.active_task_count);
         paintDownloads(state);
         paintMessages(state.partial ? [...state.messages,{role:'assistant',content:state.partial,partial:true}] : state.messages);
@@ -1011,7 +1042,7 @@ async function refresh() {
             by('workflow-result').replaceChildren(...(state.workflows.artifact ? [preview(state.workflows.artifact)] : []));
         }
     } catch (error) {
-        if (connected&&!phoneChatNavigationBusy) notice('chat-status',error.message);
+        if (connected&&!phoneChatNavigationBusy){setPhoneConnection(false);notice('chat-status','Connection interrupted. Retrying automatically.');}
     } finally {
         refreshing = false;
     }
@@ -1020,7 +1051,7 @@ async function refresh() {
 async function connect() {
     const nav=phoneChatNavigationEpoch;
     const state = await request('/api/state');
-    connected = true;
+    connected = true;setPhoneConnection(true);
     by('connect').hidden = true;
     by('workspace').hidden = false;
     by('connection-label').hidden=false;by('open-phone-drawer').hidden=false;by('open-phone-tasks').hidden=false;updateTaskCount(state.active_task_count);populateDrawer();
@@ -1042,18 +1073,19 @@ async function connect() {
         // Older servers rely on their own existing server-side allowlist.
     }
     if(!connected)return;
-    if(nav===phoneChatNavigationEpoch&&!phoneChatNavigationBusy){bindPhoneQueueScope(state,false);phoneActiveChat=state.active_chat??null;paintDownloads(state);paintMessages(state.partial?[...state.messages,{role:'assistant',content:state.partial,partial:true}]:state.messages);paintChatWork(state);}
+    if(nav===phoneChatNavigationEpoch&&!phoneChatNavigationBusy){bindPhoneQueueScope(state,false);phoneActiveChat=state.active_chat??null;applyPhoneConversationChoice(state);paintDownloads(state);paintMessages(state.partial?[...state.messages,{role:'assistant',content:state.partial,partial:true}]:state.messages);paintChatWork(state);}
     nextModelCheck = 0;
     void refresh();planPhonePoll();
 }
 
-let phoneChatRows=[],phoneQuantRows=[],phoneQuantFocus=false,phoneQuantPreview='',phoneQuantAt=0,phoneQuantFlight=null;
+let phoneConversationChoice=null,phoneModelSavePending=false,phoneModelSaveVersion=0;
+let phoneChatRows=[],phonePickerRows=[],phoneQuantRows=[],phoneQuantFocus=false,phoneQuantPreview='',phoneQuantAt=0,phoneQuantFlight=null;
 const phoneMuseFamily='muse-glimmer-1.5',phoneMuseName='Muse Glimmer 1.5';
 const phoneMuseId=id=>typeof id==='string'&&id.toLowerCase().startsWith('ollama:hf.co/atomicchat/muse-glimmer-1.5-30b-uncensored-gguf:');
 const phoneMuseRow=row=>row?.family===phoneMuseFamily||phoneMuseId(row?.id);
 const phoneQuantKey=row=>row.quantization;
 function safeChatQuantRows(raw){
-    const valid=Array.isArray(raw)?raw.filter(row=>row?.family===phoneMuseFamily&&typeof row.quantization==='string'&&row.quantization.length>0&&row.quantization.length<=24):[];
+    const valid=Array.isArray(raw)?raw.filter(row=>row?.family===phoneMuseFamily&&row.id&&row.installed!==false&&typeof row.quantization==='string'&&row.quantization.length>0&&row.quantization.length<=24):[];
     return valid.slice(0,40);
 }
 function phoneChatQuantVariants(){
@@ -1066,37 +1098,41 @@ function receivePhoneQuantInventory(data){
     phoneQuantAt=Date.now();
 }
 function loadPhoneChatQuantizations(){
-    if(!connected||phoneCaps?.model_inventory!==true||Date.now()-phoneQuantAt<45000)return Promise.resolve();
+    if(!connected||phoneCaps?.chat_picker===true||phoneCaps?.model_inventory!==true||Date.now()-phoneQuantAt<45000)return Promise.resolve();
     if(phoneQuantFlight)return phoneQuantFlight;
     const epoch=sessionEpoch;
     phoneQuantFlight=request('/api/model-inventory').then(data=>{if(epoch===sessionEpoch){receivePhoneQuantInventory(data);syncPhoneModelSheet();}}).catch(()=>{}).finally(()=>{phoneQuantFlight=null;});
     return phoneQuantFlight;
 }
+function applyPhoneConversationChoice(state){
+    if(!Object.hasOwn(state,'chat_model')||phoneModelSavePending)return;
+    const desired=state.chat_model||(state.active_chat?'llm':phoneModelPreferences.chat?.model||'llm');
+    phoneConversationChoice=desired;const picker=by('chat-model');
+    if((picker.value===desired&&desired)||(!picker.value&&picker.selectedOptions[0]?.dataset.savedUnavailable===desired))return;
+    for(const option of [...picker.options])if(option.dataset.savedUnavailable)option.remove();
+    if([...picker.options].some(option=>option.value===desired&&!option.disabled))picker.value=desired;
+    else{const unavailable=new Option(desired==='desktop-only'?'Desktop-only saved model':'Saved chat model unavailable','',true,true);unavailable.disabled=true;unavailable.dataset.savedUnavailable=desired;picker.prepend(unavailable);picker.value='';}
+    syncPhoneModelSheet();
+}
 function phoneActiveQuant(){
     const selected=by('chat-model').value;
     return phoneChatQuantVariants().find(row=>row.id&&row.id===selected);
 }
+function phoneGib(value){return Number.isFinite(value)&&value>0?(value/1073741824).toFixed(1)+' GiB':'';}
+function phoneInstallHelp(name){const note=by('phone-all-models-sheet').open?by('phone-all-models-status'):by('phone-chat-model-note');note.hidden=false;note.textContent='To install '+name+', open Chat > model picker on the PC, select Install, and approve the download there. Then refresh this list.';}
 function phoneQuantPanel(onUpdate){
-    const variants=phoneChatQuantVariants(),active=phoneActiveQuant();
-    if(!variants.length)return null;
-    const panel=element('section',null,'phone-quant-panel'),label=element('label','Quantization'),select=element('select'),detail=element('p',null,'phone-quant-detail'),fit=element('p',null,'phone-quant-detail'),use=element('button',null,'phone-quant-use');use.type='button';
-    select.setAttribute('aria-label','Muse Glimmer 1.5 quantization');label.append(select);panel.append(label,detail,fit,use);
-    const installed=row=>Boolean(row.id&&!/failed|blocked|unavailable/i.test(row.status||'')&&[...by('chat-model').options].some(option=>option.value===row.id&&!option.disabled));
-    select.replaceChildren(...variants.map(row=>new Option(row.quantization+' — '+(installed(row)?'Installed':row.status||'Not installed'),phoneQuantKey(row))));
+    const variants=phoneChatQuantVariants(),active=phoneActiveQuant();if(!variants.length)return null;
+    const panel=element('section',null,'phone-quant-panel'),label=element('label','Variant'),select=element('select'),detail=element('p',null,'phone-quant-detail'),install=element('button','Install on PC','phone-quant-use');install.type='button';
+    select.setAttribute('aria-label','Muse Glimmer 1.5 quantization');label.append(select);panel.append(label,detail,install);
+    const installed=row=>Boolean(row.id&&[...by('chat-model').options].some(option=>option.value===row.id&&!option.disabled));
+    select.replaceChildren(...[...variants].sort((a,b)=>Number(installed(b))-Number(installed(a))).map(row=>new Option(row.quantization+' · '+(installed(row)?'Installed':row.installable?'Not installed':'Unavailable')+(phoneGib(row.vram_estimate_bytes)?' · ~'+phoneGib(row.vram_estimate_bytes)+' VRAM':''),phoneQuantKey(row))));
     if(!variants.some(row=>phoneQuantKey(row)===phoneQuantPreview))phoneQuantPreview=phoneQuantKey(active||variants.find(row=>installed(row)&&row.quantization==='Q4_K_M')||variants.find(installed)||variants[0]);
     select.value=phoneQuantPreview;
-    const gib=value=>Number.isFinite(value)&&value>0?(value/1073741824).toFixed(1)+' GiB':'';
-    function paint(){
-        const row=variants.find(item=>phoneQuantKey(item)===select.value);
-        if(!row)return;
-        const weight=gib(row.weight_bytes),projector=gib(row.projector_bytes),total=gib(row.bytes),estimate=gib(row.vram_estimate_bytes);
-        detail.textContent=[weight?'Weights '+weight:'',projector?'Vision projector '+projector:'',total?'Package '+total:'',estimate?'Estimated full-GPU memory '+estimate:''].filter(Boolean).join(' · ')||'Verified memory estimate unavailable.';
-        fit.textContent=[row.fit,estimate?'Estimate includes context/projector/runtime overhead. CPU offload may use RAM and be slower.':'',installed(row)?'':row.status||'Not installed'].filter(Boolean).join(' ');
-        use.textContent=installed(row)?row.id===by('chat-model').value?'Selected':'Use '+row.quantization:'Install on PC';
-        use.disabled=!installed(row)||row.id===by('chat-model').value;
-        use.onclick=()=>{if(installed(row)){choosePhoneModel(row.id);phoneQuantFocus=false;onUpdate?.();}};
+    function paint(){const row=variants.find(item=>phoneQuantKey(item)===select.value);if(!row)return;
+      detail.textContent=[phoneGib(row.bytes)?phoneGib(row.bytes)+' package':'',phoneGib(row.vram_estimate_bytes)?'~'+phoneGib(row.vram_estimate_bytes)+' VRAM estimate':'',!installed(row)&&!row.installable?row.status:''].filter(Boolean).join(' · ');
+      install.hidden=installed(row)||!row.installable;install.onclick=()=>phoneInstallHelp(phoneMuseName+' '+row.quantization);
     }
-    select.onchange=()=>{phoneQuantPreview=select.value;paint();};
+    select.onchange=()=>{phoneQuantPreview=select.value;const row=variants.find(item=>phoneQuantKey(item)===select.value);if(row&&installed(row)){choosePhoneModel(row.id);onUpdate?.();}else paint();};
     paint();return panel;
 }
 function phoneChatFamilyRow(onclick,pressed){
@@ -1108,9 +1144,10 @@ function phoneChatFamilyRow(onclick,pressed){
 async function loadChatModels() {
     nextModelCheck = Date.now() + 8000;
     try {
-        const models = await request('/api/models');
+        const data=phoneCaps?.chat_picker===true?await request('/api/chat-picker'):null;
+        const models=Array.isArray(data?.installed)?data.installed:await request('/api/models');
         if (!connected) return;
-        phoneChatRows=models;
+        phoneChatRows=models;phonePickerRows=Array.isArray(data?.choices)?data.choices:[];if(data)receivePhoneQuantInventory(data);
         const entries=models.map(model=>{
             const row=element('li',null,'phone-model');
             const label=element('div',null,'phone-model-label');label.append(element('span',model.name));
@@ -1123,12 +1160,12 @@ async function loadChatModels() {
         by('models-list').replaceChildren(...entries);
         notice('models-status',models.length?'':'No chat models reported by this PC.');
         const picker = by('chat-model');
-        const preferred = phoneModelPreferences.chat?.model || picker.value || 'llm';
+        const preferred = phoneConversationChoice || (!phoneActiveChat?phoneModelPreferences.chat?.model:null) || 'llm';
         picker.replaceChildren(new Option('Auto','llm'),...models.filter(model=>model.id!=='llm').map(model => new Option(model.name,model.id)));
         if (preferred==='llm'||models.some(model => model.id === preferred)) picker.value = preferred;
         else {
-            const unavailable=new Option('Saved chat model unavailable','',true,true);
-            unavailable.disabled=true;picker.prepend(unavailable);picker.value='';
+            const unavailable=new Option(preferred==='desktop-only'?'Desktop-only saved model':'Saved chat model unavailable','',true,true);
+            unavailable.disabled=true;unavailable.dataset.savedUnavailable=preferred;picker.prepend(unavailable);picker.value='';
             notice('chat-status','Choose an installed Chat model or Auto. Your saved model is unavailable.');
         }
         syncPhoneModelSheet();
@@ -1230,14 +1267,8 @@ function paintStudioModelPicker(){
         };
         return button;
     });
-    const rows=modelRowsForStudio(phoneInventory||[],state.action,state.slot).filter(row=>matches(row.name,row.category));
-    const setup=rows.filter(row=>row.status==='setup-required');
-    const other=rows.filter(row=>row.status!=='setup-required');
-    const groups=[];
-    if(ready.length)groups.push(modelGroup('Ready on phone',ready));
-    if(setup.length)groups.push(modelGroup('Set up on PC',setup.map(infoModel)));
-    if(other.length)groups.push(modelGroup('Not selectable here',other.map(infoModel)));
-    list.replaceChildren(...(groups.length?groups:[element('p',q?'No matching models.':'No compatible model is installed for this action.')]));
+    const groups=[];if(ready.length)groups.push(modelGroup('Ready on phone',ready));
+    list.replaceChildren(...(groups.length?groups:[element('p',q?'No matching models.':'No compatible model is installed. Install a model on your PC first.')]));
     by('phone-studio-model-status').textContent=state.notice||'Phone jobs can only use compatible installed models.';
 }
 function paintInventory(){
@@ -1245,7 +1276,7 @@ function paintInventory(){
     if(phoneCaps?.model_inventory!==true){region.hidden=true;return;}
     region.hidden=false;
     const q=by('phone-inventory-search').value.trim().toLowerCase(),select=by('phone-inventory-filter').value;
-    const rows=(phoneInventory||[]).filter(row=>(!select||row.status===select)&&(!q||[row.name,row.category].some(v=>v.toLowerCase().includes(q))));
+    const rows=(phoneInventory||[]).filter(row=>row.status==='ready'&&(!select||row.status===select)&&(!q||[row.name,row.category].some(v=>v.toLowerCase().includes(q))));
     const groups=[];
     for(const status of Object.keys(inventoryStatuses)){
         const bucket=rows.filter(row=>row.status===status).map(infoModel);
@@ -1311,7 +1342,7 @@ function select(label, name, choices, action) {
 
 // Only artifacts already approved for this authenticated phone chat/session
 // can appear here. Never query the desktop's filesystem or output inventory.
-function bindGeneratedPhoneImages(input){
+function bindGeneratedPhoneImages(input,limit=95_000_000){
     let allowNative=false;
     input.addEventListener('click',event=>{
         if(allowNative||!connected)return;
@@ -1334,19 +1365,18 @@ function bindGeneratedPhoneImages(input){
             status.textContent=matches.length?'':rows.length?'No matching images.':'No generated images from this phone session yet.';
             for(const row of matches){
                 const tile=element('button'),img=element('img'),name=element('span',row.name);
-                tile.type='button';tile.title=row.name;img.src=row.url;img.alt='';img.loading='lazy';tile.append(img,name);grid.append(tile);
+                tile.type='button';tile.title=row.name;const eligible=Number.isFinite(row.size)&&row.size>0&&row.size<=limit;tile.disabled=!eligible;if(eligible){img.src=row.url;img.alt='';img.loading='lazy';tile.append(img);}else tile.append(element('span','Over '+Math.round(limit/1e6)+' MB limit'));tile.append(name);grid.append(tile);
                 tile.onclick=async()=>{
                     if(busy)return;
                     busy=browse.disabled=true;status.textContent='Opening image.';controller=new AbortController();
                     const timer=setTimeout(()=>controller.abort(),30000);
                     try{
-                        if(!Number.isFinite(row.size)||row.size>95_000_000)throw Error('Choose an image smaller than 95 MB.');
-                        if(input.id==='phone-image-file'&&row.size>12_000_000)throw Error('Choose an image under 12 MB.');
+                        if(!Number.isFinite(row.size)||row.size<=0||row.size>limit)throw Error('Choose an image within the '+Math.round(limit/1e6)+' MB limit.');
                         const response=await fetch(row.url,{credentials:'same-origin',cache:'no-store',signal:controller.signal});
                         if(!response.ok)throw Error('This generated image is no longer available.');
                         const blob=await response.blob();
                         if(!active())return;
-                        if(blob.size>95_000_000||input.id==='phone-image-file'&&blob.size>12_000_000)throw Error('This image exceeds the upload limit.');
+                        if(!blob.size||blob.size>limit)throw Error('This image exceeds the upload limit.');
                         const ext=row.name.split('.').pop().toLowerCase();
                         const dt=new DataTransfer();dt.items.add(new File([blob],row.name,{type:'image/'+(ext==='jpg'?'jpeg':ext)}));input.files=dt.files;
                         input.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();
@@ -1367,7 +1397,7 @@ function fileField(label, name, accept, required, limit=95_000_000) {
     const row=element('div',null,'phone-upload-field'),caption=element('label',label),input=element('input');
     input.type='file';input.name=name;input.accept=accept;input.required=required;
     input.id='phone-upload-'+name.replace(/[^a-z0-9_-]/gi,'-');caption.htmlFor=input.id;
-    if(accept==='image/*')bindGeneratedPhoneImages(input);
+    if(accept==='image/*')bindGeneratedPhoneImages(input,limit);
     const note=element('small','Choose a supported file from your phone. Up to '+(limit<1e6?Math.round(limit/1000)+' KB':Math.round(limit/1e6)+' MB')+'.','note');
     const status=element('p',null,'note');status.setAttribute('role','status');
     const clear=element('button','Remove file');clear.type='button';clear.hidden=true;
@@ -1567,7 +1597,7 @@ async function imageEditOptions(){
 }
 by('phone-image-edit-action').onchange=()=>void imageEditOptions();
 by('phone-image-model').addEventListener('change',()=>storePhoneModelPref('image-edit','image',by('phone-image-model').value));
-bindGeneratedPhoneImages(by('phone-image-file'));
+bindGeneratedPhoneImages(by('phone-image-file'),12_000_000);
 by('phone-image-edit-form').onsubmit=async event=>{
     event.preventDefault();
     const photo=by('phone-image-file').files[0], action=by('phone-image-edit-action').value,submit=by('phone-image-submit');
@@ -1602,7 +1632,7 @@ function restorePhoneDraft(id){
     renderPhoneDrafts();setAttachMenu(false);
 }
 function paintOpenedPhoneChat(state){
-    previousMessages='';previousWorkflow='';bindPhoneQueueScope(state,false);phoneActiveChat=state.active_chat??null;
+    previousMessages='';previousWorkflow='';bindPhoneQueueScope(state,false);phoneActiveChat=state.active_chat??null;applyPhoneConversationChoice(state);
     updateTaskCount(state.active_task_count);paintDownloads(state);
     paintMessages(state.partial?[...state.messages,{role:'assistant',content:state.partial,partial:true}]:state.messages);
     paintImageProgress(state.image_progress);paintChatWork(state);syncTaskFlyoutControls(state);
@@ -1612,11 +1642,11 @@ function paintOpenedPhoneChat(state){
     const pane=by('messages');pane.scrollTop=pane.scrollHeight;
 }
 async function openPhoneConversation(ident,status){
-    if(!connected||awaiting||phoneChatNavigationBusy||phoneMessageQueue?.inFlight){status.textContent='Wait for the current phone request.';return;}
-    if(ident===null&&phoneActiveChat===null&&phoneMessageQueue?.list(phoneQueueScope).length){status.textContent='Send or delete queued messages in this unsaved chat before creating another.';return;}
+    if(!connected||awaiting||phoneChatNavigationBusy||phoneModelSavePending||phoneMessageQueue?.inFlight){status.hidden=false;status.textContent='Wait for the current phone request.';return;}
+    if(ident===null&&phoneActiveChat===null&&phoneMessageQueue?.list(phoneQueueScope).length){status.hidden=false;status.textContent='Send or delete queued messages in this unsaved chat before creating another.';return;}
     if(ident!==null&&ident===phoneActiveChat){phoneRoute('chat');return;}
     const previous=phoneActiveChat,draft=currentPhoneDraft();
-    if(!canSavePhoneDraft(previous,draft)){status.textContent='Too many unsent drafts. Send or remove a draft before switching.';return;}
+    if(!canSavePhoneDraft(previous,draft)){status.hidden=false;status.textContent='Too many unsent drafts. Send or remove a draft before switching.';return;}
     const nav=++phoneChatNavigationEpoch,epoch=sessionEpoch;phoneChatNavigationBusy=true;
     by('send').disabled=true;by('new-chat').disabled=true;by('message').readOnly=true;status.hidden=false;status.textContent='Opening chat…';
     try{
@@ -1643,22 +1673,29 @@ function togglePhoneDrawerWorkspaces(open,immediate=false){
     if(n.hidden||immediate||matchMedia('(prefers-reduced-motion: reduce)').matches){n.hidden=true;return;}
     n.classList.add('phone-workspaces-closing');drawerCollapseTimer=setTimeout(()=>{n.hidden=true;n.classList.remove('phone-workspaces-closing');},190);
 }
+let phoneHistoryRows=[],phoneHistoryActive=null;
+function paintPhoneDrawerHistory(){
+    const search=by('phone-history-search'),query=search.value.trim().toLowerCase(),status=by('phone-drawer-history-status'),list=by('phone-drawer-history-list');
+    by('phone-history-clear').hidden=!search.value;
+    const matches=phoneHistoryRows.filter(row=>row.title.toLowerCase().includes(query));
+    status.textContent=matches.length?'':phoneHistoryRows.length?'No matching saved chats.':'No chats yet.';
+    list.replaceChildren(...matches.map(row=>{const button=element('button',row.title.slice(0,100)||'Untitled chat','phone-drawer-chat');button.type='button';button.dataset.chatId=row.id;button.setAttribute('aria-current',row.id===phoneHistoryActive?'page':'false');button.title=row.title;button.onclick=()=>openPhoneConversation(row.id,status);return button;}));
+}
 async function loadPhoneDrawerHistory(){
     const version=++drawerHistoryVersion,epoch=sessionEpoch;const list=by('phone-drawer-history-list'),status=by('phone-drawer-history-status');
-    list.replaceChildren();status.textContent='Loading chats…';
+    phoneHistoryRows=[];phoneHistoryActive=null;list.replaceChildren();status.textContent='Loading chats.';
     try{const data=await request('/api/phone-chats');if(version!==drawerHistoryVersion||epoch!==sessionEpoch||!by('phone-drawer').open)return;
-        const rows=Array.isArray(data?.chats)?data.chats.filter(row=>row&&typeof row.id==='string'&&typeof row.title==='string').slice(0,100):[];
-        status.textContent=rows.length?'':'No chats yet.';
-        list.replaceChildren(...rows.map(row=>{const button=element('button',row.title.slice(0,100)||'Untitled chat','phone-drawer-chat');button.type='button';button.dataset.chatId=row.id;button.setAttribute('aria-current',row.id===data.active?'page':'false');button.onclick=async()=>{
-            await openPhoneConversation(row.id,status);
-        };return button;}));
+        phoneHistoryRows=Array.isArray(data?.chats)?data.chats.filter(row=>row&&typeof row.id==='string'&&typeof row.title==='string').slice(0,250):[];
+        phoneHistoryActive=data.active;paintPhoneDrawerHistory();
     }catch(error){if(version===drawerHistoryVersion&&epoch===sessionEpoch)status.textContent='Chat history is unavailable. '+error.message;}
 }
+by('phone-history-search').oninput=paintPhoneDrawerHistory;
+by('phone-history-clear').onclick=()=>{by('phone-history-search').value='';paintPhoneDrawerHistory();by('phone-history-search').focus();};
 by('phone-drawer-toggle').onclick=()=>togglePhoneDrawerWorkspaces(by('phone-drawer-toggle').getAttribute('aria-expanded')!=='true');
 by('phone-drawer-settings').onclick=()=>phoneRoute('session');
 by('phone-drawer-new-chat').onclick=()=>void openPhoneConversation(null,by('phone-drawer-history-status'));
 const drawer=by('phone-drawer'),drawerOpen=by('open-phone-drawer');
-drawerOpen.onclick=()=>{if(!drawer.open){togglePhoneDrawerWorkspaces(false,true);drawer.showModal();drawerOpen.setAttribute('aria-expanded','true');void loadPhoneDrawerHistory();}};
+drawerOpen.onclick=()=>{if(!drawer.open){togglePhoneDrawerWorkspaces(false,true);by('phone-history-search').value='';by('phone-history-clear').hidden=true;drawer.showModal();drawerOpen.setAttribute('aria-expanded','true');void loadPhoneDrawerHistory();}};
 let drawerDismissTimer=0;
 function dismissPhoneDrawer(){
     if(!drawer.open||drawerDismissTimer)return;
@@ -1682,7 +1719,8 @@ const taskControls=element('div',null,'phone-task-flyout-controls');taskControls
 const taskStop=element('button','Stop current phone task');taskStop.type='button';taskStop.id='phone-task-flyout-stop';taskStop.hidden=true;
 const workflowStop=element('button','Stop phone workflow');workflowStop.type='button';workflowStop.id='phone-task-flyout-workflow-stop';workflowStop.hidden=true;
 const allTasks=element('button','Open full Tasks');allTasks.type='button';allTasks.id='phone-task-flyout-all';allTasks.hidden=true;
-const taskStopStatus=element('p',null,'phone-task-eta');taskStopStatus.id='phone-task-flyout-status';taskStopStatus.setAttribute('role','status');taskControls.append(taskStop,workflowStop,allTasks,taskStopStatus);taskPanel.insertBefore(taskControls,by('tasks-list'));
+const taskClear=element('button','Clear finished phone tasks');taskClear.id='phone-task-clear-finished';taskClear.type='button';taskClear.disabled=true;
+const taskStopStatus=element('p',null,'phone-task-eta');taskStopStatus.id='phone-task-flyout-status';taskStopStatus.setAttribute('role','status');taskControls.append(taskStop,workflowStop,taskClear,allTasks,taskStopStatus);taskPanel.insertBefore(taskControls,by('tasks-list'));
 function taskFlyoutOpen(){return by('phone-tasks-flyout')?.open===true;}
 function syncTaskFlyoutControls(state=latestPhoneState){
     const stop=by('phone-task-flyout-stop'),flow=by('phone-task-flyout-workflow-stop');if(!stop||!flow)return;
@@ -1696,6 +1734,7 @@ async function stopPhoneFromTasks(target){
     catch(error){taskStopStatus.textContent=error.message;button.disabled=false;}
     finally{void refresh();planPhonePoll(350);}
 }
+taskClear.onclick=async()=>{if(taskClear.disabled)return;taskClear.disabled=true;try{const reply=await request('/api/phone-tasks-clear',{});taskStopStatus.textContent='Cleared '+Number(reply.result||0)+' finished phone tasks from this view. Desktop tasks are unchanged.';}catch(error){taskStopStatus.textContent=error.message;}finally{void refreshTasks();planPhonePoll(800);}};
 taskStop.onclick=()=>void stopPhoneFromTasks('chat');workflowStop.onclick=()=>void stopPhoneFromTasks('workflow');
 function closeTaskFlyout(){
     if(taskPanel.parentNode===taskFlyout){taskAnchor.after(taskPanel);taskPanel.hidden=activeView!=='tasks';}
@@ -1803,36 +1842,32 @@ by('phone-model-effort').oninput=event=>{
 };
 function syncPhoneModelSheet(){
     const picker=by('chat-model'),dialog=by('phone-model-sheet'),list=by('phone-model-sheet-items');
-    const selected=picker.value||(phoneModelPreferences.chat?.model?'':'llm'), name=picker.selectedOptions[0]?.textContent||'Choose model';
+    const selected=picker.value||(phoneConversationChoice?'':'llm'), name=picker.selectedOptions[0]?.textContent||'Choose model';
     by('phone-model-trigger-label').textContent=name;
     by('phone-model-trigger').title=name;
     syncPhoneEffort(selected);
     if(!dialog.open)return;
-    const options=[...picker.options].filter(item=>!item.disabled);
-    const profile=options.findIndex(item=>item.value==='studio:assistant');
-    if(profile>1)options.splice(1,0,...options.splice(profile,1));
-    const variants=phoneChatQuantVariants(),hasFamily=variants.length>0;
-    const signature=JSON.stringify([options.map(item=>[item.value,item.text]),hasFamily]);
-    if(signature!==listedPhoneModels){
-        listedPhoneModels=signature;
-        const display=options.filter(item=>!hasFamily||!phoneMuseId(item.value));
-        const rows=display.map(item=>{
-            const row=element('button',null,'phone-model-sheet-row');row.type='button';row.dataset.model=item.value;
-            row.append(element('span',item.text),element('span','✓','phone-model-check'));
-            row.lastElementChild.setAttribute('aria-hidden','true');
-            row.onclick=()=>{phoneQuantFocus=false;phoneQuantPreview='';choosePhoneModel(item.value);};
-            return row;
-        });
-        if(hasFamily)rows.push(phoneChatFamilyRow(()=>{phoneQuantFocus=true;phoneQuantPreview=phoneActiveQuant()?phoneQuantKey(phoneActiveQuant()):'';syncPhoneModelSheet();},phoneMuseId(selected)));
-        list.replaceChildren(...rows);
-    }
-    for(const row of list.querySelectorAll('button[data-model]'))row.setAttribute('aria-pressed',String(row.dataset.model===selected));
-    for(const row of list.querySelectorAll('button[data-model-family]'))row.setAttribute('aria-pressed',String(phoneMuseId(selected)));
+    const q=by('phone-chat-model-search').value.trim().toLowerCase(),variants=phoneChatQuantVariants();
+    const options=[...picker.options].filter(item=>!item.disabled);const hasFamily=variants.length>0;
+    const catalog=phonePickerRows.length?phonePickerRows.filter(row=>row.installed===true):options.filter(item=>item.value!=='llm').map(item=>({id:item.value,name:item.text,installed:true,profile:item.value==='studio:assistant'}));
+    function matches(row){return !q||[row.name,row.key,row.id].some(value=>String(value||'').toLowerCase().includes(q));}
+    function rowFor(item){const wrapper=element('div',null,'phone-chat-choice');const row=element('button',null,'phone-model-sheet-row');row.type='button';if(item.id)row.dataset.model=item.id;
+       const label=element('span',item.name,'phone-chat-choice-name');const meta=element('small',[item.installed?'Installed':item.status||'Not installed',phoneGib(item.bytes)?phoneGib(item.bytes):''].filter(Boolean).join(' · '));if(item.id!=='llm')label.append(meta);row.append(label);
+       if(phoneGib(item.vram_estimate_bytes))row.append(element('small','~'+phoneGib(item.vram_estimate_bytes),'phone-chat-vram'));
+       row.append(element('span','✓','phone-model-check'));row.setAttribute('aria-pressed',String(item.id===selected));row.disabled=!item.installed;row.onclick=()=>{phoneQuantFocus=false;phoneQuantPreview='';choosePhoneModel(item.id);};wrapper.append(row);
+       if(item.installable===true&&!item.installed){const help=element('button','Install on PC','phone-chat-install');help.type='button';help.onclick=()=>phoneInstallHelp(item.name);wrapper.append(help);}return wrapper;}
+    const rows=[];const pinned=catalog.filter(row=>row.profile===true&&matches(row));rows.push(...pinned.map(rowFor));if(!q||'auto'.includes(q))rows.push(rowFor({id:'llm',name:'Auto',installed:true}));
+    const familyMatch=hasFamily&&(!q||phoneMuseName.toLowerCase().includes(q)||variants.some(row=>row.quantization.toLowerCase().includes(q)));
+    const familyInstalled=variants.some(row=>row.id&&options.some(item=>item.value===row.id));
+    function family(){const row=phoneChatFamilyRow(()=>{phoneQuantFocus=!phoneQuantFocus;const current=phoneActiveQuant(),first=variants.find(item=>item.id&&options.some(option=>option.value===item.id));if(phoneQuantFocus&&first&&!current){choosePhoneModel(first.id);}phoneQuantPreview=phoneActiveQuant()?phoneQuantKey(phoneActiveQuant()):'';syncPhoneModelSheet();},phoneMuseId(selected));row.firstElementChild.append(element('small',familyInstalled?'Installed variants':'Variants available','phone-chat-family-sub'));return row;}
+    for(const installed of [true,false]){const group=catalog.filter(row=>row.profile!==true&&Boolean(row.installed)===installed&&(!hasFamily||!phoneMuseRow(row))&&matches(row));if(!group.length&&!(familyMatch&&familyInstalled===installed))continue;rows.push(element('h3',installed?'Installed':'Available models','phone-chat-group'));if(familyMatch&&familyInstalled===installed)rows.push(family());rows.push(...group.map(rowFor));}
+    if(!rows.length)rows.push(element('p','No matching models.'));
+    const scroll=list.scrollTop;list.replaceChildren(...rows);list.scrollTop=scroll;
     let holder=by('phone-model-quant-holder');if(!holder){holder=element('div');holder.id='phone-model-quant-holder';by('phone-model-effort-row').before(holder);}
-    const show=hasFamily&&(phoneMuseId(selected)||phoneQuantFocus);
-    holder.hidden=!show;if(show){const panel=phoneQuantPanel(syncPhoneModelSheet);holder.replaceChildren(...(panel?[panel]:[]));}else holder.replaceChildren();
+    const show=hasFamily&&(phoneMuseId(selected)||phoneQuantFocus);holder.hidden=!show;if(show){const panel=phoneQuantPanel(syncPhoneModelSheet);holder.replaceChildren(...(panel?[panel]:[]));}else holder.replaceChildren();
 }
 function choosePhoneModel(id){
+    if(phoneModelSavePending){notice('chat-status','Wait for the current model selection.');return;}
     const picker=by('chat-model');
     if(!Array.from(picker.options).some(option=>option.value===id&&!option.disabled))return;
     picker.value=id;if(!phoneMuseId(id)){phoneQuantFocus=false;phoneQuantPreview='';}else{const row=phoneActiveQuant();if(row)phoneQuantPreview=phoneQuantKey(row);}picker.dispatchEvent(new Event('change',{bubbles:true}));
@@ -1841,12 +1876,13 @@ by('phone-model-trigger').onclick=()=>{
     if(!connected)return;
     const dialog=by('phone-model-sheet');
     if(!dialog.open){
-        phoneQuantFocus=false;phoneQuantPreview=phoneActiveQuant()?phoneQuantKey(phoneActiveQuant()):'';
+        phoneQuantFocus=false;phoneQuantPreview=phoneActiveQuant()?phoneQuantKey(phoneActiveQuant()):'';by('phone-chat-model-search').value='';by('phone-chat-model-note').hidden=true;
         dialog.showModal();by('phone-model-trigger').setAttribute('aria-expanded','true');
         syncPhoneModelSheet();by('phone-model-done').focus();void loadPhoneChatQuantizations();
     }
-    if(Date.now()>=nextModelCheck)void loadChatModels();
+    void loadChatModels();
 };
+by('phone-chat-model-search').oninput=syncPhoneModelSheet;
 by('phone-model-done').onclick=()=>by('phone-model-sheet').close();
 by('phone-model-reset').onclick=()=>{
     phoneEffort=1;sessionStorage.removeItem('studio-phone-effort');sessionStorage.setItem('studio-phone-effort-v2','1');choosePhoneModel('llm');
@@ -1868,7 +1904,7 @@ function phoneModelLibraryGroups(){
 function phoneLibraryRows(key){
     const known=phoneModelLibraryGroups(),categories=known[key]||[];
     const claimed=new Set(Object.values(known).flat().concat(['Texturing']));
-    return phoneAllInventory.filter(row=>row.status!=='ready'&&(key==='texture'?row.category==='Texturing':key==='library'?!claimed.has(row.category):categories.includes(row.category)));
+    return phoneAllInventory.filter(row=>row.status==='ready'&&false&&(key==='texture'?row.category==='Texturing':key==='library'?!claimed.has(row.category):categories.includes(row.category)));
 }
 function paintAllModels(){
     const content=by('phone-all-models-items'),search=by('phone-all-models-search'),title=by('phone-all-models-title'),status=by('phone-all-models-status');
@@ -1881,7 +1917,7 @@ function paintAllModels(){
     }else{const q=search.value.trim().toLowerCase();for(const [action,slot,label] of group[2]){
        const rows=groupModelRows(action,slot),section=element('section',null,'phone-all-model-group');section.append(element('h3',label));
        if(!rows.length){section.append(element('p','No compatible model is installed.'));items.push(section);continue;}
-       const active=action==='chat'?phoneModelPreferences.chat?.model||by('chat-model').value||'llm':phoneModelPreferences[action]?.[slot]||'';
+       const active=action==='chat'?by('chat-model').value||phoneConversationChoice||'llm':phoneModelPreferences[action]?.[slot]||'';
        if(active&&!rows.some(row=>row.id===active))section.append(element('p','Saved model no longer available. Choose another model or Auto.'));
        const choices=action==='chat'?rows:[{id:'',name:'Auto (compatible default)'},...rows];
        const familyVariants=action==='chat'?phoneChatQuantVariants():[];
@@ -1915,7 +1951,15 @@ allModelsButton.onclick=async()=>{
 };
 by('phone-all-models-done').onclick=()=>allModelsSheet.close();by('phone-all-models-back').onclick=()=>{phoneAllGroup='';paintAllModels();};by('phone-all-models-search').oninput=paintAllModels;
 allModelsSheet.addEventListener('close',()=>{allModelsVersion++;allModelsButton.setAttribute('aria-expanded','false');});
-by('chat-model').onchange = event => {storePhoneModelPref('chat','model',event.target.value||'llm');syncPhoneModelSheet();};
+by('chat-model').onchange = async event => {
+    const value=event.target.value;if(!value)return;phoneConversationChoice=value;
+    if(!phoneActiveChat)storePhoneModelPref('chat','model',value);syncPhoneModelSheet();
+    if(phoneCaps?.conversation_models!==true)return;
+    const scope=phoneActiveChat,epoch=sessionEpoch,version=++phoneModelSaveVersion;phoneModelSavePending=true;syncPhoneQueueSend();
+    try{const reply=await request('/api/chat-model-preference',{conversation:scope,model:value});if(reply.result?.model!==value)throw Error('Model choice was not confirmed.');}
+    catch(error){if(epoch===sessionEpoch&&version===phoneModelSaveVersion)notice('chat-status',error.message);}
+    finally{if(epoch===sessionEpoch&&version===phoneModelSaveVersion){phoneModelSavePending=false;syncPhoneQueueSend();void refresh();}}
+};
 // Phone-local draft attachments: do not upload anything until Send is explicitly used.
 let phoneDraftFiles=[];
 const phoneFileImages=['png','jpg','jpeg','webp','gif','bmp','tif','tiff'];
@@ -2109,7 +2153,7 @@ function syncPhoneQueueSend(state=latestPhoneState){
     const send=by('send'),queuing=Boolean(phoneMessageQueue&&(state?.running||phoneQueueOptimisticBusy||phoneMessageQueue.list(phoneQueueScope).length));
     const label=queuing?'Queue message':'Send message';
     send.title=label;send.setAttribute('aria-label',label);
-    send.disabled=Boolean(!connected||awaiting||phoneChatNavigationBusy||(!phoneMessageQueue&&state?.running));
+    send.disabled=Boolean(!connected||awaiting||phoneChatNavigationBusy||phoneModelSavePending||(!phoneMessageQueue&&state?.running));
 }
 function renderPhoneMessageQueue(){
     if(!phoneMessageQueue)return;
@@ -2126,7 +2170,8 @@ function capturePhoneMessage(){
     const text=by('message').value.trim(),model=by('chat-model').value;
     if(!text)throw Error('Enter a message first.');
     if(text.length>20000)throw Error('Use a message of up to 20,000 characters.');
-    if(!model)throw Error('Choose an installed Chat model or Auto before sending.');
+    if(!model||phoneModelSavePending)throw Error('Choose an installed Chat model or Auto before sending.');
+    if(latestPhoneState?.desktop_origin&&(phoneDraftFiles.length||chatCreateMode!=='auto'))throw Error('Desktop conversation: local text only on phone. Start a phone chat for attachments or creative tools.');
     const files=[...phoneDraftFiles];
     return {text,files,attachmentCount:files.length,bytes:files.reduce((sum,file)=>sum+file.size,0),
         modelLabel:by('chat-model').selectedOptions[0]?.textContent||model,
@@ -2286,6 +2331,8 @@ by('phone-transcript-save').onclick=()=>{
 void connect().catch(()=>showLogin());
 void pairingOptions();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){void refresh();void refreshTasks();planPhonePoll();}else planPhonePoll();});
+window.addEventListener('offline',()=>{if(connected)setPhoneConnection(false);});
+window.addEventListener('online',()=>{if(connected){void refresh();planPhonePoll(500);}});
 
 
 // Only change the layout while a small-screen Chat keyboard is covering the page.

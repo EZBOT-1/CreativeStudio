@@ -1,7 +1,7 @@
 [Setup]
 AppId={{43AE3477-33CB-4E19-959C-080027F94C61}
 AppName=Creative Studio
-#define StudioVersion "0.9.271"
+#define StudioVersion "0.9.279"
 #ifndef StudioDist
   #define StudioDist "studio-dist"
 #endif
@@ -33,6 +33,7 @@ Name: setupcomponents; Description: "Set up missing required tools when Creative
 Name: desktopicon; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 
 [Files]
+Source: "studio\Hardware Compatibility.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "studio\studio_experience.css"; DestDir: "{app}"; Flags: ignoreversion
 Source: "studio\chat_message_queue.css"; DestDir: "{app}"; Flags: ignoreversion
 Source: "studio\voice_studio.css"; DestDir: "{app}"; Flags: ignoreversion
@@ -86,7 +87,7 @@ Source: "studio\Release Notes 0.9.199.txt"; DestDir: "{app}"; Flags: ignoreversi
 
 Source: "studio\Release Notes 0.9.200.txt"; DestDir: "{app}"; Flags: ignoreversion
 
-Source: "studio\Release Notes 0.9.271.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.279.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
 Type: files; Name: "{app}\CreativeStudio-Web.exe"

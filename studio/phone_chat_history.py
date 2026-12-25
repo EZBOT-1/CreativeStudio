@@ -8,10 +8,10 @@ def _ident(ident):
     if not isinstance(ident,str) or not _ID.fullmatch(ident):
         raise ValueError('Choose a saved phone chat.')
     return ident
-def rows(history):
+def rows(history,include_desktop=False):
     with history.connection() as db:
-        return [{'id':i,'title':t,'pinned':False,'project_id':None,'source':'phone'} for i,t in db.execute(
-            "SELECT id,title FROM conversations AS c WHERE kind='phone' AND EXISTS "
+        return [{'id':i,'title':t,'pinned':False,'project_id':None,'source':k} for i,t,k in db.execute(
+            "SELECT id,title,kind FROM conversations AS c WHERE "+("kind IN ('phone','chat')" if include_desktop else "kind='phone'")+" AND EXISTS "
             "(SELECT 1 FROM messages AS m WHERE m.conversation=c.id) ORDER BY updated DESC,rowid DESC")]
 def _message(value,local_asset):
     row=json.loads(value)
@@ -68,12 +68,17 @@ def saved_selection(history):
         if not picked:return False,None
         ident=picked[0]
         if not ident:return True,None
-        valid=isinstance(ident,str) and _ID.fullmatch(ident) and db.execute("SELECT 1 FROM conversations WHERE id=? AND kind='phone'",(ident,)).fetchone()
+        valid=isinstance(ident,str) and _ID.fullmatch(ident) and db.execute("SELECT 1 FROM conversations WHERE id=? AND kind IN ('phone','chat')",(ident,)).fetchone()
         return (True,ident) if valid else (False,None)
 
 def remember_selection(history,ident):
     if ident is not None:_ident(ident)
     with history.connection() as db:
-        if ident is not None and not db.execute("SELECT 1 FROM conversations WHERE id=? AND kind='phone'",(ident,)).fetchone():
+        if ident is not None and not db.execute("SELECT 1 FROM conversations WHERE id=? AND kind IN ('phone','chat')",(ident,)).fetchone():
             raise ValueError('Choose an existing saved phone chat.')
         db.execute("INSERT OR REPLACE INTO preferences(key,value) VALUES ('phone_active_conversation',?)",(ident or '',))
+
+# Redact absolute desktop filesystem locations from the phone-visible text projection.
+_PHONE_PATH=re.compile(r'(?i)(?<![A-Za-z0-9])(?:[a-z]:[\\/]|\\\\|file://|/(?:Users|home|mnt|tmp|var|opt|etc|private|Volumes)/)[^\s`<>"<>|]+')
+def safe_phone_text(value):
+    return _PHONE_PATH.sub('[desktop file path]',value) if isinstance(value,str) else ''

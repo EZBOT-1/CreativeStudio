@@ -141,7 +141,7 @@
    check.onclick=async()=>{if(busy)return;busy=true;paint();try{await refreshAppRelease(true)}finally{busy=false;paint()}};
    open.onclick=async()=>{const tag=appReport?.release?.revision;if(!tag||opening)return;opening=true;open.disabled=true;try{state.textContent=await pywebview.api.app_release_open(tag)}catch(error){state.textContent=String(error)}finally{opening=false;open.disabled=busy}};
    install.onclick=()=>installAppRelease(appReport?.release);cancel.onclick=async()=>{appInstallState=await pywebview.api.app_release_install_cancel();syncUpdateViews()};
-   actions.append(check,install,open,cancel);card.append(heading,actions,state);card.append(e('p','Install Update verifies the installer, closes CreativeStudio when idle, and starts Windows setup. Windows may ask for approval.','note'));appSettingsView={card,paint};queueMicrotask(paint);return card;
+   actions.append(check,install,open,cancel);card.append(heading,actions,state);card.append(e('p','Install Update verifies the installer and starts the Windows update helper before closing CreativeStudio. Windows may ask for approval. If setup cannot start, the app stays open so you can retry.','note'));appSettingsView={card,paint};queueMicrotask(paint);if(!appInstallState&&!appInstallPoll)void updateInstallPoll();return card;
  };
  function syncUpdateViews(){
    if(appSettingsView?.card.isConnected)appSettingsView.paint();else appSettingsView=null;
@@ -1445,7 +1445,7 @@
 
 
 
-    const choices=groups.get(group)||[];
+    const choices=[...(groups.get(group)||[])].sort((a,b)=>Number(installed.has(b.tag))-Number(installed.has(a.tag)));
 
 
 
@@ -1645,7 +1645,7 @@
 
 
 
-        ' | '+gb(model.bytes)+(installed.has(model.tag)?' | Installed':''),model.tag));
+        ' | '+gb(model.bytes)+(installed.has(model.tag)?' | Installed':' | Not installed'),model.tag));
 
 
 
@@ -2521,6 +2521,457 @@
 
 
 
+ // Desktop-only local diagnostics. No filesystem paths supplied by the renderer.
+ window.studioBackendDiagnostics=async function(ident){
+  const d=dialog(ident?'Backend health & logs':'Backend logs');
+  const health=e('div',null,'card'),sources=e('select'),refresh=e('button','Refresh log'),status=e('p','Reading local logs.','note'),log=e('pre',null,'metrics');
+  sources.setAttribute('aria-label','Diagnostic log');status.setAttribute('role','status');
+  log.style.whiteSpace='pre-wrap';log.style.overflowWrap='anywhere';log.style.maxHeight='min(40vh,360px)';log.style.overflow='auto';log.tabIndex=0;
+  log.setAttribute('aria-label','Redacted diagnostic log');
+  const toolbar=e('div',null,'actions');toolbar.append(sources,refresh);
+  if(ident)health.append(e('p','Checking backend environment.','note'));
+  d.body.append(health,e('p','Local diagnostic tails only. Common credentials and absolute paths are hidden. Logs may still contain other private text; review before sharing.','note'),toolbar,status,log);
+  if(!ident)health.hidden=true;
+  let stamp=0;
+  async function loadLog(){
+   const version=++stamp;
+   refresh.disabled=true;status.textContent='Reading local log.';
+   try{
+    const data=await pywebview.api.backend_diagnostic_log(sources.value);
+    if(!d.modal.open||version!==stamp)return;
+    status.textContent=data.name+(data.truncated?' · Latest complete lines only':'')+(data.available?'':' · Unavailable');
+    log.textContent=data.text;
+   }catch{if(d.modal.open&&version===stamp){status.textContent='Could not read the selected log.';log.textContent=''}}
+   finally{if(version===stamp)refresh.disabled=false}
+  }
+  refresh.onclick=loadLog;sources.onchange=loadLog;
+  try{
+   let entries,preferred='setup';
+   if(ident){
+    const state=await pywebview.api.models_backend_health(ident);
+    if(!d.modal.open)return;
+    health.replaceChildren(e('strong',state.name),e('p',state.health),e('p',state.environment,'note'),e('p',state.next_step,'note'));
+    entries=state.logs;preferred=state.preferred_log;
+   }else entries=await pywebview.api.backend_diagnostic_sources();
+   if(!d.modal.open)return;
+   if(!Array.isArray(entries)||!entries.length)throw new Error('No diagnostic logs listed.');
+   for(const entry of entries){const option=e('option',entry.name+(entry.available?'':' (not recorded)'));option.value=entry.id;sources.append(option)}
+   if(entries.some(entry=>entry.id===preferred))sources.value=preferred;
+   await loadLog();
+  }catch{
+   if(d.modal.open){health.replaceChildren(e('p','Backend details could not be loaded. Retry after refreshing the backend list.','note'));status.textContent='Diagnostic logs unavailable.';refresh.disabled=true}
+  }
+ };
+
+  window.studioReviewImportedBackend=async function(ident,feedback,load=async()=>{}){
+
+
+
+   const d=dialog('Backend for imported model'),body=e('div'),status=e('p',feedback||'Inspecting model files.','note');
+
+
+
+   status.setAttribute('aria-live','polite');d.body.append(body,status);
+
+
+
+   async function draw(preferred){
+
+
+
+    try{
+
+
+
+     const data=await pywebview.api.custom_backend_import_options(ident),hint=data.suggestion;
+
+
+
+     if(!d.modal.isConnected)return;
+
+
+
+     body.replaceChildren(e('h3',data.entry.name),e('p',hint.format+(hint.model_type?' | '+hint.model_type:'')),e('p',hint.notes,'note'));
+
+
+
+     if(hint.header)body.append(e('p',describeImport(hint),'note'));
+
+
+
+     const labels={chat:'Chat',coding:'Coding', 'workflow-chat':'Chat workflow step','vision-chat':'Vision chat',
+
+
+
+       'text-to-image':'Text to image','image-edit':'Image editing','image-to-3d':'Image to 3D',
+
+
+
+       'text-to-audio':'Text to audio','text-to-speech':'Text to speech','audio-to-text':'Transcription',
+
+
+
+       'text-to-video':'Text to video','image-to-video':'Image to video'};
+
+
+
+     if(hint.uses?.length)body.append(e('p','Declared uses: '+hint.uses.map(k=>labels[k]||k).join(', '),'note'));
+
+
+
+     if(hint.workflow_slot){
+
+
+
+      const workflows=e('button','Find saved workflows using this file');
+
+
+
+      workflows.onclick=()=>{window.studioPendingModelWorkflowSlot=hint.workflow_slot;d.modal.close();window.studioNavigate?.('custom-workflows')};
+
+
+
+      body.append(workflows);
+
+
+
+     }
+
+
+
+     if(data.binding)body.append(e('p','Current: '+data.binding.phase+(data.binding.tag?' '+data.binding.tag:''),'note'));
+
+
+
+     if(!hint.kind)return;
+
+
+
+     const register=hint.action==='register-gguf';
+
+
+
+     const options=data.backends.filter(b=>b.available!==false&&b.kind===hint.kind&&(!register||b.mode!=='connect')).sort((a,b)=>(a.mode==='builtin'?-1:b.mode==='builtin'?1:Number(!!b.check?.ok)-Number(!!a.check?.ok)));
+
+
+
+     const select=e('select');select.setAttribute('aria-label','Local backend');
+
+
+
+     if(data.auto_backend?.available){
+
+
+
+      select.add(new Option('Automatic (reuse compatible Ollama first)','auto'));
+
+
+
+      if(!data.binding)select.add(new Option('Automatic (separate local model store)','auto-isolated'));
+
+
+
+     }
+
+
+
+     for(const b of options)select.add(new Option(b.name+' | '+b.url,b.id));
+
+
+
+     if(preferred&&options.some(b=>b.id===preferred))select.value=preferred;
+
+
+
+     else if(data.binding&&options.some(b=>b.id===data.binding.backend))select.value=data.binding.backend;
+
+
+
+     const row=e('div',null,'actions'),create=e('button','Create suggested backend');
+
+
+
+     create.onclick=async()=>{const b=await window.studioCreateLocalBackend(hint.kind,data.entry.name+' backend');if(b)await draw(b.id)};
+
+
+
+     if(!options.length&&!data.auto_backend?.available){if(data.auto_backend){const setup=e('button','Install / repair local Ollama');setup.onclick=()=>{d.modal.close();return window.reviewEngine('llm')};row.append(setup)}else row.append(create);body.append(row);status.textContent=data.auto_backend?.reason||'No matching backend profile exists. Review the suggested setup to continue.';return}
+
+
+
+     if(data.auto_backend?.available)body.append(e('p','Automatic checks the existing local Ollama first and can start a separate app-owned backend if it is unavailable. A separate store uses the same runtime version, not a different inference engine. No download starts here.','note'));
+
+
+
+     body.append(select,row);
+
+
+
+     if(!register){
+
+
+
+      const link=e('button','Link backend only');row.append(link);
+
+
+
+      link.onclick=async()=>{link.disabled=true;try{
+
+
+
+       const record=await pywebview.api.custom_backend_import_link(ident,select.value,true);status.textContent=record.phase;await draw(select.value);
+
+
+
+      }catch(error){status.textContent=String(error)}finally{link.disabled=false}};
+
+
+
+      return;
+
+
+
+     }
+
+
+
+     const check=e('button','Start / check backend'),go=e('button','Register with Ollama','primary'),cancel=e('button','Cancel import'),bar=e('progress');
+
+
+
+     row.append(check,go);cancel.hidden=true;bar.hidden=true;bar.max=100;
+
+
+
+     const isAuto=()=>['auto','auto-isolated'].includes(select.value);
+
+
+
+     const refreshAuto=()=>{check.hidden=isAuto();go.textContent=isAuto()?'Set up and register':'Register with Ollama';};
+
+
+
+     select.addEventListener('change',refreshAuto);refreshAuto();
+
+
+
+     const agree=approval(body,'Approve starting the selected local Ollama and registering this model. Automatic may create a separate app-owned backend. Existing identical weights are reused where available. The original stays on disk.');
+
+
+
+     body.append(e('p','About '+gb(hint.bytes)+' of local weights. Inference is not tested by registering a model.','note'),bar,cancel);
+
+
+
+     go.disabled=true;agree.onchange=()=>{go.disabled=!agree.checked};
+
+
+
+     check.onclick=async()=>{check.disabled=true;try{status.textContent=(await pywebview.api.custom_backend_start(select.value,true)).message}catch(error){status.textContent=String(error)}finally{check.disabled=false}};
+
+
+
+     go.onclick=async()=>{
+
+
+
+      const lock=value=>{go.disabled=check.disabled=select.disabled=agree.disabled=value;};
+
+
+
+      lock(true);
+
+
+
+      try{
+
+
+
+       const token=await pywebview.api.custom_backend_import_register(ident,select.value,agree.checked);
+
+
+
+       cancel.hidden=false;bar.hidden=false;
+
+
+
+       cancel.onclick=()=>{cancel.disabled=true;void pywebview.api.custom_backend_import_cancel(token)};
+
+
+
+       const pollImport=async()=>{
+
+
+
+        try{
+
+
+
+         const state=await pywebview.api.custom_backend_import_poll(token);
+
+
+
+         if(!d.modal.isConnected)return;
+
+
+
+         status.textContent=state.message;bar.value=state.progress||0;
+
+
+
+         if(state.running){setTimeout(pollImport,450);return}
+
+
+
+         cancel.hidden=true;cancel.disabled=false;
+
+
+
+         if(state.ok){
+
+
+
+          const b=options.find(item=>item.id===state.result.backend);
+
+
+
+          status.textContent=state.message+' '+(b?.mode==='builtin'?'Refresh the Chat picker to select '+state.result.tag+'.':'Registered as '+state.result.tag+(b?' on '+b.url:' in the isolated backend')+'. Isolated imports are separate from the main Chat picker.');
+
+
+
+          await load();
+
+
+
+         }else{lock(false);if(!row.contains(create))row.append(create)}
+
+
+
+        }catch(error){status.textContent=String(error);lock(false)}
+
+
+
+       };void pollImport();
+
+
+
+      }catch(error){status.textContent=String(error);lock(false);if(!row.contains(create))row.append(create)}
+
+
+
+     };
+
+
+
+    }catch(error){status.textContent=String(error)}
+
+
+
+   }
+
+
+
+   await draw();
+
+
+
+  };
+
+
+
+  function describeImport(hint){
+
+
+
+   const header=hint.header||{};
+
+
+
+   return [hint.format,hint.model_type,header.version!=null?'header v'+header.version:null,
+
+
+
+    header.tensor_count!=null?header.tensor_count+' declared tensors':null,
+
+
+
+    header.file_type!=null?'GGUF file type '+header.file_type:null].filter(Boolean).join(' · ');
+
+
+
+  }
+
+
+
+  window.studioImportLocalModel=(load=async()=>{})=>{
+
+
+
+   const d=dialog('Import a local model'),select=e('select'),feedback=e('p','','note');
+
+
+
+   select.setAttribute('aria-label','Model category');feedback.setAttribute('aria-live','polite');
+
+
+
+   for(const c of ['Auto','LLMs','Images','3D','TTS','Music','Video','Transcription','Rigging'])select.add(new Option(c==='Auto'?'Detect from file metadata':c,c));
+
+
+
+   d.body.append(e('p','Inspect existing files, suggest a backend, and review any setup before it runs.'),select,feedback);
+
+
+
+   const consent=approval(d.body,'Add recognized model files to Models without moving, downloading or running them.');
+
+
+
+   const folder=e('button','Choose folder','primary'),file=e('button','Choose model file');
+
+
+
+   const choose=async single=>{folder.disabled=file.disabled=true;try{
+
+
+
+    const result=await pywebview.api.catalog_import(select.value,single,consent.checked);
+
+
+
+    if(!result.entry){const found=result.suggestion;feedback.textContent=(found?describeImport(found)+'. ':'')+result.message;return}
+
+
+
+    d.modal.close();await load();await window.studioReviewImportedBackend(result.entry.id,result.message,load);
+
+
+
+   }catch(error){feedback.textContent=String(error)}finally{folder.disabled=file.disabled=false}};
+
+
+
+   folder.disabled=file.disabled=true;consent.onchange=()=>{folder.disabled=file.disabled=!consent.checked};
+
+
+
+   folder.onclick=()=>choose(false);file.onclick=()=>choose(true);d.actions.prepend(folder,file);
+
+
+
+  };
+
+
+
+ window.studioConnectBackendFolder=async function(onConnected=async()=>{}){
+   const info=await pywebview.api.models_backend_folder();if(!info)return;
+   const box=dialog('Connect '+info.name),port=e('input');
+   port.type='number';port.min='1024';port.max='65535';port.value=info.kind==='comfyui'?8189:info.port;port.setAttribute('aria-label','Local server port');
+   const feedback=e('p','Start the existing backend yourself, and enter its actual loopback server port. The folder will not be executed or modified. Use a separate port for another ComfyUI instance.','note');
+   const connect=e('button','Connect & verify','primary');box.body.append(e('p',info.path,'note'),e('label','Local server port'),port,feedback);box.actions.prepend(connect);
+   connect.onclick=async()=>{connect.disabled=true;try{const reply=await pywebview.api.models_backend_connect(info.path,Number(port.value),true);feedback.textContent=reply.message;await onConnected()}catch(err){feedback.textContent=String(err)}finally{connect.disabled=false}};
+ };
+
   async function openBackendManager(){
    const d=dialog('Backends'),list=e('div',null,'compact-backend-list'),status=e('p','Loading local backends…','note'),toolbar=e('div',null,'actions');
    d.modal.classList.add('compact-backend-dialog');list.setAttribute('aria-busy','true');toolbar.classList.add('compact-backend-toolbar');status.setAttribute('role','status');
@@ -2561,6 +3012,7 @@
        });if(row.block){install.disabled=true;install.title=row.block}
       }
       action('Verify',async()=>{const v=await pywebview.api.models_backend_verify(row.id);message.textContent=v.message});
+      action('Health & logs',async()=>window.studioBackendDiagnostics(row.id));
       const title=e('summary',row.models.length+' model'+(row.models.length===1?'':'s'));details.append(title);
       const modelList=e('ul',null,'compact-backend-models');for(const m of row.models){
        const li=e('li');li.append(e('span',m.name),e('span',m.installed?'Installed':(m.status||'Not installed'),'note'));modelList.append(li)
@@ -2575,16 +3027,7 @@
     }catch(error){status.textContent=String(error)}finally{busy=false;refresh.disabled=false;list.setAttribute('aria-busy','false')}
    }
    refresh.onclick=()=>{clearTimeout(timer);load(true)};
-   custom.onclick=async()=>{
-    custom.disabled=true;try{
-     const info=await pywebview.api.models_backend_folder();if(!info)return;
-     const box=dialog('Connect '+info.name),port=e('input');
-     port.type='number';port.min='1024';port.max='65535';port.value=info.port;port.setAttribute('aria-label','Local server port');
-     const feedback=e('p','The folder is recognized. Start your existing backend yourself, then enter its local server port. No files in the folder will be executed or changed.','note');
-     const connect=e('button','Connect & verify','primary');box.body.append(e('p',info.path,'note'),e('label','Local server port'),port,feedback);box.actions.prepend(connect);
-     connect.onclick=async()=>{connect.disabled=true;try{const reply=await pywebview.api.models_backend_connect(info.path,Number(port.value),true);feedback.textContent=reply.message;await load(false)}catch(err){feedback.textContent=String(err)}finally{connect.disabled=false}};
-    }catch(err){status.textContent=String(err)}finally{custom.disabled=false}
-   };
+   custom.onclick=async()=>{custom.disabled=true;try{await window.studioConnectBackendFolder(()=>load(false))}catch(err){status.textContent=String(err)}finally{custom.disabled=false}};
    await load();
   }
  window.reviewEngine=async (kind,preparedPlan)=>{
@@ -3255,7 +3698,7 @@
 
 
 
-  const clayLabel=e('label'),clay=e('input');clay.type='checkbox';clay.checked=true;
+  const clayLabel=e('label'),clay=e('input');clay.type='checkbox';clay.setAttribute('role','switch');clay.checked=true;
 
 
 
@@ -3766,7 +4209,7 @@
 
 
 
-   input.type='checkbox';input.checked=initial;
+   input.type='checkbox';input.setAttribute('role','switch');input.checked=initial;
 
 
 
@@ -4397,409 +4840,8 @@
 
 
 
-  async function reviewImportedBackend(ident,feedback){
-
-
-
-   const d=dialog('Backend for imported model'),body=e('div'),status=e('p',feedback||'Inspecting model files.','note');
-
-
-
-   status.setAttribute('aria-live','polite');d.body.append(body,status);
-
-
-
-   async function draw(preferred){
-
-
-
-    try{
-
-
-
-     const data=await pywebview.api.custom_backend_import_options(ident),hint=data.suggestion;
-
-
-
-     if(!d.modal.isConnected)return;
-
-
-
-     body.replaceChildren(e('h3',data.entry.name),e('p',hint.format+(hint.model_type?' | '+hint.model_type:'')),e('p',hint.notes,'note'));
-
-
-
-     if(hint.header)body.append(e('p',describeImport(hint),'note'));
-
-
-
-     const labels={chat:'Chat',coding:'Coding', 'workflow-chat':'Chat workflow step','vision-chat':'Vision chat',
-
-
-
-       'text-to-image':'Text to image','image-edit':'Image editing','image-to-3d':'Image to 3D',
-
-
-
-       'text-to-audio':'Text to audio','text-to-speech':'Text to speech','audio-to-text':'Transcription',
-
-
-
-       'text-to-video':'Text to video','image-to-video':'Image to video'};
-
-
-
-     if(hint.uses?.length)body.append(e('p','Declared uses: '+hint.uses.map(k=>labels[k]||k).join(', '),'note'));
-
-
-
-     if(hint.workflow_slot){
-
-
-
-      const workflows=e('button','Find saved workflows using this file');
-
-
-
-      workflows.onclick=()=>{window.studioPendingModelWorkflowSlot=hint.workflow_slot;d.modal.close();window.studioNavigate?.('custom-workflows')};
-
-
-
-      body.append(workflows);
-
-
-
-     }
-
-
-
-     if(data.binding)body.append(e('p','Current: '+data.binding.phase+(data.binding.tag?' '+data.binding.tag:''),'note'));
-
-
-
-     if(!hint.kind)return;
-
-
-
-     const register=hint.action==='register-gguf';
-
-
-
-     const options=data.backends.filter(b=>b.available!==false&&b.kind===hint.kind&&(!register||b.mode!=='connect')).sort((a,b)=>(a.mode==='builtin'?-1:b.mode==='builtin'?1:Number(!!b.check?.ok)-Number(!!a.check?.ok)));
-
-
-
-     const select=e('select');select.setAttribute('aria-label','Local backend');
-
-
-
-     if(data.auto_backend?.available){
-
-
-
-      select.add(new Option('Automatic (reuse compatible Ollama first)','auto'));
-
-
-
-      if(!data.binding)select.add(new Option('Automatic (separate local model store)','auto-isolated'));
-
-
-
-     }
-
-
-
-     for(const b of options)select.add(new Option(b.name+' | '+b.url,b.id));
-
-
-
-     if(preferred&&options.some(b=>b.id===preferred))select.value=preferred;
-
-
-
-     else if(data.binding&&options.some(b=>b.id===data.binding.backend))select.value=data.binding.backend;
-
-
-
-     const row=e('div',null,'actions'),create=e('button','Create suggested backend');
-
-
-
-     create.onclick=async()=>{const b=await window.studioCreateLocalBackend(hint.kind,data.entry.name+' backend');if(b)await draw(b.id)};
-
-
-
-     if(!options.length&&!data.auto_backend?.available){if(data.auto_backend){const setup=e('button','Install / repair local Ollama');setup.onclick=()=>{d.modal.close();return window.reviewEngine('llm')};row.append(setup)}else row.append(create);body.append(row);status.textContent=data.auto_backend?.reason||'No matching backend profile exists. Review the suggested setup to continue.';return}
-
-
-
-     if(data.auto_backend?.available)body.append(e('p','Automatic checks the existing local Ollama first and can start a separate app-owned backend if it is unavailable. A separate store uses the same runtime version, not a different inference engine. No download starts here.','note'));
-
-
-
-     body.append(select,row);
-
-
-
-     if(!register){
-
-
-
-      const link=e('button','Link backend only');row.append(link);
-
-
-
-      link.onclick=async()=>{link.disabled=true;try{
-
-
-
-       const record=await pywebview.api.custom_backend_import_link(ident,select.value,true);status.textContent=record.phase;await draw(select.value);
-
-
-
-      }catch(error){status.textContent=String(error)}finally{link.disabled=false}};
-
-
-
-      return;
-
-
-
-     }
-
-
-
-     const check=e('button','Start / check backend'),go=e('button','Register with Ollama','primary'),cancel=e('button','Cancel import'),bar=e('progress');
-
-
-
-     row.append(check,go);cancel.hidden=true;bar.hidden=true;bar.max=100;
-
-
-
-     const isAuto=()=>['auto','auto-isolated'].includes(select.value);
-
-
-
-     const refreshAuto=()=>{check.hidden=isAuto();go.textContent=isAuto()?'Set up and register':'Register with Ollama';};
-
-
-
-     select.addEventListener('change',refreshAuto);refreshAuto();
-
-
-
-     const agree=approval(body,'Approve starting the selected local Ollama and registering this model. Automatic may create a separate app-owned backend. Existing identical weights are reused where available. The original stays on disk.');
-
-
-
-     body.append(e('p','About '+gb(hint.bytes)+' of local weights. Inference is not tested by registering a model.','note'),bar,cancel);
-
-
-
-     go.disabled=true;agree.onchange=()=>{go.disabled=!agree.checked};
-
-
-
-     check.onclick=async()=>{check.disabled=true;try{status.textContent=(await pywebview.api.custom_backend_start(select.value,true)).message}catch(error){status.textContent=String(error)}finally{check.disabled=false}};
-
-
-
-     go.onclick=async()=>{
-
-
-
-      const lock=value=>{go.disabled=check.disabled=select.disabled=agree.disabled=value;};
-
-
-
-      lock(true);
-
-
-
-      try{
-
-
-
-       const token=await pywebview.api.custom_backend_import_register(ident,select.value,agree.checked);
-
-
-
-       cancel.hidden=false;bar.hidden=false;
-
-
-
-       cancel.onclick=()=>{cancel.disabled=true;void pywebview.api.custom_backend_import_cancel(token)};
-
-
-
-       const pollImport=async()=>{
-
-
-
-        try{
-
-
-
-         const state=await pywebview.api.custom_backend_import_poll(token);
-
-
-
-         if(!d.modal.isConnected)return;
-
-
-
-         status.textContent=state.message;bar.value=state.progress||0;
-
-
-
-         if(state.running){setTimeout(pollImport,450);return}
-
-
-
-         cancel.hidden=true;cancel.disabled=false;
-
-
-
-         if(state.ok){
-
-
-
-          const b=options.find(item=>item.id===state.result.backend);
-
-
-
-          status.textContent=state.message+' '+(b?.mode==='builtin'?'Refresh the Chat picker to select '+state.result.tag+'.':'Registered as '+state.result.tag+(b?' on '+b.url:' in the isolated backend')+'. Isolated imports are separate from the main Chat picker.');
-
-
-
-          await load();
-
-
-
-         }else{lock(false);if(!row.contains(create))row.append(create)}
-
-
-
-        }catch(error){status.textContent=String(error);lock(false)}
-
-
-
-       };void pollImport();
-
-
-
-      }catch(error){status.textContent=String(error);lock(false);if(!row.contains(create))row.append(create)}
-
-
-
-     };
-
-
-
-    }catch(error){status.textContent=String(error)}
-
-
-
-   }
-
-
-
-   await draw();
-
-
-
-  }
-
-
-
-  function describeImport(hint){
-
-
-
-   const header=hint.header||{};
-
-
-
-   return [hint.format,hint.model_type,header.version!=null?'header v'+header.version:null,
-
-
-
-    header.tensor_count!=null?header.tensor_count+' declared tensors':null,
-
-
-
-    header.file_type!=null?'GGUF file type '+header.file_type:null].filter(Boolean).join(' · ');
-
-
-
-  }
-
-
-
   importButton.textContent='Import local model';
-
-
-
-  importButton.onclick=()=>{
-
-
-
-   const d=dialog('Import a local model'),select=e('select'),feedback=e('p','','note');
-
-
-
-   select.setAttribute('aria-label','Model category');feedback.setAttribute('aria-live','polite');
-
-
-
-   for(const c of ['Auto','LLMs','Images','3D','TTS','Music','Video','Transcription','Rigging'])select.add(new Option(c==='Auto'?'Detect from file metadata':c,c));
-
-
-
-   d.body.append(e('p','Inspect existing files, suggest a backend, and review any setup before it runs.'),select,feedback);
-
-
-
-   const consent=approval(d.body,'Add recognized model files to Models without moving, downloading or running them.');
-
-
-
-   const folder=e('button','Choose folder','primary'),file=e('button','Choose model file');
-
-
-
-   const choose=async single=>{folder.disabled=file.disabled=true;try{
-
-
-
-    const result=await pywebview.api.catalog_import(select.value,single,consent.checked);
-
-
-
-    if(!result.entry){const found=result.suggestion;feedback.textContent=(found?describeImport(found)+'. ':'')+result.message;return}
-
-
-
-    d.modal.close();await load();await reviewImportedBackend(result.entry.id,result.message);
-
-
-
-   }catch(error){feedback.textContent=String(error)}finally{folder.disabled=file.disabled=false}};
-
-
-
-   folder.disabled=file.disabled=true;consent.onchange=()=>{folder.disabled=file.disabled=!consent.checked};
-
-
-
-   folder.onclick=()=>choose(false);file.onclick=()=>choose(true);d.actions.prepend(folder,file);
-
-
-
-  };
-
-
+  importButton.onclick=()=>window.studioImportLocalModel(load);
 
   discover.onclick=()=>{page.dataset.kind='discovery';openDiscovery()};
 
@@ -5073,7 +5115,7 @@
 
 
 
-     actions.append(button('Review backend',()=>reviewImportedBackend(model.id)));
+     actions.append(button('Review backend',()=>window.studioReviewImportedBackend(model.id,undefined,load)));
 
 
 
@@ -5871,7 +5913,7 @@
 
 
 
-  function generateModel(m){if(m.category==='3D'){localStorage['model-three-mesh']='catalog:'+m.id;localStorage.studio3DMode='three';document.querySelector('[data-page=three]').click();return}const d=dialog('Generate with '+m.name),prompt=e('textarea'),preset=e('select'),offload=e('input'),offloadLabel=e('label',null,'actions'),result=e('div');prompt.placeholder=m.category==='LLMs'?'Ask the local model anything':'Describe what to create';prompt.rows=4;for(const p of ['Fast','Balanced','Quality'])preset.append(e('option',p));preset.value='Balanced';offload.type='checkbox';offloadLabel.append(offload,e('span','Use CPU offloading (where supported)'));d.body.append(prompt,preset,offloadLabel);if(m.category==='TTS'){const ref=e('button','Choose reference voice');ref.onclick=async()=>result.textContent=await pywebview.api.choose_reference();d.body.append(ref)}const yes=approval(d.body,'I approve running this installed third-party model/runtime locally.'),run=e('button','Generate','primary');run.disabled=true;yes.onchange=()=>run.disabled=!yes.checked;run.onclick=async()=>{try{result.textContent=await pywebview.api.catalog_generate(m.id,prompt.value,preset.value,yes.checked,offload.checked)}catch(err){result.textContent=String(err)}};d.actions.prepend(run);d.body.append(result);let last=null;const timer=setInterval(async()=>{if(!d.modal.isConnected){clearInterval(timer);return}const s=await pywebview.api.catalog_job(m.id);if(s.running){result.textContent=s.message;return}if(s.result&&s.result!==last){last=s.result;result.replaceChildren(e('p',s.message));if(s.url){if(m.category==='Images'){const img=e('img');img.src=s.url;img.style.width='100%';result.append(img)}else if(['TTS','Music'].includes(m.category)){const audio=e('audio');audio.controls=true;audio.src=s.url;result.append(audio)}else{const response=await fetch(s.url);result.append(e('pre',await response.text(),'metrics'))}const link=e('a','Save result');link.href=s.url;link.download=s.result.split(/[\\/]/).pop();result.append(link)}}else if(s.message.includes('failed'))result.textContent=s.message},1000)}
+  function generateModel(m){if(m.category==='3D'){localStorage['model-three-mesh']='catalog:'+m.id;localStorage.studio3DMode='three';document.querySelector('[data-page=three]').click();return}const d=dialog('Generate with '+m.name),prompt=e('textarea'),preset=e('select'),offload=e('input'),offloadLabel=e('label',null,'actions'),result=e('div');prompt.placeholder=m.category==='LLMs'?'Ask the local model anything':'Describe what to create';prompt.rows=4;for(const p of ['Fast','Balanced','Quality'])preset.append(e('option',p));preset.value='Balanced';offload.type='checkbox';offload.setAttribute('role','switch');offloadLabel.append(offload,e('span','Use CPU offloading (where supported)'));d.body.append(prompt,preset,offloadLabel);if(m.category==='TTS'){const ref=e('button','Choose reference voice');ref.onclick=async()=>result.textContent=await pywebview.api.choose_reference();d.body.append(ref)}const yes=approval(d.body,'I approve running this installed third-party model/runtime locally.'),run=e('button','Generate','primary');run.disabled=true;yes.onchange=()=>run.disabled=!yes.checked;run.onclick=async()=>{try{result.textContent=await pywebview.api.catalog_generate(m.id,prompt.value,preset.value,yes.checked,offload.checked)}catch(err){result.textContent=String(err)}};d.actions.prepend(run);d.body.append(result);let last=null;const timer=setInterval(async()=>{if(!d.modal.isConnected){clearInterval(timer);return}const s=await pywebview.api.catalog_job(m.id);if(s.running){result.textContent=s.message;return}if(s.result&&s.result!==last){last=s.result;result.replaceChildren(e('p',s.message));if(s.url){if(m.category==='Images'){const img=e('img');img.src=s.url;img.style.width='100%';result.append(img)}else if(['TTS','Music'].includes(m.category)){const audio=e('audio');audio.controls=true;audio.src=s.url;result.append(audio)}else{const response=await fetch(s.url);result.append(e('pre',await response.text(),'metrics'))}const link=e('a','Save result');link.href=s.url;link.download=s.result.split(/[\\/]/).pop();result.append(link)}}else if(s.message.includes('failed'))result.textContent=s.message},1000)}
 
 
 
@@ -5907,7 +5949,7 @@
 
 
 
- async function hardwareDetails(){const h=await pywebview.api.hardware_state(),d=dialog('Your hardware');d.body.append(e('pre',JSON.stringify(h,null,2),'metrics'));const rescan=e('button','Scan again');rescan.onclick=async()=>d.body.append(e('p',await pywebview.api.rescan_hardware()));d.actions.prepend(rescan)}
+ function hardwareDetails(){window.studioHardwareGuide.open()}
 
 
 

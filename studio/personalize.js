@@ -660,7 +660,7 @@
 
  for(const [key,label] of [['studioCompletionChime','Play a soft chime'],['studioCompletionNotification','Notify when the app is in the background']]){
 
-  const wrap=e('label',null,'actions'),box=e('input');box.type='checkbox';box.checked=localStorage[key]==='true';
+  const wrap=e('label',null,'actions'),box=e('input');box.type='checkbox';box.setAttribute('role','switch');box.checked=localStorage[key]==='true';
 
   box.onchange=async()=>{if(key==='studioCompletionNotification'&&box.checked){try{if(!globalThis.Notification||await Notification.requestPermission()!=='granted')box.checked=false}catch{box.checked=false}}localStorage[key]=String(box.checked)};
 
@@ -1033,6 +1033,7 @@
    ['performance','Performance','GPU routing, memory, and fan controls.'],
 
    ['models','Models & storage','Download settings and where your model files live.'],
+   ['model-connections','Model Connections','Find existing models and connect local AI backends.'],
 
    ['chat','Chat & memory','Choose how much Creative Studio remembers.'],
 
@@ -1059,6 +1060,7 @@
    page.scrollTop=0;
 
    if(id==='appearance')desktopIcon.hydrate();
+   if(id==='model-connections')groups[id].dispatchEvent(new Event('studio-model-connections-open'));
    if(focus)buttons[id].focus();
 
   }
@@ -1074,9 +1076,9 @@
    panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',button.id);
 
    const header=e('header',null,'studio-settings-section-head'),title=e('div',null,'studio-settings-section-heading');
-   const reset=mountResetSettings(panel,id,label);
+   const reset=id==='model-connections'?null:mountResetSettings(panel,id,label);
    title.append(e('h2',label,'studio-settings-section-title'),e('p',intro,'note'));
-   header.append(title,reset.action);panel.append(header,reset.feedback);
+   header.append(title);if(reset){header.append(reset.action);panel.append(header,reset.feedback)}else panel.append(header);
 
    groups[id]=panel;buttons[id]=button;
 
@@ -1537,7 +1539,7 @@
    // Native settings (not browser-local) persist through installer updates.
    function startupToggle(key,label,details,host){
     const row=e('label',null,'preference-row'),box=e('input'),note=e('p',details,'note'),result=e('p','','note');
-    box.type='checkbox';box.checked=values[key]===true;box.setAttribute('aria-label',label);result.setAttribute('role','status');
+    box.type='checkbox';box.setAttribute('role','switch');box.checked=values[key]===true;box.setAttribute('aria-label',label);result.setAttribute('role','status');
     row.append(e('span',label),box);host.append(row,note,result);
     let saved=box.checked;
     box.onchange=async()=>{box.disabled=true;try{
@@ -1556,7 +1558,7 @@
 
    const tray=e('label',null,'preference-row'),trayBox=e('input'),trayStatus=e('p','','note');
 
-   trayBox.type='checkbox';trayBox.checked=!!values.minimize_to_tray;
+   trayBox.type='checkbox';trayBox.setAttribute('role','switch');trayBox.checked=!!values.minimize_to_tray;
 
    tray.append(e('span','Hide in the notification area when using the title-bar Minimize button'),trayBox);trayStatus.setAttribute('role','status');
 
@@ -1600,7 +1602,7 @@
    startupToggle('startup_to_tray','Start hidden in the notification area',
       'Starts Creative Studio with a real notification icon instead of a taskbar window. Applies to manual launches and Windows sign-in; setup still opens visibly.',windowCard);
    const loginRow=e('label',null,'preference-row'),loginBox=e('input'),loginStatus=e('p','','note');
-   loginBox.type='checkbox';loginBox.setAttribute('aria-label','Launch Creative Studio when I sign in to Windows');loginBox.disabled=true;
+   loginBox.type='checkbox';loginBox.setAttribute('role','switch');loginBox.setAttribute('aria-label','Launch Creative Studio when I sign in to Windows');loginBox.disabled=true;
    loginRow.append(e('span','Launch Creative Studio when I sign in to Windows'),loginBox);loginStatus.setAttribute('role','status');windowCard.append(loginRow,
      e('p','Optional for this Windows account. Windows Startup Apps can still disable it. This launches normally without an administrator prompt; use the separate start-hidden setting for the tray.','note'),loginStatus);
    let loginSaved=false;
@@ -1637,7 +1639,7 @@
 
    const hi3dRow=e('label',null,'preference-row'),hi3dDefault=e('input');
 
-   hi3dDefault.type='checkbox';hi3dDefault.checked=localStorage.getItem('studio-hi3d-default')==='true';
+   hi3dDefault.type='checkbox';hi3dDefault.setAttribute('role','switch');hi3dDefault.checked=localStorage.getItem('studio-hi3d-default')==='true';
    registerReset('studio-hi3d-default',value=>{hi3dDefault.checked=value;});
 
    hi3dDefault.onchange=()=>{
@@ -1666,7 +1668,7 @@
 
     const result=group===advanced?generalStatus:group===filesCard?modelStatus:status;
 
-    const row=e('label',null,'preference-row'),input=e('input'),reset=e('button','↺');input.type=type;input.setAttribute('aria-label',label);reset.type='button';reset.title='Reset '+label+' to default';if(type==='checkbox')input.checked=values[key];else{input.value=values[key];input.min=min;input.max=max;input.step=step}const save=async()=>{if(!input.checkValidity()){input.reportValidity();return}try{const next=type==='checkbox'?input.checked:Number(input.value);await pywebview.api.save_app_settings({[key]:next});reset.disabled=next===defaults[key];result.textContent=key==='run_as_administrator'?'Saved. Close and reopen Creative Studio to apply.':key==='use_multiple_gpus'?'Saved. Restart the image engine below to apply to image and video workflows.':'Saved automatically.'}catch(err){result.textContent=String(err)}};reset.disabled=values[key]===defaults[key];reset.onclick=event=>{event.preventDefault();if(type==='checkbox')input.checked=defaults[key];else input.value=defaults[key];save()};input.onchange=save;
+    const row=e('label',null,'preference-row'),input=e('input'),reset=e('button','↺');input.type=type;input.setAttribute('aria-label',label);reset.type='button';reset.title='Reset '+label+' to default';if(type==='checkbox'){input.setAttribute('role','switch');input.checked=values[key];}else{input.value=values[key];input.min=min;input.max=max;input.step=step}const save=async()=>{if(!input.checkValidity()){input.reportValidity();return}try{const next=type==='checkbox'?input.checked:Number(input.value);await pywebview.api.save_app_settings({[key]:next});reset.disabled=next===defaults[key];result.textContent=key==='run_as_administrator'?'Saved. Close and reopen Creative Studio to apply.':key==='use_multiple_gpus'?'Saved. Restart the image engine below to apply to image and video workflows.':'Saved automatically.'}catch(err){result.textContent=String(err)}};reset.disabled=values[key]===defaults[key];reset.onclick=event=>{event.preventDefault();if(type==='checkbox')input.checked=defaults[key];else input.value=defaults[key];save()};input.onchange=save;
     registerReset(key,value=>{if(type==='checkbox')input.checked=value;else input.value=value;reset.disabled=value===defaults[key];result.textContent='';});
     reset.textContent='↺';reset.setAttribute('aria-label','Reset '+label+' to default');
     row.append(e('span',label),input,reset);group.append(row)
@@ -1877,6 +1879,47 @@
 
   showStorage().catch(error=>storageStatus.textContent=String(error));
 
+  const detection=groups['model-connections'],intro=e('div',null,'card'),importModel=e('button','Import local model file or folder','primary'),installedModels=e('button','View installed models'),actions=e('div',null,'actions'),backendHost=e('div');
+  importModel.onclick=()=>window.studioImportLocalModel?.();
+  installedModels.onclick=()=>openInstalledModels();
+  actions.append(importModel,installedModels);
+  intro.append(e('h2','Detect and import local models'),e('p','Choose a model file or folder to inspect its metadata. Imports only register detected files until you separately approve any compatible backend setup. No broad disk search, unknown script execution, or automatic download.','note'),actions);
+  detection.append(intro);
+
+  // Read-only existing model libraries. No scans of other folders or installs on selection.
+  if(typeof pywebview.api.external_model_sources==='function'){
+   const existing=e('div',null,'card'),sourceType=e('select'),addSource=e('button','Choose existing folder','primary'),scan=e('button','Check for exact matching catalog weights'),sourceList=e('div'),externalStatus=e('p','','note'),matches=e('div');
+   for(const [id,label] of [['comfyui','ComfyUI'],['forge','Forge / Stable Diffusion'],['ollama','Ollama']])sourceType.add(new Option(label,id));
+   sourceType.setAttribute('aria-label','Existing model library type');externalStatus.setAttribute('role','status');
+   async function refreshSources(){
+    const rows=await pywebview.api.external_model_sources();sourceList.replaceChildren();
+    if(!rows.length)sourceList.append(e('p','No external model folders connected.','note'));
+    for(const row of rows){
+     const item=e('div'),disconnect=e('button','Disconnect');item.style.overflowWrap='anywhere';
+     item.append(e('strong',sourceType.querySelector('option[value="'+row.kind+'"]').textContent),e('p',row.path,'note'),e('p',row.available?'Available · '+row.categories.join(', '):'Unavailable; source skipped.','note'),disconnect);
+     disconnect.onclick=async()=>{if(!window.confirm('Disconnect this source? All original files and existing Creative Studio copies are kept.'))return;disconnect.disabled=true;try{await pywebview.api.external_model_source_remove(row.id,true);matches.replaceChildren();await refreshSources();externalStatus.textContent='Source disconnected. No files were removed.'}catch(err){externalStatus.textContent=String(err)}finally{disconnect.disabled=false}};
+     sourceList.append(item);
+    }
+    scan.disabled=!rows.some(row=>row.available&&row.kind!=='ollama');
+   }
+   const sourceActions=e('div',null,'actions');sourceActions.append(sourceType,addSource);
+   addSource.onclick=async()=>{addSource.disabled=true;try{const row=await pywebview.api.external_model_source_add(sourceType.value);await refreshSources();if(row){matches.replaceChildren();externalStatus.textContent='Source connected. No downloads or file changes.'}}catch(err){externalStatus.textContent=String(err)}finally{addSource.disabled=false}};
+   scan.onclick=async()=>{scan.disabled=true;externalStatus.textContent='Checking exact file sizes and SHA-256 checksums. Large weights may take a while.';matches.replaceChildren();try{const result=await pywebview.api.external_model_source_scan();externalStatus.textContent=result.exact_files+' unique matching files. This is not a runtime or model inference test.';for(const m of result.matches){matches.append(e('p',m.name+' — '+m.matching+'/'+m.reviewed+' reviewed weight files ('+(m.bytes/1e9).toFixed(2)+' GB)','note'))}}catch(err){externalStatus.textContent=String(err)}finally{scan.disabled=false}};
+   existing.append(e('h2','Existing model libraries'),e('p','Choose a ComfyUI, Forge, or Ollama models folder already on your PC. CreativeStudio checks approved folders for exact weights during installations instead of downloading the same bytes. Verified matches are copied into managed storage to keep other apps safe; sufficient extra disk space is required. Original folders are never modified.'),sourceActions,sourceList,scan,externalStatus,matches,e('p','ComfyUI and Forge: only exact reviewed catalog weights are reused; unknown files are not installed or run. Ollama: exact verified local blobs are reused during a normal catalog installation and the official model tag is still checked. To use a live Ollama model store without a disk copy, connect the running local server as an OpenAI-compatible API below in Local backend builder.','note'));
+   detection.append(existing);refreshSources().catch(err=>externalStatus.textContent=String(err));
+  }
+
+  detection.append(backendHost);
+  let backendMounted=false;
+  function mountConnections(){
+   if(backendMounted||!detection.isConnected||typeof window.studioLocalBackendPanel!=='function')return;
+   backendMounted=true;
+   window.studioLocalBackendPanel(backendHost);
+   if(typeof window.studioSwarmInspector==='function')backendHost.append(window.studioSwarmInspector());
+   if(typeof window.studioInvokeInspector==='function')backendHost.append(window.studioInvokeInspector());
+  }
+  detection.addEventListener('studio-model-connections-open',mountConnections);if(!detection.hidden)mountConnections();
+
   const sensors=e('div',null,'card'),sensorValues=e('p','Reading sensors…','note'),sensorHelp=e('a','Get LibreHardwareMonitor');
 
   sensorHelp.href='https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases';sensorHelp.target='_blank';sensorHelp.rel='noreferrer';
@@ -1919,7 +1962,7 @@
 
   refreshSensors();
 
-  renderBackendManagement(groups.troubleshooting);
+  renderBackendManagement(detection,groups.troubleshooting);
 
  };
 
@@ -2064,7 +2107,7 @@
 
  }
 
- function renderBackendManagement(host){
+ function renderBackendManagement(host,healthHost=host){
 
   const card=e('div',null,'card'),toolbar=e('div',null,'actions'),refresh=e('button','Refresh'),scan=e('p','Scanning installed backends…','note');
 
@@ -2082,7 +2125,7 @@
 
   const health=e('div',null,'card'),check=e('button','Check and repair'),healthStatus=e('p','Checking app health…','note'),issues=e('div');
 
-  health.append(e('h2','App health'),check,healthStatus,issues);host.append(card,health);
+  health.append(e('h2','App health'),check,healthStatus,issues);host.append(card);healthHost.append(health);
 
   let signature='',healthSignature='';
 
@@ -2149,6 +2192,8 @@
   update();
 
  }
+
+ window.studioOpenModelConnectionsSettings=()=>{try{localStorage.setItem('studio-settings-section','model-connections')}catch{};return settings.onclick()};
 
  const observer=new MutationObserver(()=>{
 

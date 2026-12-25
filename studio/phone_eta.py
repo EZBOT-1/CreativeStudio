@@ -50,9 +50,21 @@ class EtaSamples:
                     if number(estimate,1,86400) is not None:return round(estimate),'estimated'
             return None,'calculating'
 
+def safe_token_usage(usage,direct=None):
+    out={};usage=usage if isinstance(usage,dict) else {}
+    for key in ('prompt_tokens','generated_tokens','total_tokens'):
+        value=usage.get(key)
+        if type(value) is int and 0<=value<=10**12:out[key]=value
+    rate=number(usage.get('tokens_per_second'),0,1e9)
+    if rate is None:rate=number(direct,0,1e9)
+    if rate is not None:out['tokens_per_second']=rate
+    return out
+
 def task_eta(tracker,row,section,progress,started):
     status=row.get('status');stage=safe_stage(row.get('stage'));timing=elapsed(started,row.get('finished_at'))
     out={'stage':stage,'stage_percent':None,'progress_scope':'overall','elapsed_seconds':timing,'remaining_seconds':None,'eta_scope':None,'eta_state':'unknown'}
+    usage=safe_token_usage(row.get('usage'),row.get('tokens_per_second'))
+    if usage:out['usage']=usage
     ident=row.get('id');key=('task',str(ident)[:240],started) if isinstance(ident,str) and ident else None
     if status!='running' or row.get('paused') or stage in ('Waiting for engine','Paused','Queued'):
         if key:tracker.clear(key)
@@ -66,6 +78,9 @@ def task_eta(tracker,row,section,progress,started):
     value=None;scope=None;infer=False
     if done is not None and total is not None and done<=total and (native_scope=='file transfer' or stage=='Downloading' or row.get('model_download')):
         value=100*done/total;scope='transfer';infer=True
+        out.update(downloaded_bytes=int(done),total_download_bytes=int(total))
+        speed=number(row.get('transfer_bytes_per_second'),0,1e12)
+        if speed is not None:out['transfer_bytes_per_second']=int(speed)
     elif stage_progress is not None and stage in ('Generating','Training') and section not in ('external','mcp'):
         value=stage_progress;scope='stage';infer=True
     elif native_scope=='current stage' and stage_progress is not None and stage and section not in ('external','mcp'):

@@ -300,7 +300,7 @@
       }
      }
      if(clip.kind==='video'){
-      const enabled=e('input');enabled.type='checkbox';enabled.checked=clip.source_audio===true;
+      const enabled=e('input');enabled.type='checkbox';enabled.setAttribute('role','switch');enabled.checked=clip.source_audio===true;
       const volume=number(clip.source_volume??1,0,4,.01);volume.disabled=!enabled.checked;
       enabled.onchange=()=>{clip.source_audio=enabled.checked;volume.disabled=!enabled.checked;changed()};
       volume.onchange=()=>{

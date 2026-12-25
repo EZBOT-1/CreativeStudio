@@ -366,12 +366,12 @@
           }
           for(const [key,title] of Object.entries(spec.models||{}))card.append(modelPicker(node,key,title));
           if(spec.output==='3D'){
-            const label=make('label'),check=make('input');check.type='checkbox';
+            const label=make('label'),check=make('input');check.type='checkbox';check.setAttribute('role','switch');
             check.checked=node.use_hi3d??studioHi3dEnabled('workflow');check.disabled=running;
             check.onchange=()=>{node.use_hi3d=check.checked;saveWorkflow()};
             label.append(check,document.createTextNode('Use Hi3D 1.0'));card.append(label,studioHi3dSettingsButton());
             const textures=make('div',null,'studio-texture-choices'),ultra=make('label',null,'three-texture-label'),paint=make('input');
-            paint.type='checkbox';paint.checked=node.use_ultratex===true;paint.disabled=running;
+            paint.type='checkbox';paint.setAttribute('role','switch');paint.checked=node.use_ultratex===true;paint.disabled=running;
             const supraScope='workflow-'+workflow.id+'-'+node.id;
             const supra=studioSupraTexControl(supraScope,checked=>{node.use_supratex=checked;if(checked){node.use_ultratex=false;paint.checked=false}saveWorkflow()});
             paint.onchange=()=>{node.use_ultratex=paint.checked;if(paint.checked){node.use_supratex=false;supra.set(false)}saveWorkflow()};

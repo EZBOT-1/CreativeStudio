@@ -102,7 +102,7 @@
   const actions=create('div',null,'actions');actions.append(run,cancel,install);card.append(actions);
   const scope=printing?'printing':'pixel-texture';
   const hi3d=repair?null:studioHi3dControl(scope,update);
-  const paint=create('input');paint.type='checkbox';paint.checked=localStorage.getItem('studio-use-ultratex-'+scope)!=='false';
+  const paint=create('input');paint.type='checkbox';paint.setAttribute('role','switch');paint.checked=localStorage.getItem('studio-use-ultratex-'+scope)!=='false';
   const paintLabel=create('label',null,'three-texture-label');paintLabel.append(paint,create('strong','Use UltraTex'));
   const supra=hi3d?studioSupraTexControl(scope,checked=>{if(checked){paint.checked=false;localStorage['studio-use-ultratex-'+scope]='false'}update()}):null;
   if(hi3d){

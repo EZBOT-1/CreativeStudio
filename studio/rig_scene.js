@@ -20,10 +20,10 @@ window.rigStudioViewer=function(url){
  const bone=e('select');bone.setAttribute('aria-label','Bone to pose');const tool=e('select');tool.setAttribute('aria-label','Bone transform tool');for(const t of ['rotate','translate'])tool.append(e('option',t));const space=e('select');space.setAttribute('aria-label','Transform coordinates');for(const t of ['local','world'])space.append(e('option',t));panel.append(e('label','Bone'),bone,e('label','Transform'),tool,space);
  const rotations=e('div',null,'rig-rotation-inputs'),axes={};for(const axis of ['x','y','z']){const label=e('label',axis.toUpperCase()+' °'),input=e('input');input.type='number';input.step=1;input.value=0;axes[axis]=input;label.append(input);rotations.append(label);input.onchange=()=>{if(!selected||!Number.isFinite(Number(input.value)))return;remember();selected.rotation[axis]=THREE.MathUtils.degToRad(Number(input.value));refreshPose()}}panel.append(rotations);
  const clip=e('select');clip.setAttribute('aria-label','Animation clip');const play=e('button','Play'),time=e('input'),seconds=e('span','0.00 s','note');time.type='range';time.setAttribute('aria-label','Animation time');time.min=0;time.max=2;time.step=.01;time.value=0;const len=e('input');len.type='number';len.min=.1;len.max=300;len.step=.1;len.value=2;len.setAttribute('aria-label','Animation duration in seconds');const key=e('button','Add pose keyframe'),deleteKey=e('button','Delete keyframe here'),keyInfo=e('p','0 keyframes','note'),save=e('button','Apply rig / animation edits','primary');panel.append(e('label','Animation'),clip,play,time,seconds,e('label','Custom clip duration (seconds)'),len,key,deleteKey,keyInfo,save);
- const overlays=e('label',null,'actions'),showBones=e('input');showBones.type='checkbox';showBones.checked=true;overlays.append(showBones,e('span','Show skeleton through mesh'));toolbar.append(overlays);
+ const overlays=e('label',null,'actions'),showBones=e('input');showBones.type='checkbox';showBones.setAttribute('role','switch');showBones.checked=true;overlays.append(showBones,e('span','Show skeleton through mesh'));toolbar.append(overlays);
  const stop=e('button','Stop'),replay=e('button','Replay'),speed=e('select'),loop=e('input'),gridToggle=e('input'),lighting=e('select');
  speed.setAttribute('aria-label','Playback speed');for(const x of [.25,.5,.75,1,1.25,1.5,2])speed.add(new Option(x+'×',x));speed.value=1;
- loop.type='checkbox';loop.checked=true;gridToggle.type='checkbox';gridToggle.checked=true;
+ loop.type='checkbox';loop.setAttribute('role','switch');loop.checked=true;gridToggle.type='checkbox';gridToggle.setAttribute('role','switch');gridToggle.checked=true;
  const toggle=(text,control)=>{const label=e('label',null,'inline-toggle');label.append(control,e('span',text));return label};
  lighting.setAttribute('aria-label','Lighting');for(const [x,label] of [[.6,'Soft light'],[1,'Studio light'],[1.5,'Bright light']])lighting.add(new Option(label,x));lighting.value=1;lighting.onchange=()=>{light.intensity=3*Number(lighting.value);fill.intensity=1.5*Number(lighting.value);dirty=true};
  toolbar.append(toggle('Grid',gridToggle),lighting);
@@ -34,7 +34,7 @@ window.rigStudioViewer=function(url){
  const options=e('details'),mappingBox=e('details');options.append(e('summary','Trim and motion options'));mappingBox.append(e('summary','Bone mapping'));
  const trimStart=e('input'),trimEnd=e('input'),ground=e('input');
  for(const [input,label,value] of [[trimStart,'Trim start (%)',0],[trimEnd,'Trim end (%)',100]]){input.type='number';input.min=0;input.max=100;input.value=value;const wrap=e('label',label);wrap.append(input);options.append(wrap)}
- ground.type='checkbox';options.append(toggle('Forward root motion for gait clips',ground),e('p','Playback speed is baked into newly added clips. Loop is a preview setting. Game engines set looping separately.','note'));
+ ground.type='checkbox';ground.setAttribute('role','switch');options.append(toggle('Forward root motion for gait clips',ground),e('p','Playback speed is baked into newly added clips. Loop is a preview setting. Game engines set looping separately.','note'));
  const tools=e('div',null,'actions');tools.append(builtins,applyClip,importMotion);motions.append(e('h3','Built-in animations'),tools,options,mappingBox);
  panel.prepend(motions);
  let mapping={},dirty=true,previewStarted=false;

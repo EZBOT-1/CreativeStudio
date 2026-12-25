@@ -73,7 +73,7 @@
       const steps = field('Interaction and assertions (JSON)', '', { multiline: true, placeholder: '[{"action":"text","selector":"#result","value":"Ready"}]' });
       const rounds = field('Maximum iterations', '3', { type: 'number' });
       rounds.min = 1; rounds.max = 6; rounds.required = true;
-      const review = field('Require a vision model review', '', { type: 'checkbox' });
+      const review = field('Require a vision model review', '', { type: 'checkbox' }); review.setAttribute('role','switch');
       const approval = field('Approve edits in this folder and the exact commands above. Commands run with your Windows account permissions.', '', { type: 'checkbox' });
       approval.required = true;
       const error = node('p', '', 'note');

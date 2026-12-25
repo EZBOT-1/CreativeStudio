@@ -283,7 +283,7 @@
     const modelPreferenceKey='studioSelectedModel:'+kind;
     let preferredModel=localStorage.getItem(modelPreferenceKey);
     const notices=chatModelNotices(localStorage,kind);
-    let priorModel='',changingConversation=false,pendingModelSwitch=null,sentModelSwitch=null;
+    let priorModel='',changingConversation=false,pendingModelSwitch=null,sentModelSwitch=null,conversationModelSave=0,conversationModelPending=false,conversationModelReady=false;
     const restoreModel=()=>{
       if(!preferredModel)return;
       if(!Array.from(models.options).some(option=>option.value===preferredModel)) {
@@ -292,11 +292,13 @@
       models.value=preferredModel;
     };
     function selectChatModel(id,announce=false,previous=models.value){
+      if(announce&&conversationModelPending){showError('Wait for the current model selection.');return;}
       if(!Array.from(models.options).some(option=>option.value===id))return;
       preferredModel=id;
       models.value=id;
       if(typeof museId==='function'&&!museId(id)){previewMuse=false;quantPreview='';}
       localStorage.setItem(modelPreferenceKey,id);
+      if(announce&&kind==='chat'&&conversationModelReady&&typeof pywebview.api.chat_model_preference==='function'){const scope=active,version=++conversationModelSave;conversationModelPending=true;void pywebview.api.chat_model_preference(scope,id,kind).catch(error=>{if(version===conversationModelSave)showError(String(error));}).finally(()=>{if(version===conversationModelSave){conversationModelPending=false;void pollChat();}});}
       syncModel();
       if(announce&&previous!==id&&!changingConversation){
         const original=pendingModelSwitch?.from||previous;
@@ -535,7 +537,7 @@
     if(!coding)addPanel.append(addCreative);
     addMenu.append(addSummary,addPanel);
     const reuse=make('input'),reuseLabel=make('label','Use previous attachments');
-    reuse.type='checkbox';reuseLabel.prepend(reuse);reuseLabel.hidden=true;
+    reuse.type='checkbox';reuse.setAttribute('role','switch');reuseLabel.prepend(reuse);reuseLabel.hidden=true;
     reuseLabel.className='chat-reuse-attachments';addPanel.append(reuseLabel);
     const attachmentPreviews=new Map();
     function attachmentPreview(row){
@@ -638,7 +640,7 @@
       };
       advancedAttach=attach;
     } else {
-      const toggle=make('input');toggle.type='checkbox';
+      const toggle=make('input');toggle.type='checkbox';toggle.setAttribute('role','switch');
       const label=make('label','Online search');label.prepend(toggle);
       toggle.onchange=()=>{search.hidden=!toggle.checked;search.value=toggle.checked?(localStorage.studioSearchProvider||'wikipedia'):'off';search.onchange()};
       search.remove(0);search.hidden=true;
@@ -743,7 +745,7 @@
     const museFamily='muse-glimmer-1.5',museLabel='Muse Glimmer 1.5';
     const museId=id=>typeof id==='string'&&id.toLowerCase().startsWith('ollama:hf.co/atomicchat/muse-glimmer-1.5-30b-uncensored-gguf:');
     const museRow=row=>row?.family===museFamily||museId(row?.id);
-    const quantRows=()=>catalogRows.filter(row=>row?.family===museFamily&&typeof row.quantization==='string'&&row.quantization);
+    const quantRows=()=>catalogRows.filter(row=>row?.family===museFamily&&typeof row.quantization==='string'&&row.quantization).sort((a,b)=>Number(Boolean(b.id))-Number(Boolean(a.id)));
     const quantId=row=>row.key||row.id||row.quantization;
     const quantReady=row=>Boolean(row?.id&&!/failed|blocked|unavailable/i.test(row.status||''));
     const quantBudget=row=>Number.isFinite(row?.vram_estimate_bytes)&&row.vram_estimate_bytes>0?'~'+(row.vram_estimate_bytes/1073741824).toFixed(1)+' GiB VRAM':'VRAM unmeasured';
@@ -826,14 +828,30 @@
       describedModel?.removeAttribute('aria-describedby');describedModel=null;
     }
     modelMenu.addEventListener('toggle',hideModelTip);
-    function clampModelMenu(){
-      if(!modelMenu.open||!modelOptions.isConnected)return;
-      modelOptions.style.translate='none';
-      const rect=modelOptions.getBoundingClientRect();
-      const offset=rect.left<8?8-rect.left:rect.right>innerWidth-8?innerWidth-8-rect.right:0;
-      modelOptions.style.translate=offset?offset+'px 0':'none';
+    let composerClampFrame=0;
+    function clampPopup(popup){
+      if(!popup.isConnected)return;
+      popup.style.translate='none';
+      const rect=popup.getBoundingClientRect(),margin=8;
+      const x=Math.max(margin,Math.min(rect.left,innerWidth-margin-rect.width))-rect.left;
+      const y=Math.max(margin,Math.min(rect.top,innerHeight-margin-rect.height))-rect.top;
+      popup.style.translate=x||y?`${x}px ${y}px`:'none';
     }
-    modelMenu.addEventListener('toggle',()=>{if(modelMenu.open)requestAnimationFrame(clampModelMenu)});
+    function clampModelMenu(){
+      if(modelMenu.open)clampPopup(modelOptions);
+      if(addMenu.open)clampPopup(addPanel);
+      for(const popup of card.querySelectorAll('.chat-composer .chat-permissions-menu[open]>.chat-model-options'))clampPopup(popup);
+    }
+    function scheduleComposerClamp(){
+      if(!card.isConnected){composerMenuObserver.disconnect();window.removeEventListener('resize',scheduleComposerClamp);return;}
+      if(composerClampFrame)return;
+      composerClampFrame=requestAnimationFrame(()=>{composerClampFrame=0;clampModelMenu()});
+    }
+    const composerMenuObserver=new ResizeObserver(scheduleComposerClamp);
+    composerMenuObserver.observe(layout);composerMenuObserver.observe(modelOptions);composerMenuObserver.observe(addPanel);
+    window.addEventListener('resize',scheduleComposerClamp);
+    modelMenu.addEventListener('toggle',()=>{if(modelMenu.open){scheduleComposerClamp();setTimeout(scheduleComposerClamp,180)}});
+    addMenu.addEventListener('toggle',()=>{if(addMenu.open){scheduleComposerClamp();setTimeout(scheduleComposerClamp,180)}});
     modelOptions.addEventListener('scroll',hideModelTip,true);
     function scheduleModelTip(item,row,target){
       hideModelTip();
@@ -1119,6 +1137,7 @@
     }
     permissionOptions.append(make('p','How should project actions be approved?','chat-menu-label'),mode,permissionRows);
     permissionsMenu.append(permissionsSummary,permissionOptions);
+    composerMenuObserver.observe(permissionOptions);permissionsMenu.addEventListener('toggle',()=>{if(permissionsMenu.open){scheduleComposerClamp();setTimeout(scheduleComposerClamp,180)}});
     syncModel();
     if(hasModelCatalog){renderModelCatalog();void readModelCatalog()}
     const mic=make('button','', 'chat-icon-button');
@@ -1680,10 +1699,9 @@
         return button;
       };
       if(verified){
-        card.open=true;
-        actions.append(exportButton('Open project folder','folder'));
+        card.open=false;
         if(change.files.every(file=>file.artifact_verified))actions.append(exportButton('Save files as ZIP','zip'));
-        card.append(actions,feedback);
+        card.append(actions);
       }
       for(const file of change.files){
         const row=make('details'),summary=make('summary'),name=make('span',file.path,'chat-changed-path');
@@ -1718,6 +1736,18 @@
           finally{apply.disabled=false}
         };
         card.append(apply);
+      }
+      if(verified){
+        const wrap=make('div',null,'chat-project-attachment');
+        const folder=exportButton('Open project folder','folder',change.files.every(file=>file.artifact_verified)?null:change.files.find(file=>file.artifact_verified).path);
+        folder.className='chat-project-folder-card';
+        folder.setAttribute('aria-label','Open project folder in File Explorer');
+        folder.title=selectedProject||'Open project folder';
+        const description=make('span',null,'chat-project-folder-text');
+        description.append(make('strong',selectedProject?.split(/[\\/]/).pop()||'Project folder'),make('small',count+' saved '+(count===1?'file':'files')+' · Open in File Explorer'));
+        folder.replaceChildren(composerIcon('M3 5h7l2 3h9v11H3Z',24),description,composerIcon(icons.chevron,16));
+        wrap.append(folder,feedback,card);
+        return wrap;
       }
       return card;
     }
@@ -2066,10 +2096,9 @@
       if (signature === historySignature) return;
       historySignature = signature;
       chatList.replaceChildren();
-      threadTitle.textContent=chats.find(chat=>chat.id===active)?.title||projects.find(project=>project.id===state.project_id)?.name||(coding?'New coding chat':'New chat');
+      threadTitle.textContent=(chats.find(chat=>chat.id===active)?.title||projects.find(project=>project.id===state.project_id)?.name||(coding?'New coding chat':'New chat'))+(state.shared_phone?' · Shared with phone (local text)':'');
       if (!chats.length) chatList.append(make('strong','No saved chats yet'),make('p','Send a message to start your first conversation.','note'));
-      const phoneRows=chats.filter(chat=>chat.source==='phone');
-      const loose=chats.filter(chat=>!chat.project_id&&chat.source!=='phone'),pinned=loose.filter(chat=>chat.pinned),recent=loose.filter(chat=>!chat.pinned);
+      const loose=chats.filter(chat=>!chat.project_id),pinned=loose.filter(chat=>chat.pinned),recent=loose.filter(chat=>!chat.pinned);
       if(recentSort==='oldest')recent.reverse();
       if(recentSort==='title')recent.sort((left,right)=>left.title.localeCompare(right.title));
       const group=(label,rows)=>{
@@ -2080,7 +2109,6 @@
       };
       if(pinned.length)chatList.append(group('Pinned',pinned));
       chatList.append(renderProjects(projects,state,chats));
-      if(phoneRows.length)chatList.append(group('From phone',phoneRows));
       const recents=make('section',null,'chat-recents'),controls=make('div',null,'chat-recents-controls');
       const filters=make('details',null,'chat-recents-filter'),filterButton=make('summary',null,'chat-icon-button'),
         sortOptions=make('div',null,'chat-model-options'),compose=make('button',null,'chat-icon-button');
@@ -2098,48 +2126,6 @@
       historySearch.oninput();
     }
     const closedHistoryGroups=new Set();let recentSort='recent',nextPhoneHistoryCheck=0;
-    async function openPhoneHistory(chat){
-      const dialog=modal(chat.title),contents=make('div',null,'chat-phone-transcript'),feedback=make('p','','note');
-      const back=make('button','Close'),older=make('button','Load older messages'),refresh=make('button','Refresh'),copy=make('button','Continue on PC','primary');
-      let cursor=null,loading=false;
-      contents.style.cssText='max-height:52vh;overflow:auto;overflow-wrap:anywhere';
-      feedback.setAttribute('role','status');
-      const text=make('p','Saved from your phone. Continuing creates a separate desktop chat; changes on the PC do not get sent to your phone.','note');
-      const controls=make('div',null,'actions');controls.append(older,refresh,back,copy);
-      dialog.append(text,contents,feedback,controls);
-      older.hidden=true;copy.disabled=busy;
-      back.onclick=()=>dialog.close();
-      async function load(before=null){
-        if(loading)return;
-        loading=true;older.disabled=true;refresh.disabled=true;
-        try{
-          const page=await pywebview.api.chat_phone_history(chat.id,before);
-          if(!dialog.open)return;
-          const messages=document.createDocumentFragment();
-          for(const message of page.messages){
-            const line=make('article');
-            line.append(make('strong',message.role==='user'?'You':'Creative Studio'));
-            const bubble=make('div',null,'chat-phone-message');renderAnswer(bubble,message);
-            line.append(bubble);messages.append(line);
-          }
-          if(before)contents.prepend(messages);else contents.replaceChildren(messages);
-          cursor=page.before;older.hidden=!cursor;feedback.textContent='';
-        }catch(error){feedback.textContent=String(error)}
-        finally{loading=false;older.disabled=false;refresh.disabled=false}
-      }
-      older.onclick=()=>void load(cursor);
-      refresh.onclick=()=>void load();
-      copy.onclick=async()=>{
-        copy.disabled=true;
-        try{
-          const result=await pywebview.api.chat_phone_continue(chat.id);
-          if(result!=='Ready')throw new Error(result||'Could not continue on this PC.');
-          dialog.close();historySignature=null;await changeChat(async()=>result,false);
-        }catch(error){feedback.textContent=String(error);copy.disabled=false}
-      };
-      dialog.showModal();await load();
-    }
-
     function renderHistoryRow(chat){
         const row = make('div', null, 'chat-history-row');
         row.dataset.chatTitle=chat.title.toLowerCase();
@@ -2147,7 +2133,7 @@
         open.title = chat.title;
         open.setAttribute('aria-current', chat.id === active ? 'true' : 'false');
         open.disabled = busy;
-        if(chat.source==='phone'){open.disabled=false;open.onclick=()=>void openPhoneHistory(chat);row.append(open);return row;}
+        if(chat.source==='phone'){open.title=chat.title+' · Shared with phone';open.onclick=()=>changeChat(()=>pywebview.api.chat_select(chat.id,kind));row.append(open);return row;}
         open.onclick = () => changeChat(() => pywebview.api.chat_select(chat.id, kind));
         const more = make('button', '⋯', 'chat-history-more');
         more.title = 'Chat options';
@@ -2191,7 +2177,7 @@
         return row;
     }
     async function changeChat(action, clearDraft = true) {
-      if(submitting||messageQueue?.inFlight){showError('Wait for the queued message to finish submitting.');return;}
+      if(submitting||messageQueue?.inFlight||conversationModelPending){showError('Wait for the current message or model selection to finish.');return;}
       changingConversation=true;
       syncSend();
       voice?.end();
@@ -2243,6 +2229,7 @@
       try {
         if(busy||(!queued&&!chatSimple()&&!temperature.reportValidity()))return;
         submitting=true;
+        if(conversationModelPending||!queued&&models.selectedOptions[0]?.dataset.pendingModel==='true'){submitting=false;showError('Choose an installed model or Auto before sending.');syncSend();return;}
         const submittedModel=queued?.model??models.value,submittedEffort=queued?.effort??(supportsReasoning()?effortRequest():0);
         const submittedMode=queued?.mode??mode.value,submittedCreative=queued?.creativeMode??creative.value;
         const submittedSourceIds=queued?.sourceIds??[...attachments.keys()],submittedMediaRows=queued?.mediaRows??[...mediaFiles.values()];
@@ -2293,7 +2280,7 @@
         const model = entries.find(entry => entry.id === submittedModel);
         if (model && !model.native && !await approveModelRun(model.entry)) return;
         const askedForSearch=!regenerate&&/^(?:please\s+|(?:can|could|would) you\s+)?(?:search (?:the (?:web|internet)|online)(?: for)?|look up|research)\b/i.test(draftAtSend.trim());
-        let provider=requestedProvider||(queued?.provider??(search.hidden?'off':search.value)),projectMode=['auto','review'].includes(submittedMode)?(selectedProject?'review':'chat'):submittedMode;
+        let provider=requestedProvider||(queued?.provider??(search.hidden?'off':search.value)),projectMode=submittedMode==='auto'?(selectedProject?'auto':'chat'):submittedMode==='review'?(selectedProject?'review':'chat'):submittedMode;
         if(askedForSearch&&provider==='off'){
           const available=await pywebview.api.chat_web_providers();provider=available.searxng?'searxng':available.google?'google':'wikipedia';
         }
@@ -2491,6 +2478,7 @@
           for(const item of await pywebview.api.chat_drop_updates(kind))receiveAttachments(item);
         }
         const state = await pywebview.api.chat_status(kind);
+        if(kind==='chat'&&Object.hasOwn(state,'chat_model')){conversationModelReady=true;if(!conversationModelPending){const requested=state.chat_model||(state.active?'llm':localStorage.getItem(modelPreferenceKey)||'llm');if(requested!==models.value){preferredModel=requested;restoreModel();if(models.selectedOptions[0]?.dataset.pendingModel==='true')models.selectedOptions[0].textContent='Saved model unavailable';syncModel();}}}
         const nextQueueScope=queueScopeFor(state);
         if(messageQueue&&queueScope?.startsWith('new:')&&nextQueueScope.startsWith('chat:')&&transferDraft&&!changingConversation)
           messageQueue.migrate(queueScope,nextQueueScope);
@@ -2565,7 +2553,7 @@
         if(projectChanged||permissionsSummary.dataset.mode!==mode.value)syncModel();
         for(const control of [clearProject,projectFiles,gitStatus,gitDiff,gitStaged])control.disabled=busy||!state.project;
         undo.disabled=busy||!state.undo;
-        addProjectTools.hidden=!state.project;
+        addProjectTools.hidden=!state.project;addFolder.hidden=state.shared_phone===true;attachMedia.hidden=state.shared_phone===true;workspacePick.disabled=state.shared_phone===true;chooseProject.disabled=busy||state.shared_phone===true;
         workspaceName.textContent=state.project?state.project.split(/[\\/]/).pop():'Choose project';
         workspacePick.disabled=busy;permissionsMenu.classList.toggle('chat-menu-disabled',busy);
         const designInProject=designJob?.project&&designJob.project===state.project;

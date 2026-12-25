@@ -233,7 +233,7 @@
       if (!captionSetup?.ready) return;
       const controls=element('div',null,'training-options');
       const permission=element('input'); permission.type='checkbox';
-      const include=element('input'); include.type='checkbox';
+      const include=element('input'); include.type='checkbox';include.setAttribute('role','switch');
       label(controls,'I approve offline caption drafting for this dataset',permission);
       label(controls,'Also draft alternatives for my existing captions',include);
       const button=element('button','Draft next batch'); button.type='button'; button.disabled=true;
@@ -544,7 +544,7 @@
       name.required = true; name.maxLength = 100;
       const pct = numeric(form, 'Validation %', 20, 0, 50);
       const seed = numeric(form, 'Seed', 42, -2147483648, 2147483647);
-      const captions = element('input'); captions.type = 'checkbox'; label(form, 'Read matching .txt captions', captions);
+      const captions = element('input'); captions.type = 'checkbox';captions.setAttribute('role','switch'); label(form, 'Read matching .txt captions', captions);
       const button = element('button', 'Choose image folder'); button.type = 'submit'; form.append(button);
       form.onsubmit = event => {
         event.preventDefault();

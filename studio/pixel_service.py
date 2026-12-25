@@ -306,7 +306,8 @@ class Pixel:
                         shutil.copy2(original,temporary)
                         temporary.replace(launcher)
                     py=launcher
-        env=os.environ.copy()
+        from worker_environment import isolated_python_environment
+        env=isolated_python_environment()
         env.update(CREATIVE_STUDIO_HOME=str(self.root),STUDIO_APP_DIR=str(self.app),PYTHONIOENCODING='utf-8')
         from auto_device import local_hardware
         from gpu_distribution import cuda_device_token, pixel_device

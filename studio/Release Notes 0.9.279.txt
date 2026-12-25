@@ -1,0 +1,9 @@
+Creative Studio 0.9.279
+
+Settings > Model Connections: central place for local model file/folder import, existing ComfyUI/Forge/Ollama library verification, installed model inventory, local backend folder and server connections, another ComfyUI instance on a distinct loopback port, local server discovery, and connected runtime details. Existing connection state and files are preserved. All connection and model setup approvals remain in effect.
+
+Apple-style native on/off switches across settings and tools; enabled switches use the selected accent color. Keyboard, focus, disabled and reduced-motion support. Selection lists and explicit install/consent confirmations remain conventional checkboxes.
+
+Includes the 0.9.277 beta community-feedback changes (exact local weight reuse, cooperative idle VRAM release, backend isolation/logs, and hardware compatibility information), plus 0.9.276 resize and layout fixes.
+
+Additional responsive fix: SUPRA-Tex toggle and settings controls wrap instead of clipping in narrow Printing and model panels.

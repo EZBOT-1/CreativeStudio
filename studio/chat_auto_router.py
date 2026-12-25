@@ -9,6 +9,27 @@ REASON=re.compile(r'\b(?:calculate|solve|derive|prove|logic puzzle|mathematical|
 LABEL={'chat':'General chat','coding':'Coding','game':'Game planning','vision':'Vision','reasoning':'Reasoning'}
 
 
+def project_turn_mode(text,mode,has_project):
+    """Auto may access a chosen project only for an actual project request."""
+    if mode not in {'auto','chat','read','review'}:return mode
+    text=' '.join(str(text or '').strip().split())
+    if re.fullmatch(r'(?:hi|hey|hello|yo|good (?:morning|afternoon|evening)|goodbye|bye|thanks|thank you|thx|how are you|what.s up|hey there|hello there)[.!?\s]*',text,re.I):
+        return 'chat'
+    if mode!='auto':return mode
+    if not has_project or not text:return 'chat'
+    if re.match(r'^(?:(?:can|could|would) you\s+)?(?:show me how|tell me how|teach me|explain how)\b',text,re.I):return 'chat'
+    if re.match(r'^(?:how (?:do|can|would|should) (?:i|we)|explain how|teach me|what is|what are|why is|why are)\b',text,re.I):
+        if not re.search(r'\b(?:this|my|our|the selected)\s+(?:project|code|file|game|app|repo)\b|\b[\w-]+\.(?:html|js|py|gd|json|css|ts|cs|rs|cpp)\b',text,re.I):return 'chat'
+    target=r'\b(?:project|repo(?:sitory)?|code|files?|folder|game|app|website|script|bug|error|feature|level|menu|button|ui|tests?|index\.html|[\w-]+\.(?:html|js|py|gd|json|css|ts|cs|rs|cpp))\b'
+    prefix=r'^(?:(?:hey|hi)[,!]?\s+)?(?:(?:can|could|would|will) you\s+|(?:i want|i need) you to\s+)?(?:please\s+)?'
+    if re.match(prefix+r'(?:read|inspect|review|check|look at|look through|find|list|examine|analyze|analyse|show|explain)\b',text,re.I) and re.search(target,text,re.I):return 'read'
+    if re.match(prefix+r'(?:what|how|why)\b',text,re.I) and re.search(r'\b(?:this|my|our|the selected)\s+(?:project|code|file|game|app|repo)\b|\b[\w-]+\.(?:html|js|py|gd|json|css|ts|cs|rs|cpp)\b',text,re.I):return 'read'
+    if re.match(prefix+r'(?:make|build|create|develop|code|write|generate|implement|fix|repair|debug|edit|change|modify|update|add|remove|refactor|improve|optimize|rename|replace|delete)\b',text,re.I) and (re.search(target,text,re.I) or re.search(r'\b(?:it|this|that)\b',text,re.I)):
+        if re.search(r'\b(?:image|photo|picture|3d model|song|voiceover|video)\b',text,re.I) and not re.search(r'\b(?:project|code|file|game|app|website|script)\b',text,re.I):return 'chat'
+        return 'review'
+    return 'chat'
+
+
 def intent(text,mode,visual,effort):
     if visual:return 'vision'
     if GAME.search(text[:6000]):return 'game'

@@ -1,5 +1,12 @@
 Creative Studio
 
+Creative Studio is a free Windows x64 beta creative workspace.
+Open Home > Hardware & compatibility for GPU/CPU support, example VRAM budgets,
+and source/installer details, or read Hardware Compatibility.md.
+Individual model requirements and licenses vary; a catalog entry is not
+a guarantee of installation or inference support. Release-specific public
+source-review snapshots do not imply a fully open-source license.
+
 Open Creative Studio from the Windows Start menu. Models are optional and are
 stored beside the app, under the Creative Studio data folder (existing installations may retain LocalAI). The installer contains the GUI, preview
 renderer, and small engine source packages, but no AI model weights.
@@ -11,8 +18,10 @@ does not mean unrestricted commercial licensing. Each listing shows its license.
 
 Downloading an integrated model also prepares its required runtime on demand.
 These runtimes can be several GB in addition to the model file sizes shown.
-Install/update engine buttons are available in Check setup. A CUDA NVIDIA GPU is
-needed for these generation recipes. This build was tested on an RTX 5060 Ti 16GB.
+Install/update engine buttons are available in Check setup. Most managed GPU
+generation recipes target NVIDIA CUDA; selected model adapters support CPU
+inference or RAM offload. Review Hardware & compatibility before downloading.
+AMD/Intel GPU acceleration is not validated by this Windows build.
 
 Image to 3D accepts a dropped or selected image. The Creative assistant first
 offers 1-8 image choices, then sends the selected image to 3D. Print-friendly mode
@@ -78,8 +87,9 @@ guarantee printability or recognize all missing anatomical/semantic parts.
 
 The app is Windows x64 software. CPU inference is available only where a model's
 adapter supports it; CUDA-only 3D/rigging models require a compatible NVIDIA GPU.
-Other computers need their own runtime/model validation. No paid inference is
-used. License conditions and hardware/storage limits still apply.
+Other computers need their own runtime/model validation. Managed local inference
+runs on your own hardware; optional connected services may have separate charges.
+License conditions and hardware/storage limits still apply.
 
 Standardized benchmarks are optional and require code approval. Missing speed
 and quality ratings are shown as Not rated. Quality reviews are separate from

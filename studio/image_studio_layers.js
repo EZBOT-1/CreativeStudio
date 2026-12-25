@@ -41,7 +41,7 @@
   const undo=button('Undo',()=>travel(back,forward)), redo=button('Redo',()=>travel(forward,back));
   const raise=button('Move layer up',()=>move(1)), lower=button('Move layer down',()=>move(-1));
   const remove=button('Remove layer',()=>mutate(()=>{layers.splice(active,1);active=Math.min(active,layers.length-1);if(!layers.length){w=h=0;bounds=null}}));
-  const visibility=el('input');visibility.type='checkbox';const vr=el('label','Layer visible');vr.append(visibility);
+  const visibility=el('input');visibility.type='checkbox';visibility.setAttribute('role','switch');const vr=el('label','Layer visible');vr.append(visibility);
   const fields={};
   for(const [key,label,min,max,step] of [['x','X (pixels)',-16384,16384,1],['y','Y (pixels)',-16384,16384,1],
     ['scale','Scale',.05,4,.05],['opacity','Opacity',0,1,.05]]){

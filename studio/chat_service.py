@@ -31,6 +31,26 @@ def expanded_context(model_details, messages, options):
     return min(max(limits), max(options['num_ctx'], ((needed+4095)//4096)*4096))
 
 
+def project_action_options(details,messages,options,attempt,long_request=False):
+    """Reserve input and output together for every complete project-tool action."""
+    config=dict(options)
+    base=config['num_predict']
+    # Retries grow the action budget only within a reported model context limit.
+    requested=min(max(base,16384), max(base,base+4096*attempt,3000*(attempt+1)))
+    limits=[value for key,value in (details.get('model_info') or {}).items()
+            if key.endswith('.context_length') and type(value) is int and value>0]
+    supported=max(limits) if limits else config['num_ctx']
+    ceiling=supported if long_request else min(supported,32768)
+    estimate=sum((len(str(row.get('content','')).encode('utf-8'))+1)//2+24 for row in messages)
+    needed=estimate+requested+768
+    ctx=min(ceiling,max(config['num_ctx'],((needed+2047)//2048)*2048))
+    available=ctx-estimate-512
+    if available<768:
+        raise ValueError('The selected coding model has insufficient context for the current project evidence and a complete action. Choose a larger-context model or ask for a smaller independent change. No partial edits were applied.')
+    config.update(num_ctx=ctx,num_predict=min(requested,available))
+    return config
+
+
 EFFORT_GUIDANCE = (
     '',
     'Use a quick direct approach and verify the essentials.',
@@ -192,13 +212,14 @@ class OllamaUsage:
 
 
 class Chat:
-    def __init__(self,app,queue,catalog,start_engine,kind='chat',connected_target=None):
+    def __init__(self,app,queue,catalog,start_engine,kind='chat',connected_target=None,*,restore_phone=True,remember_phone=True,restore=True):
         self.connected_target=connected_target
         self.app=Path(app);self.queue=queue;self.catalog=catalog;self.start_engine=start_engine;self.messages=[];self.event=threading.Event();self.state={'running':False,'message':'Ready','messages':[],'partial':'','started_at':0,'finished_at':0,'stage_percent':0}
         self.lock=threading.RLock()
         self.pause_event=threading.Event()
         self.history=ChatHistory(app)
         self.kind=kind
+        self.remember_phone=remember_phone;self.unsaved_model=None;self.phone_project_unloaded=False;self.queue_key=kind
         self.files=CodingFiles() if kind=='code' else None
         self.active=None
         self.project=None
@@ -206,19 +227,19 @@ class Chat:
         self.attachments={}
         self.drop_updates=[]
         saved=self.list()
-        if self.kind=='phone':
+        if restore and self.kind=='phone' and restore_phone:
             from phone_chat_history import saved_selection
             known,selected=saved_selection(self.history)
             if known:
                 if selected:self.select(selected)
             elif saved:self.select(saved[0]['id'])
-        elif saved:self.select(saved[0]['id'])
+        elif restore and self.kind!='phone' and saved:self.select(saved[0]['id'])
 
     def snapshot(self):
         with self.lock:
             from task_timing import snapshot
             result = dict(snapshot(self.state), active=self.active, project_id=self.project_id,
-                          project_artifact_ref=self._project_receipt_root() if self.project else None)
+                          project_artifact_ref=self._project_receipt_root() if self.project else None,chat_model=self.history.conversation_model(self.active) if self.active and self.kind in ('chat','phone') else self.unsaved_model)
             result['messages']=[{key:value for key,value in message.items() if key!='attachment_data'}
                                 for message in result['messages']]
             from chat_model_registry import display_model
@@ -321,7 +342,7 @@ class Chat:
             self.state.update(messages=list(self.messages),message='Ready')
             return 'Chat replied.'
 
-    def select(self, ident, named_project=None):
+    def select(self, ident, named_project=None,load_project=True):
         with self.lock:
             if self.state['running'] or self.kind=='phone' and getattr(self,'creative_job',None):return 'Stop the current response before switching chats.'
             row=next((row for row in self.list() if row['id']==ident),None) if ident else None
@@ -331,12 +352,17 @@ class Chat:
             self.active=ident
             if self.kind=='phone':
                 from phone_chat_history import remember_selection
-                remember_selection(self.history,ident)
+                if self.remember_phone:remember_selection(self.history,ident)
                 self.state.pop('creative',None)
                 self.state.pop('work_intro',None)
             if self.project:self.project.pending=None
             self.project_id=row['project_id'] if row else named_project and named_project['id']
-            if ident or named_project:
+            if self.kind=='phone':
+                self.project=None;self.project_id=None
+            elif not load_project:
+                self.project=None;self.phone_project_unloaded=True
+            elif ident or named_project:
+                self.phone_project_unloaded=False
                 folder=self.history.workspace(ident) if ident else named_project['folder']
                 if folder != (str(self.project.root) if self.project else None):
                     try:self.project=Project(folder) if folder else None
@@ -348,12 +374,14 @@ class Chat:
 
     def new_conversation(self):
         ident=self.history.create(self.kind,self.project_id,str(self.project.root) if self.project else None)
-        if self.kind=='phone':
+        if self.kind=='phone' and self.remember_phone:
             from phone_chat_history import remember_selection
             remember_selection(self.history,ident)
+        if self.kind in ('chat','phone') and self.unsaved_model:self.history.set_conversation_model(ident,self.unsaved_model)
         return ident
 
     def named_project(self, action, ident=None, name=None, folder=None):
+        if self.kind=='phone':raise ValueError('Start a desktop-only chat to manage project folders.')
         with self.lock:
             if self.state['running'] or getattr(self,'creative_job',None):
                 return 'Stop the current response before switching projects.'
@@ -382,6 +410,7 @@ class Chat:
         return self.history.list(self.kind)
 
     def choose_project(self, folder):
+        if self.kind=='phone' and folder:raise ValueError('Shared phone chats cannot access desktop project folders.')
         with self.lock:
             if self.state['running']:raise ValueError('Stop the current task before changing projects.')
             self.project=Project(folder) if folder else None
@@ -391,6 +420,7 @@ class Chat:
             return self.snapshot()
 
     def create_chat_project(self):
+        if self.kind=='phone':raise ValueError('Start a desktop-only chat to create a project folder.')
         with self.lock:
             if self.state['running'] or getattr(self,'creative_job',None):
                 raise ValueError('Wait for this chat task to finish.')
@@ -566,7 +596,7 @@ class Chat:
             self.history.change_message(ident,index,content,self.kind=='chat')
             return self.select(ident)
 
-    def cancel(self):self.event.set();self.pause_event.clear();self.queue.cancel_queued(self.kind);return 'Stopping the response…'
+    def cancel(self):self.event.set();self.pause_event.clear();(self.queue.cancel_queued(self.queue_key,self.event) if self.queue_key=='phone' else self.queue.cancel_queued(self.queue_key));return 'Stopping the response…'
     def toggle_pause(self):
         with self.lock:
             if not self.state['running']:return False
@@ -584,7 +614,7 @@ class Chat:
         while self.pause_event.is_set():
             if self.event.wait(.12):raise Cancelled()
         if self.event.is_set():raise Cancelled()
-    def send(self,text,model='llm',approved=False,online=False,attachments=None,settings=None,retry=False,*,route=None):
+    def send(self,text,model='llm',approved=False,online=False,attachments=None,settings=None,retry=False,*,route=None,phone_plain=False):
         with self.lock:
             if retry:
                 previous=next((m for m in reversed(self.messages) if m['role']=='user'),None)
@@ -592,13 +622,19 @@ class Chat:
                 text=previous['content']
             if route and route.get('conversation')!=self.active:
                 return 'The active chat changed before model dispatch. Send the request again.'
-            return self._send(text,model,approved,online,attachments,settings,retry,route)
+            return self._send(text,model,approved,online,attachments,settings,retry,route,phone_plain)
 
-    def _send(self,text,model,approved,online,attachments,settings,retry,route=None):
+    def _send(self,text,model,approved,online,attachments,settings,retry,route=None,phone_plain=False):
         if self.state['running'] or getattr(self,'creative_job',None):return 'A response or creative task is already running.'
         if not str(text).strip():return 'Enter a message.'
         if len(text)>CHAT_MESSAGE_LIMIT:raise ValueError('Use a message of up to 200,000 characters.')
         from chat_model_registry import ASSISTANT_PROFILE,ASSISTANT_TAG,display_model
+        from chat_auto_router import project_turn_mode
+        settings=dict(settings or {})
+        if phone_plain:
+            if attachments or settings.get('media_ids') or retry or online not in (None,False,'off') or self.project and self.project.pending:raise ValueError('Finish desktop project work on the PC first. Phone Chat supports local text only.')
+            settings={'project_mode':'chat','creative_mode':'chat','reasoning_effort':settings.get('reasoning_effort',0)}
+        else:settings['project_mode']=project_turn_mode(text,settings.get('project_mode','chat'),bool(self.project))
         profile=model==ASSISTANT_PROFILE
         if profile:
             if approved is not True:raise PermissionError('Approve using the local assistant first.')
@@ -608,7 +644,7 @@ class Chat:
         if model!='llm' and approved is not True:raise PermissionError('Approve running this local model first.')
         local_tag=None
         if connected:
-            if (self.kind!='chat' or not self.connected_target or attachments or (settings or {}).get('media_ids')
+            if (phone_plain or self.kind!='chat' or not self.connected_target or attachments or (settings or {}).get('media_ids')
                     or (settings or {}).get('project_mode','chat')!='chat'):
                 raise ValueError('Connected models support plain desktop Chat only, without attachments or project tools.')
             if online not in (None,False,'off'):
@@ -690,7 +726,7 @@ class Chat:
         if not 0<=temperature<=1.5:raise ValueError('Temperature must be between 0 and 1.5.')
         system_prompt=str((settings or {}).get('system_prompt','')).strip()
         if len(system_prompt)>2000:raise ValueError('Use at most 2,000 characters for the system prompt.')
-        memory_budget=0 if connected or self.files or self.kind=='phone' else int(load_settings(self.app)['chat_memory_gb']*1_000_000_000)
+        memory_budget=0 if phone_plain or connected or self.files or self.kind=='phone' else int(load_settings(self.app)['chat_memory_gb']*1_000_000_000)
         memory_enabled=bool(memory_budget)
         memory=self.history.memory() if memory_enabled else ''
         if len(memory.encode('utf-8'))>memory_budget:memory=''
@@ -719,14 +755,15 @@ class Chat:
         self.active = ident
         self.event.clear()
         self.pause_event.clear()
-        if self.project:self.project.pending=None
-        state=self.state
+        if self.project and not phone_plain:self.project.pending=None
+        state=self.state;self.queue_key='phone' if phone_plain else self.kind
         state['profile_key']=f'{self.kind}:{model}:{mode}:{effort}'
         intro = ('I’ll inspect the selected project and prepare any edits for your review.' if mode == 'review'
                  else 'I’ll look through the selected project first.') if project else ''
-        state.update(running=True,paused=False,message='Queued for local chat.',messages=list(self.messages),partial='',stage_percent=0,started_at=0,finished_at=0,tokens_per_second=None,usage=None,result=None,generation_stage='Loading model',generation_detail='',activity=[],proposal=None,work_intro=intro)
+        state.update(phone_plain=phone_plain,running=True,paused=False,message='Queued for local chat.',messages=list(self.messages),partial='',stage_percent=0,started_at=0,finished_at=0,tokens_per_second=None,usage=None,result=None,generation_stage='Loading model',generation_detail='',activity=[],proposal=None,work_intro=intro)
         recent = self.messages[:-1] if replace_answer else self.messages
-        history=[{'role': m['role'], 'content': m['content']} for m in recent[-20:]]
+        from phone_chat_history import safe_phone_text
+        history=[{'role': m['role'], 'content': safe_phone_text(m['content']) if phone_plain else m['content']} for m in recent[-20:]]
         def task():
             self._wait_for_resume()
             started=time.monotonic()
@@ -796,7 +833,7 @@ class Chat:
                     'and add examples or steps when helpful. Use Markdown for structure and fenced code. '
                     'Ask a focused question only when missing information changes the answer. '
                     'Be honest about what you know, what you remember, and what you actually verified.')
-            if not self.files and self.kind=='chat':
+            if not phone_plain and not self.files and self.kind=='chat':
                 from chat_studio_tools import capability_context
                 system+=capability_context()
             if profile:
@@ -1098,9 +1135,9 @@ class Chat:
         title='Local project task' if project else 'Local coding chat' if self.files else 'Local LLM chat'
         state['task_panel_visible']=bool(project)
         if model.startswith('ollama:'):
-            self.queue.submit(self.kind,title,task,state,self.event,resource='local-llm')
+            self.queue.submit(self.queue_key,title,task,state,self.event,resource='local-llm')
         else:
-            self.queue.submit(self.kind,title,task,state,self.event)
+            self.queue.submit(self.queue_key,title,task,state,self.event)
         return 'Added to Tasks.'
 
     def _vision_model(self,preferred=None):
@@ -1157,10 +1194,13 @@ class Chat:
             think=False
             long_message=len(question)>LONG_MESSAGE_THRESHOLD
             detail={}
-            if effort or long_message:
+            try:
                 response=session.post(OLLAMA+'show',json={'model':model},timeout=10)
                 response.raise_for_status()
-                detail=response.json()
+                reported=response.json()
+                if isinstance(reported,dict):detail=reported
+            except (requests.RequestException,ValueError):
+                if effort or long_message:raise
             if effort:
                 think,limit=thinking_options(detail,effort,model,explicit=model!='creative-prompt')
                 options['num_predict']=max(options['num_predict'],limit)
@@ -1185,22 +1225,19 @@ class Chat:
                                 and bool(edit['file'].strip()) for edit in edits) and
                             isinstance(value.get('answer',''),str))
 
-                base_budget=options['num_predict']
-                ceiling=max(base_budget,10000)
                 last_issue='incomplete response'
                 for attempt in range(3):
                     self._wait_for_resume()
                     if self.event.is_set():raise Cancelled()
-                    run_options=dict(options)
                     attempt_messages=messages
                     if attempt:
-                        run_options['num_predict']=min(ceiling,max(base_budget,3000*(attempt+1),base_budget+2000*attempt))
                         # Request a fresh complete object. Shorten the planned code, not
                         # the JSON/file content, when the model needs a smaller action.
                         instruction=(' Return exactly one complete JSON object conforming to the tool schema. '
                                      'The previous attempt did not produce a complete action. Do not repeat partial output. '
                                      'For a new game or app, propose complete, compact working files only; do not leave '
-                                     'placeholder or truncated code. If more evidence is needed, choose a small read/list action. '
+                                     'placeholder or truncated code. For edits, use the smallest exact unique replacement '
+                                     'rather than rewriting an entire file. If more evidence is needed, choose a small read/list action. '
                                      'Make no claim of applied changes or tests.')
                         attempt_messages=[{**messages[0],'content':messages[0]['content']+instruction},*messages[1:]]
                         self.state.update(generation_stage='Retrying incomplete tool action',
@@ -1208,7 +1245,7 @@ class Chat:
                     else:
                         self.state.update(generation_stage='Waiting for coding model',
                                           message='Waiting for the local coding model. Stop is available while it loads or responds.')
-                    if long_message:run_options['num_ctx']=expanded_context(detail,attempt_messages,run_options)
+                    run_options=project_action_options(detail,attempt_messages,options,attempt,long_message)
                     fragments=[]
                     done=False
                     reason=None
@@ -1218,7 +1255,7 @@ class Chat:
                         'stream':True,'think':think if not attempt else False,
                         'keep_alive':'30s' if model=='creative-prompt' else 0,
                         'options':run_options,
-                        **({'truncate':False,'shift':False} if long_message else {}),
+                        'truncate':False,'shift':False,
                     },cancel=self.event,connect_timeout=5) as response:
                         if not response.ok:
                             try:
@@ -1226,8 +1263,11 @@ class Chat:
                                 error_detail=' '.join(str(payload.get('error','')).split())[:260] if isinstance(payload,dict) else ''
                             except ValueError:
                                 error_detail=''
+                            if response.status_code in (400,413,422) and re.search(r'context|input (?:length|size)|too (?:long|large)|token limit',error_detail,re.I) and attempt<2:
+                                last_issue='model context limit'
+                                continue
                             status=f'The coding backend returned HTTP {response.status_code}.'
-                            guidance=('Try a larger context window or split the request.' if long_message else
+                            guidance=('Choose a larger-context model or split the request.' if long_message or 'context' in error_detail.casefold() else
                                       'Retry once the backend is ready, or choose another installed model.')
                             raise RuntimeError(' '.join(part for part in (status,error_detail,guidance) if part))
                         self.state.update(generation_stage='Reading coding response' if not attempt else 'Reading repaired coding action',
@@ -1260,7 +1300,7 @@ class Chat:
                         continue
                     if valid_action(answer):return answer
                     last_issue='missing required tool inputs'
-                raise RuntimeError(f'The local model could not provide a complete tool action after three attempts ({last_issue}). No partial edits were applied. Try a shorter request or higher effort.')
+                raise RuntimeError(f'The selected coding model could not finish a complete tool action after automatic context and output-budget recovery ({last_issue}). No partial edits were applied. Choose another installed coding model or request a smaller independent change.')
 
             def report(message, activity):
                 self.state.update(message=message,generation_stage=message,activity=list(activity))

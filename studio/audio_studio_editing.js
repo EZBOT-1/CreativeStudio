@@ -77,7 +77,7 @@
    input('start','Trim start (seconds)',audio.duration,0,.001);
    input('end','Trim end (seconds)',audio.duration,0,.001);
    input('gain','Gain (dB)',12,-48,.5);
-   const mute=make('input');mute.type='checkbox';mute.setAttribute('aria-label','Mute track '+id);
+   const mute=make('input');mute.type='checkbox';mute.setAttribute('role','switch');mute.setAttribute('aria-label','Mute track '+id);
    const label=make('label','Mute');label.append(mute);options.append(label);
    mute.onchange=()=>{t.mute=mute.checked;clearPreview();show()};
    row.append(header,timeline,options);rows.append(row);tracks.push(t);

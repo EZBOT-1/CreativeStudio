@@ -2,6 +2,7 @@
 import subprocess,os,threading
 from contextlib import contextmanager
 from pathlib import Path
+from worker_environment import worker_environment
 
 class Cancelled(RuntimeError):pass
 
@@ -34,7 +35,7 @@ def managed_process(args,event,cwd=None,env=None,stdout=None,stdin=None):
     with _worker_lock:
         if _shutting_down or event.is_set():
             raise Cancelled()
-        process = subprocess.Popen([str(a) for a in args], cwd=cwd, env=env, stdin=stdin, stdout=stdout,
+        process = subprocess.Popen([str(a) for a in args], cwd=cwd, env=worker_environment(args,env), stdin=stdin, stdout=stdout,
                                    stderr=subprocess.STDOUT,
                                    creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         _workers.add(process)
@@ -60,7 +61,7 @@ def run(args,event,cwd=None,timeout=3600,env=None,on_poll=None):
     if event.is_set():raise Cancelled('Cancelled')
     with _worker_lock:
         if _shutting_down:raise Cancelled('Creative Studio is closing.')
-        process=subprocess.Popen([str(a) for a in args],cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding='utf-8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        process=subprocess.Popen([str(a) for a in args],cwd=cwd,env=worker_environment(args,env),stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding='utf-8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         _workers.add(process)
     deadline=time.monotonic()+timeout
     try:

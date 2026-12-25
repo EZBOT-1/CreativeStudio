@@ -251,7 +251,7 @@
   if(kind==='music'){const row=el('div',null,'actions'),choose=el('button','Choose reference song'),clear=el('button','×'),name=el('span','No reference song selected','note');name.id='music-reference-name';choose.onclick=async()=>name.textContent=await pywebview.api.choose_music_reference();clear.onclick=async()=>name.textContent=await pywebview.api.clear_music_reference();row.append(choose,clear,name);songReferenceRow=row;card.append(row)}
   let transcriptionModel;
   if(kind==='voice'){const row=el('div',null,'actions'),pick=el('button','Choose reference voice','primary'),name=el('span','No reference selected','note');name.id='voice-reference-name';pick.onclick=async()=>name.textContent=await pywebview.api.choose_reference(transcriptionModel.value);row.append(pick,name);voiceReferenceRow=row;card.append(row)}
-  if(kind==='assistant'){const label=el('div',null,'actions');printToggle=el('input');printToggle.type='checkbox';printToggle.checked=localStorage.printFriendly==='true';printToggle.onchange=()=>localStorage.printFriendly=String(printToggle.checked);simplifyToggle=el('input');simplifyToggle.type='checkbox';simplifyToggle.checked=localStorage.simplifyPrint==='true';const simplifyLabel=el('label',null,'actions');simplifyLabel.style.margin='0 0 0 20px';simplifyLabel.append(simplifyToggle,el('span','Simplify 3D mesh to 200k triangles'));simplifyLabel.hidden=!printToggle.checked;const previous=printToggle.onchange;printToggle.onchange=()=>{previous();simplifyLabel.hidden=!printToggle.checked};simplifyToggle.onchange=()=>localStorage.simplifyPrint=String(simplifyToggle.checked);const printLabel=el('label',null,'actions');printLabel.style.margin='0';printLabel.append(printToggle,el('span','Prepare for 3D printing'));label.append(printLabel,simplifyLabel);card.append(label,el('p','Image prompt only: favor thick connected parts, simple shapes, a stable base, and fewer tiny details or floating pieces. This does not repair the mesh or guarantee printability.','note'))}
+  if(kind==='assistant'){const label=el('div',null,'actions');printToggle=el('input');printToggle.type='checkbox';printToggle.setAttribute('role','switch');printToggle.checked=localStorage.printFriendly==='true';printToggle.onchange=()=>localStorage.printFriendly=String(printToggle.checked);simplifyToggle=el('input');simplifyToggle.type='checkbox';simplifyToggle.setAttribute('role','switch');simplifyToggle.checked=localStorage.simplifyPrint==='true';const simplifyLabel=el('label',null,'actions');simplifyLabel.style.margin='0 0 0 20px';simplifyLabel.append(simplifyToggle,el('span','Simplify 3D mesh to 200k triangles'));simplifyLabel.hidden=!printToggle.checked;const previous=printToggle.onchange;printToggle.onchange=()=>{previous();simplifyLabel.hidden=!printToggle.checked};simplifyToggle.onchange=()=>localStorage.simplifyPrint=String(simplifyToggle.checked);const printLabel=el('label',null,'actions');printLabel.style.margin='0';printLabel.append(printToggle,el('span','Prepare for 3D printing'));label.append(printLabel,simplifyLabel);card.append(label,el('p','Image prompt only: favor thick connected parts, simple shapes, a stable base, and fewer tiny details or floating pieces. This does not repair the mesh or guarantee printability.','note'))}
   let imageInput;
   if(kind==='three'){input.hidden=true;imageInput=imageViews(multiview,!multiview);card.insertBefore(imageInput,modelRow);modelRow.classList.add('three-model-row')}
   let musicSeed;if(kind==='music'){musicSeed=el('input');musicSeed.type='number';musicSeed.min=0;musicSeed.max=4294967295;musicSeed.placeholder='Random';const label=el('label','Seed');label.append(musicSeed);songSeedRow=label;window.studioMarkAdvanced?.(label);card.insertBefore(label,input)}
@@ -324,7 +324,7 @@
   }
   if(kind==='three'&&!multiview&&ultra){
    const label=el('label',null,'three-texture-label');
-   extractMesh=el('input');extractMesh.type='checkbox';extractMesh.checked=localStorage.studioSplatMeshExport!=='false';
+   extractMesh=el('input');extractMesh.type='checkbox';extractMesh.setAttribute('role','switch');extractMesh.checked=localStorage.studioSplatMeshExport!=='false';
    extractMesh.onchange=()=>localStorage.studioSplatMeshExport=String(extractMesh.checked);
    label.append(extractMesh,el('strong','Extract mesh (GLB, beta)'));
    meshExportRow=studioOptionRow(label);meshExportRow.classList.add('studio-splat-export');meshExportRow.hidden=true;
@@ -344,7 +344,7 @@
    directCoarse.setAttribute('aria-label','Direct3D image to 3D model');
    directCoarse.addEventListener('change',()=>{syncRecipe();updateImageAction()});
    directFinish=picker('Texture engine',[['ultratex','UltraTex'],['supratex','SUPRA-Tex'],['none','Geometry only']],'studioDirect3DFinish');
-   const clayLabel=el('label',null,'three-texture-label');directClay=el('input');directClay.type='checkbox';
+   const clayLabel=el('label',null,'three-texture-label');directClay=el('input');directClay.type='checkbox';directClay.setAttribute('role','switch');
    directClay.checked=localStorage.studioDirect3DClay!=='false';
    directClay.onchange=()=>localStorage.studioDirect3DClay=String(directClay.checked);
    clayLabel.append(directClay,el('strong','Make a gray clay reference'));
@@ -384,7 +384,7 @@
     recipeCard=studioSectionCard(el('details'),'Adaptive workflow',false);
     recipeCard.classList.add('production-controls');
     const row=el('label',null,'three-texture-label');
-    adaptive=el('input');adaptive.type='checkbox';
+    adaptive=el('input');adaptive.type='checkbox';adaptive.setAttribute('role','switch');
     row.append(adaptive,el('span','Adapt to my hardware'));
     adaptive.onchange=()=>{localStorage.studioAdaptive3d=String(adaptive.checked);syncRecipe()};
     const field=el('label','Output profile');
@@ -475,7 +475,7 @@
   const feedback=el('p','','note');card.append(feedback);
   if(kind==='three'&&!multiview&&ultra){
    const label=el('label',null,'three-texture-label'),toggle=el('input'),select=el('select');
-   toggle.type='checkbox';
+   toggle.type='checkbox';toggle.setAttribute('role','switch');
    label.append(toggle,el('strong','Edit image for best models'));
    select.setAttribute('aria-label','Image editing model');
    select.add(new Option('Loading image editors…',''));select.disabled=true;
@@ -797,7 +797,7 @@
    const models=await pywebview.api.models();loading.remove();
    const categories=['All models','Images','3D models','Voice','Music','Assistant','Rigging'],selected=new Set();let category=categories[0];
    const toolbar=el('div',null,'library-toolbar'),search=el('input'),installed=el('label',null,'library-installed'),installedBox=el('input');
-   search.type='search';search.placeholder='Search models or capabilities';search.setAttribute('aria-label','Search model library');installedBox.type='checkbox';installed.append(installedBox,el('span','Installed only'));toolbar.append(search,installed);page.append(toolbar);
+   search.type='search';search.placeholder='Search models or capabilities';search.setAttribute('aria-label','Search model library');installedBox.type='checkbox';installedBox.setAttribute('role','switch');installed.append(installedBox,el('span','Installed only'));toolbar.append(search,installed);page.append(toolbar);
    const tabs=el('div',null,'library-tabs');tabs.setAttribute('aria-label','Model categories');page.append(tabs);
    const guide=el('p','Fast → Balanced → Quality-focused: intended use, not a measured speed or quality ranking. Performance depends on your hardware and workflow.','note');page.append(guide);
    const list=el('div'),footer=el('div',null,'library-footer'),selection=el('span','No models selected','note'),download=el('button','Download selected','primary'),stopDownload=el('button','Cancel download'),status=el('div','Ready','note'),progress=el('progress'),elapsed=el('span','','note');status.id='download-status';progress.id='download-progress';progress.max=100;progress.hidden=true;elapsed.id='download-elapsed';stopDownload.onclick=async()=>status.textContent=await pywebview.api.cancel_download();download.disabled=true;footer.append(selection,download,stopDownload,status,studioProgressTrack(progress),elapsed);page.append(list,footer);

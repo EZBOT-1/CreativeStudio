@@ -149,6 +149,21 @@ class ChatHistory:
                     for ident,title,pinned,project_id in db.execute(
                 'SELECT id, title, pinned, project_id FROM conversations WHERE kind = ? ORDER BY pinned DESC, updated DESC, rowid DESC', (kind,))]
 
+    def conversation_kind(self,ident):
+        with self.connection() as db:
+            row=db.execute('SELECT kind FROM conversations WHERE id=?',(ident,)).fetchone()
+        return row[0] if row else None
+
+    def conversation_model(self,ident):
+        with self.connection() as db:
+            row=db.execute('SELECT value FROM preferences WHERE key=?',('chat_model:'+ident,)).fetchone()
+        return row[0] if row else 'llm'
+
+    def set_conversation_model(self,ident,model):
+        with self.connection() as db:
+            if not db.execute("SELECT 1 FROM conversations WHERE id=? AND kind IN ('chat','phone')",(ident,)).fetchone():raise ValueError('Choose an existing Chat conversation.')
+            db.execute('INSERT OR REPLACE INTO preferences(key,value) VALUES (?,?)',('chat_model:'+ident,model))
+
     def create(self, kind='chat', project_id=None, workspace=None):
         ident = uuid4().hex
         with self.connection() as db:

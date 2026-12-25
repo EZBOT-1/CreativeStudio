@@ -87,6 +87,9 @@ def download_ranges(url, auth, partial, size, event, report):
 def download(files,state,event,headers=None,workers=8,cleanup_roots=None,app=None,resumable=False):
     from shared_weights import candidates,reuse
     index=candidates(app,files) if app else {}
+    external_index=candidates(app,files,external_only=True) if app else {}
+    external={path for candidates_for_size in external_index.values() for path in candidates_for_size}
+    for size,paths in external_index.items():index.setdefault(size,[]).extend(paths)
     digests={}
     digest_guard=threading.Lock()
     cleanup_roots=[Path(p).resolve() for p in cleanup_roots or [] if not Path(p).exists()]
@@ -106,7 +109,7 @@ def download(files,state,event,headers=None,workers=8,cleanup_roots=None,app=Non
             return
         with digest_guard:
             matching={f['size']:list(index.get(f['size'],[]))}
-        if reuse(path,f,matching,event):
+        if reuse(path,f,matching,event,app=app,external=external):
             with lock:
                 state['reused_bytes']=state.get('reused_bytes',0)+f['size']
                 done[key]=f['size'];finished.add(key);progress()

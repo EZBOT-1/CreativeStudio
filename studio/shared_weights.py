@@ -15,11 +15,11 @@ ROOTS=('ComfyUI_windows_portable/ComfyUI/models','CatalogModels','ModelLibrary',
        'BreezeTTS2/model','UniRig/checkpoints','ACE-Step-1.5-main/checkpoints')
 
 
-def candidates(app,files):
+def candidates(app,files,*,external_only=False):
     """Filter once by byte count. Only SHA-256 can authorize reuse."""
     app=Path(app)
     sizes={f['size'] for f in files if f.get('sha256') and Path(f['destination']).suffix.lower() in WEIGHTS
-           and not Path(f['destination']).is_file()}
+           and (external_only or not Path(f['destination']).is_file())}
     if not sizes:return {}
     matches=defaultdict(list)
     visited=set()
@@ -31,6 +31,9 @@ def candidates(app,files):
     roots.extend([app.parent/name for name in ROOTS])
     roots.extend([app.parent/'ComfyUI_windows_portable/ComfyUI/custom_nodes/ComfyUI-Direct3D-V3/models',
                   app.parent/'Hi3DBackend/models'])
+    if external_only:
+        from external_model_sources import weight_roots
+        roots=weight_roots(app)
     for root in roots:
         try:
             root=root.resolve(strict=True)
@@ -48,28 +51,42 @@ def candidates(app,files):
                 if path.suffix.lower() not in WEIGHTS:continue
                 try:
                     size=path.stat().st_size
-                    if size in sizes and not path.is_symlink() and path.resolve().is_relative_to(root):
+                    if size in sizes and not path.is_symlink() and not is_link(path) and path.resolve().is_relative_to(root):
                         matches[size].append(path)
                 except OSError:
                     continue
     return matches
 
 
-def reuse(path,file,index,event):
+def reuse(path,file,index,event,*,app=None,external=()):
     if path.exists() or not file.get('sha256') or path.suffix.lower() not in WEIGHTS:return False
     from model_downloads import verified
     for candidate in index.get(file['size'],()):
         if event.is_set():raise Cancelled()
         if candidate==path or candidate.suffix.lower()!=path.suffix.lower():continue
+        source_is_external=candidate in external
+        if source_is_external:
+            from external_model_sources import is_external_file
+            if not app or not is_external_file(app,candidate):continue
         temporary=path.with_name('.studio-share-'+uuid.uuid4().hex)
         try:
             if not verified(candidate,file):continue
             if event.is_set():raise Cancelled()
-            try:
-                temporary.hardlink_to(candidate)
-            except OSError:
-                shutil.copyfile(candidate,temporary)
-                if not verified(temporary,file):continue
+            if source_is_external:
+                # Never share an inode with an independently maintained library.
+                # An app-owned verified copy protects the user's original file.
+                if shutil.disk_usage(path.parent).free < file['size']+64*1024**2:continue
+                with candidate.open('rb') as source,temporary.open('xb') as dest:
+                    for block in iter(lambda:source.read(8*1024**2),b''):
+                        if event.is_set():raise Cancelled()
+                        dest.write(block)
+                if not is_external_file(app,candidate) or not verified(temporary,file):continue
+            else:
+                try:
+                    temporary.hardlink_to(candidate)
+                except OSError:
+                    shutil.copyfile(candidate,temporary)
+                    if not verified(temporary,file):continue
             if event.is_set():raise Cancelled()
             if path.exists():return False
             temporary.rename(path)

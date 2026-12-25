@@ -40,7 +40,7 @@
    sync();
   }
   projects.setAttribute('aria-label','Saved films');projects.onchange=sync;
-  gaps.type='checkbox';status.setAttribute('role','status');
+  gaps.type='checkbox';gaps.setAttribute('role','switch');status.setAttribute('role','status');
   top.append(group(projects,open,create),group(importMedia,save,discard),group(assemble,label('Allow black gaps for shots without a picture',gaps)));
   body.append(editor,shots);
   root.append(e('h1','Director Studio'),info,top,body,status);

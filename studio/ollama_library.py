@@ -248,6 +248,9 @@ def verify(row,hardware):
         if not 0<size<1_000_000_000_000:raise ValueError('Unexpected registry model size.')
         revision=reply.headers.get('Docker-Content-Digest') or 'sha256:'+hashlib.sha256(reply.content).hexdigest()
         config=document.get('config',{})
+        # Preserve the exact reviewed registry layer identities for opt-in
+        # local blob reuse. Missing/invalid layer metadata never authorizes a copy.
+        verified_layers=[{'digest':layer.get('digest'),'size':layer.get('size')} for layer in [config,*layers] if isinstance(layer,dict)]
         identity={}
         if 0<config.get('size',0)<=65536 and re.fullmatch(r'sha256:[0-9a-f]{64}',config.get('digest','')):
             try:
@@ -261,9 +264,9 @@ def verify(row,hardware):
                 pass
         if muse:
             selected=next(r for r in muse_candidates() if r['tag']==row['tag'])
-            return estimate_fit({**selected,'revision':revision,'bytes':size},hardware)
+            return estimate_fit({**selected,'revision':revision,'bytes':size,'verified_layers':verified_layers},hardware)
         return estimate_fit({**row,**identity,'state':'Verified','bytes':size,'revision':revision,
-                             'url':f'https://ollama.com/{repository}:{tag}'},hardware)
+                             'url':f'https://ollama.com/{repository}:{tag}','verified_layers':verified_layers},hardware)
     except (requests.RequestException,ValueError,KeyError,TypeError):
         return {**row,'state':'Registry verification unavailable'}
 

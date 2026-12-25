@@ -13,7 +13,7 @@ window.openFlatCutout=async function(mode='cutout'){
   const row=e('label'),input=e('input');row.append(e('span',label),input);input.type='number';input.min=min;input.max=max;input.step=step;input.value=saved[key]??value;input.required=true;input.setAttribute('aria-label',label);fields[key]=input;parent.append(row);return input;
  }
  function select(key,label,choices,parent=controls){const row=e('label'),input=e('select');row.append(e('span',label),input);for(const [value,name] of choices)input.add(new Option(name,value));input.value=saved[key]??choices[0][0];input.setAttribute('aria-label',label);fields[key]=input;parent.append(row);return input}
- function check(label,value,parent){const row=e('label',null,'print-check'),input=e('input');input.type='checkbox';input.checked=value;row.append(input,e('span',label));parent.append(row);return input}
+ function check(label,value,parent,isSwitch=true){const row=e('label',null,'print-check'),input=e('input');input.type='checkbox';if(isSwitch)input.setAttribute('role','switch');input.checked=value;row.append(input,e('span',label));parent.append(row);return input}
  const width=number('width_mm','Width (mm)',150,relief?10:1,1000,.01),height=number('height_mm','Height (mm)',50,1,1000,.01);
  const lock=check('Keep image proportions',saved.lock_ratio!==false,controls);lock.onchange=()=>{if(lock.checked)height.value=(Number(width.value)/ratio).toFixed(2);persist()};
  width.addEventListener('input',()=>{if(lock.checked)height.value=(Number(width.value)/ratio).toFixed(2)});height.addEventListener('input',()=>{if(lock.checked)width.value=(Number(height.value)*ratio).toFixed(2)});
@@ -65,7 +65,7 @@ window.openFlatCutout=async function(mode='cutout'){
   const dialog=e('dialog',null,'studio-dialog print-export-dialog'),list=e('div',null,'print-export-options'),selected={},message=e('p',null,'note');
   dialog.append(e('h2','Export your print'),e('p','Choose one item, or select several to save a ZIP containing them.'));
   const choices=[['3mf','3MF · solid colors and filament parts'],['stl','STL · geometry without colors'],['glb','GLB · colored 3D preview'],['parts','Separate STL files for each color'],['palette','Printable colors image'],['artwork','Source artwork'],['settings','Editable print settings'],['plan','Filament and color-change plan']];
-  for(const [key,label] of choices)selected[key]=check(label,key==='3mf',list);
+  for(const [key,label] of choices)selected[key]=check(label,key==='3mf',list,false);
   const buttons=e('div',null,'actions'),all=e('button','Select everything'),save=e('button','Export selected','primary'),close=e('button','Cancel');all.onclick=()=>{for(const input of Object.values(selected))input.checked=true};close.onclick=()=>dialog.close();
   save.onclick=async()=>{try{const keys=Object.entries(selected).filter(([,input])=>input.checked).map(([key])=>key);if(!keys.length)throw Error('Choose at least one item.');save.disabled=true;const response=await pywebview.api.print_export_start(keys);status.textContent=response;dialog.close();}catch(error){message.textContent=String(error)}finally{save.disabled=false}};
   buttons.append(all,save,close);dialog.append(list,message,buttons);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();

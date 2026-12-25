@@ -391,7 +391,7 @@
         const controls=e('details'),ratio=e('input'),clean=e('input'),opt=e('button','Export optimized copy');
         controls.append(e('summary','Prepare mesh: '+path));
         ratio.type='number';ratio.min='.05';ratio.max='1';ratio.step='.05';ratio.value='1';
-        clean.type='checkbox';
+        clean.type='checkbox';clean.setAttribute('role','switch');
         labeled(controls,'Keep triangle fraction (1 = unchanged)',ratio);labeled(controls,'Clean duplicate / degenerate geometry',clean);
         opt.onclick=async()=>{opt.disabled=true;try{await pywebview.api.world_mesh_process(j.id,path,clean.checked,Number(ratio.value));await refresh()}catch(err){message.textContent=String(err)}finally{opt.disabled=false}};
         controls.append(opt);row.append(controls);
@@ -683,7 +683,7 @@
   for(const [key,label] of [['ollama-managed','New isolated Ollama'],['ollama-connect','Connect existing Ollama'],['comfyui-connect','Connect existing ComfyUI'],['openai-connect','Connect OpenAI-compatible server']])type.add(new Option(label,key));
   type.value=suggested==='ollama'?'ollama-managed':suggested+'-connect';
   const setType=()=>{
-   port.value=type.value==='ollama-managed'?'11436':type.value==='ollama-connect'?'11434':type.value==='comfyui-connect'?'8188':'1234';
+   port.value=type.value==='ollama-managed'?'11436':type.value==='ollama-connect'?'11434':type.value==='comfyui-connect'?'8189':'1234';
    status.textContent=type.value==='ollama-managed'?'Uses the installed Ollama executable with a separate local port and model store. Nothing starts until you click Start.':'Connects to a service already running on 127.0.0.1. No packages, scripts, or servers are started.';
   }; type.onchange=setType;setType();
   const save=e('button','Create backend','primary'),cancel=e('button','Cancel'),actions=e('div',null,'actions');
@@ -721,11 +721,7 @@
    }
   }catch(error){target.textContent=String(error)}
  }
- async function repositories(){
-  host('repositories');title('Backends & Repositories','Installed runtimes and model sources');
-  const heading=e('h1','Backends & Repositories'),installed=e('section',null,'card'),list=e('div'),adapters=e('div'),adapterCard=e('section',null,'card'),actions=e('div',null,'actions'),models=e('button','Browse model sources','primary'),setup=e('button','Setup and diagnostics');
-  models.onclick=()=>{activate('models')};setup.onclick=()=>[...document.querySelectorAll('header button')].find(b=>b.textContent==='Check setup')?.click();
-  const refresh=e('button','Rescan installed backends');refresh.onclick=async()=>{attempts=0;await pywebview.api.backend_inventory(true);readInventory()};actions.append(models,setup,refresh);installed.append(e('h2','Installed backends'),list);adapterCard.append(e('h2','Built-in adapters'),adapters);page.append(heading,actions,installed,adapterCard);list.textContent='Scanning installed backendsâ€¦';
+ window.studioLocalBackendPanel=(host)=>{
   const builder=e('section',null,'card'),localList=e('div'),create=e('button','Create backend','primary');
   create.onclick=async()=>{if(await window.studioCreateLocalBackend())await listLocalBackends(localList)};
   builder.append(e('h2','Local backend builder'),e('p','Reuse a compatible runtime, run isolated Ollama, or connect to a local server.'),create,localList);
@@ -759,7 +755,22 @@
    };
    builder.insertBefore(discover,localList);builder.insertBefore(results,localList);
   }
-  page.insertBefore(builder,installed);page.insertBefore(window.studioSwarmInspector(),installed);void listLocalBackends(localList);
+  const connectFolder=e('button','Connect existing backend folder'),connectComfy=e('button','Connect another ComfyUI'),refreshProfiles=e('button','Refresh connections'),feedback=e('p','','note');
+  feedback.setAttribute('role','status');
+  connectFolder.onclick=async()=>{connectFolder.disabled=true;try{await window.studioConnectBackendFolder(()=>listLocalBackends(localList))}catch(error){feedback.textContent=String(error)}finally{connectFolder.disabled=false}};
+  connectComfy.onclick=async()=>{if(await window.studioCreateLocalBackend('comfyui','External ComfyUI'))await listLocalBackends(localList)};
+  refreshProfiles.onclick=()=>listLocalBackends(localList);
+  const toolbar=e('div',null,'actions');toolbar.append(connectFolder,connectComfy,refreshProfiles);builder.insertBefore(toolbar,localList);builder.insertBefore(feedback,localList);
+  host.append(builder);void listLocalBackends(localList);
+  return builder;
+ };
+ async function repositories(){
+  host('repositories');title('Backends & Repositories','Installed runtimes and model sources');
+  const heading=e('h1','Backends & Repositories'),installed=e('section',null,'card'),list=e('div'),adapters=e('div'),adapterCard=e('section',null,'card'),actions=e('div',null,'actions'),models=e('button','Browse model sources','primary'),setup=e('button','Setup and diagnostics');
+  models.onclick=()=>{activate('models')};setup.onclick=()=>[...document.querySelectorAll('header button')].find(b=>b.textContent==='Check setup')?.click();
+  const refresh=e('button','Rescan installed backends');refresh.onclick=async()=>{attempts=0;await pywebview.api.backend_inventory(true);readInventory()};actions.append(models,setup,refresh);installed.append(e('h2','Installed backends'),list);adapterCard.append(e('h2','Built-in adapters'),adapters);page.append(heading,actions,installed,adapterCard);list.textContent='Scanning installed backendsâ€¦';
+  const connections=e('button','Model Connections in Settings');connections.onclick=()=>window.studioOpenModelConnectionsSettings?.();actions.append(connections);
+  const localHost=e('div');page.insertBefore(localHost,installed);window.studioLocalBackendPanel(localHost);page.insertBefore(window.studioSwarmInspector(),installed);
   let attempts=0;
   async function readInventory(){
    if(!list.isConnected)return;
@@ -791,7 +802,7 @@
   const art=e('div',null,'home-studio-art'),badge=e('img',null,'home-studio-logo');badge.src='assets/app-icon.png';badge.alt='';
   art.setAttribute('aria-hidden','true');art.append(e('span'),e('span'));badge.setAttribute('aria-hidden','true');
   heroCopy.append(e('h1','Creative Studio'),e('p','Create images, voice, video, and 3D assets with models on your computer.'));
-  heroHeader.append(heroCopy);if(localStorage.getItem('studioHomeModelRecommendationDismissed')!=='true')heroHeader.append(starter);hero.append(art,heroHeader,quick,badge);addTools(quick,['image','three','rigging','chat']);page.append(hero);void window.studioRefreshRecommendationEntry?.(starter);
+  heroHeader.append(heroCopy);if(localStorage.getItem('studioHomeModelRecommendationDismissed')!=='true')heroHeader.append(starter);hero.append(art,heroHeader,quick,badge);addTools(quick,['image','three','rigging','chat']);quick.append(window.studioHardwareGuide.button());page.append(hero);void window.studioRefreshRecommendationEntry?.(starter);
   const setup=e('section',null,'card home-card home-setup'),install=e('button','Install required components','primary');
   const setupMessage=e('p','Start here if this is your first time using Creative Studio on this computer. Install the shared tools in one setup, then choose the models you want.');
   setup.append(e('h2','Set up this computer'),setupMessage,install);

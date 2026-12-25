@@ -27,7 +27,7 @@
 <div class="pairing-code-row"><input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" enterkeyhint="go" autocomplete="one-time-code" required aria-describedby="paste-code-status"><button id="paste-code" type="button">Paste code</button></div>
 <p id="paste-code-status" class="connection-hint" role="status" hidden></p>
 <label id="remember-option" class="remember-option" hidden>
-<input id="remember-phone" type="checkbox"> <span>Remember this phone for 30 days</span></label>
+<input id="remember-phone" type="checkbox" role="switch"> <span>Remember this phone for 30 days</span></label>
 <p id="remember-hint" class="connection-hint">This browser will stay paired only for the current session.</p>
 <button class="primary">Connect</button>
 </form>
@@ -45,7 +45,7 @@
 <div id="workspace" hidden>
 <dialog id="phone-drawer" aria-label="Creative Studio phone navigation">
  <div class="section-head"><strong>Chats</strong><button id="close-phone-drawer" type="button" aria-label="Close studio menu">×</button></div>
- <div class="phone-drawer-history" aria-label="Phone chat history"><button id="phone-drawer-new-chat" type="button">＋ New chat</button><p id="phone-drawer-history-status" role="status"></p><div id="phone-drawer-history-list"></div></div>
+ <div class="phone-drawer-history" aria-label="Phone chat history"><button id="phone-drawer-new-chat" type="button">＋ New chat</button><div class="phone-history-search"><label class="sr-only" for="phone-history-search">Search saved chats</label><input type="search" id="phone-history-search" placeholder="Search chats" maxlength="100" autocomplete="off"><button type="button" id="phone-history-clear" aria-label="Clear chat search" hidden>×</button></div><p id="phone-drawer-history-status" role="status"></p><div id="phone-drawer-history-list"></div></div>
  <div id="phone-drawer-workspaces" class="phone-drawer-workspaces" hidden><nav id="phone-drawer-links" aria-label="Studio sections"></nav></div>
  <footer class="phone-drawer-footer"><button id="phone-drawer-toggle" type="button" aria-controls="phone-drawer-workspaces" aria-expanded="false">Use other models <span aria-hidden="true">⌄</span></button><button id="phone-drawer-settings" type="button" aria-label="Phone settings">Settings</button></footer>
 </dialog>
@@ -103,7 +103,7 @@
 <section id="phone-model-inventory" hidden aria-labelledby="phone-model-inventory-title">
  <h3 id="phone-model-inventory-title">Creative Studio models</h3><p>Use ready models from their studio. Setup and desktop-only models can’t be started from the phone.</p>
  <div class="phone-inventory-controls"><label class="sr-only" for="phone-inventory-search">Search model inventory</label><input id="phone-inventory-search" type="search" maxlength="100" placeholder="Search models" autocomplete="off">
- <label class="sr-only" for="phone-inventory-filter">Filter model availability</label><select id="phone-inventory-filter"><option value="">Any availability</option><option value="ready">Ready on phone</option><option value="setup-required">Set up on PC</option><option value="desktop-only">Desktop only</option><option value="unavailable">Unavailable</option></select></div>
+ <label class="sr-only" for="phone-inventory-filter">Filter model availability</label><select id="phone-inventory-filter"><option value="ready">Ready on phone</option></select></div>
  <div id="phone-model-inventory-items"></div>
 </section>
 </section>
@@ -132,7 +132,7 @@
 </section>
 <section id="chat-view" class="chat">
 <div class="section-head phone-chat-header"><h1>Chat</h1><div class="phone-chat-header-actions"><button id="phone-all-models" type="button" aria-haspopup="dialog" aria-controls="phone-all-models-sheet" aria-expanded="false">Models</button><button id="new-chat" type="button">New chat</button></div></div>
-<div id="messages" class="messages" aria-label="Chat messages"></div>
+<p id="phone-shared-chat-note" class="note" hidden>Desktop conversation · Local text only on your phone. Project tools and attachments stay on the PC.</p><div id="messages" class="messages" aria-label="Chat messages"></div>
 <p id="chat-status" class="status" role="status" hidden></p>
 <form id="compose" class="composer">
 <label for="message" class="sr-only">Message</label>
@@ -147,7 +147,9 @@
 <dialog id="phone-all-models-sheet" aria-labelledby="phone-all-models-title"><div class="phone-model-sheet-heading"><button type="button" id="phone-all-models-back" hidden aria-label="Back to model categories">‹</button><h2 id="phone-all-models-title">Models</h2><button id="phone-all-models-done" type="button" class="primary">Done</button></div><p id="phone-all-models-status" role="status"></p><label class="sr-only" for="phone-all-models-search">Search models</label><input type="search" id="phone-all-models-search" placeholder="Search models" maxlength="100" hidden><div id="phone-all-models-items"></div></dialog>
 <dialog id="phone-model-sheet" aria-labelledby="phone-model-sheet-title">
  <div class="phone-model-sheet-heading"><h2 id="phone-model-sheet-title">Configure</h2><button id="phone-model-done" type="button" class="primary">Done</button></div>
- <p>Choose the model for your next message.</p>
+ <p>Choose a local model. Installations are approved on the PC.</p>
+ <label class="sr-only" for="phone-chat-model-search">Search chat models</label><input type="search" id="phone-chat-model-search" placeholder="Search all chat models" maxlength="100">
+ <p id="phone-chat-model-note" role="status" hidden></p>
  <div id="phone-model-sheet-items" aria-label="Available chat models"></div>
  <div id="phone-model-effort-row" hidden>
   <label for="phone-model-effort"><span>Response effort</span><output id="phone-model-effort-value" for="phone-model-effort">Low</output></label>

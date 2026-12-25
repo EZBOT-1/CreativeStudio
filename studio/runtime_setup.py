@@ -8,9 +8,8 @@ class Setup:
         self.approved=approved
         self.app=Path(app);self.root=self.app.parent;self.state=state;self.event=event
         self.cache=self.root/'installer-cache';self.cache.mkdir(exist_ok=True)
-        self.env=os.environ.copy()
-        for key in ('PYTHONPATH','PYTHONHOME','VIRTUAL_ENV','__PYVENV_LAUNCHER__'):
-            self.env.pop(key,None)
+        from worker_environment import isolated_python_environment
+        self.env=isolated_python_environment()
         self.env.update(PYTHONNOUSERSITE='1',UV_PYTHON_INSTALL_DIR=str(self.root/'Runtimes/python'),UV_CACHE_DIR=str(self.root/'uv-cache'),UV_LINK_MODE='copy',PYTHONIOENCODING='utf-8')
         from accounts import token
         credential=token(self.app)
@@ -56,7 +55,10 @@ class Setup:
                 stdout = stdout.replace(secret, '[redacted]')
                 stderr = stderr.replace(secret, '[redacted]')
         with (self.app/'engine-setup.log').open('a',encoding='utf-8') as f:
-            f.write(stdout+'\n'+stderr+'\n')
+            # Include a readable command outcome and stage without logging argv.
+            stage=str(self.state.get('engine_setup') or 'model runtime')
+            stage=stage if all(c.isalnum() or c in ' :_-.' for c in stage) else 'model runtime'
+            f.write('\n--- Backend setup: '+stage[:100]+' | exit '+str(result.returncode)+' ---\n'+stdout+'\n'+stderr+'\n')
         if result.returncode:
             raise RuntimeError(stderr[-1800:] or stdout[-1800:])
     def download(self,url,name,digest=None):

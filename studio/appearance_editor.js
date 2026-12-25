@@ -240,7 +240,7 @@
   }
   const switches={};
   for(const key of ['gradient','motion']){
-   const input=field(controls,names[key],make('input'),key);input.type='checkbox';input.oninput=()=>change({[key]:input.checked});switches[key]=input;
+   const input=field(controls,names[key],make('input'),key);input.type='checkbox';input.setAttribute('role','switch');input.oninput=()=>change({[key]:input.checked});switches[key]=input;
   }
   const custom=fieldset('Custom theme colors','appearance-controls appearance-custom');
   const colorInputs=Object.entries(colorFields).map(([key,label])=>{

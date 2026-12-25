@@ -75,7 +75,7 @@
    update(view.stage,phase&&phase!==message?phase+' · '+message:message);
    const time=studioGenerationState({...row,running:row.status==='running',queued:row.status==='queued'});
    const transfer=downloadFacts(row,isActive,phase);
-   update(view.facts,[...transfer,time.elapsed?'Elapsed '+time.elapsed:'',isActive?time.remaining:''].filter(Boolean).join(' · '));
+   update(view.facts,[...transfer,...tokenFacts(row),time.elapsed?'Elapsed '+time.elapsed:'',isActive?time.remaining:''].filter(Boolean).join(' · '));
    view.bar.hidden=!isActive;studioSetProgress(view.bar,isActive?amount:null,!!row.paused||!isActive);
    studioLoadingText(view.stage,isActive&&amount==null&&!row.paused);
    view.root.dataset.status=row.status;
@@ -168,6 +168,18 @@
   if(transferring&&valid(rate)&&rate>0&&(!valid(total)||!valid(done)||done<total))facts.push((rate/1e6).toFixed(1)+' MB/s');
   return facts;
  }
+ function tokenFacts(row){
+  const usage=row.usage;if(!usage||typeof usage!=='object')return [];
+  const count=v=>Number.isSafeInteger(v)&&v>=0;
+  const rate=v=>Number.isFinite(v)&&v>=0&&v<=1000000;
+  const format=v=>v.toLocaleString(undefined,{maximumFractionDigits:2});
+  const result=[];
+  if(count(usage.total_tokens))result.push(format(usage.total_tokens)+' tokens total');
+  if(count(usage.prompt_tokens))result.push(format(usage.prompt_tokens)+' prompt tokens');
+  if(count(usage.generated_tokens))result.push(format(usage.generated_tokens)+' generated tokens');
+  if(rate(usage.tokens_per_second))result.push(format(usage.tokens_per_second)+' tokens/s');
+  return result;
+ }
  const active=row=>['running','queued'].includes(row.status);
  function progressTrack(label,percent,paused=false){
   const bar=e('progress');bar.max=100;bar.setAttribute('aria-label',label);
@@ -194,7 +206,7 @@
  const viewFields=['id','status','started_at','finished_at','title','section','message','percent','stage_percent','stage','generation_stage',
   'model_download','paused','model_load_total_bytes','model_load_bytes','model_load_phase','production','measurements','components_total',
   'components_completed','runtime_steps_total','runtime_steps_completed','downloaded_bytes','total_download_bytes','transfer_bytes_per_second',
-  'files_total','files_completed','cancelable','error_details','client','tool','backend','recipe'];
+  'files_total','files_completed','cancelable','error_details','client','tool','backend','recipe','usage'];
  let clearedBefore=0;
  const afterClear=row=>Number(row.finished_at||row.started_at||0)>clearedBefore||!clearedBefore;
  try{
@@ -221,7 +233,8 @@
     if(message)window.alert(message);
    }catch(error){window.alert('Could not export diagnostics. '+error)}
   };
-  toolbar.append(clear);if(root===panel)toolbar.append(open);toolbar.append(diagnostics);
+  const logs=e('button','Backend logs');logs.onclick=()=>{details.open=false;window.studioBackendDiagnostics?.()};
+  toolbar.append(clear);if(root===panel)toolbar.append(open);toolbar.append(logs,diagnostics);
   const running=rows.filter(active);
   root.replaceChildren(title,toolbar);resumeNotice(root);
   if(running.length){
@@ -286,6 +299,7 @@
     const eta=e('span',null,'task-countdown');
     facts.append(eta);
    }
+   for(const fact of tokenFacts(row))facts.append(e('span',fact,'task-token-fact'));
    if(row.started_at)facts.append(e('span',null,'task-elapsed'));
    card.dataset.taskId=row.id;card.dataset.run=runKey(row);
    if(facts.children.length)card.append(facts);
