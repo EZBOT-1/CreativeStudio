@@ -5,6 +5,19 @@ document.addEventListener('wheel',event=>{
  if(document.querySelector('dialog[open]'))return;
  const path=event.composedPath();
  const target=path.find(n=>n instanceof Element)||event.target;
+ // Mouse-wheel up reveals tabs to the right; down returns left.
+ const tabs=target.closest?.('.studio-horizontal-tabs');
+ if(tabs&&tabs.scrollWidth>tabs.clientWidth){
+  if(!event.cancelable)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const pixels=-event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?tabs.clientWidth:1);
+  const carry=wheelRemainder.get(tabs)||0;
+  const value=pixels+(Math.sign(carry)===Math.sign(pixels)?carry:0);
+  const dx=Math.trunc(value);
+  wheelRemainder.set(tabs,value-dx);
+  if(dx)tabs.scrollBy({left:dx,behavior:'instant'});
+  return;
+ }
  const panel=target.closest?.('.tasks-panel');
  // Leave inertia and nested details to the browser. Contain short panels too.
  if(panel){

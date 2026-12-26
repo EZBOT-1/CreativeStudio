@@ -22,7 +22,7 @@
     prompt.setAttribute('aria-label','Describe the image edit');prompt.maxLength=1600;
     const model=make('select');
     model.setAttribute('aria-label','Image editing model');
-    model.add(new Option('Auto',''));
+    model.add(new Option('Auto',''));const draftScope=workspaceMode?'image-edit:'+workspaceMode:null;if(draftScope){window.studioDraft.bind(draftScope,'prompt',prompt);window.studioDraft.bind(draftScope,'model',model,{restoreNow:false});}
     const format=make('div',null,'chat-image-resize');format.hidden=true;
     const fields=['Width','Height'].map(title=>{
       const label=make('label',title),input=make('input');
@@ -144,7 +144,7 @@
     enable();
     pywebview.api.chat_image_edit_models().then(rows=>{
       for(const row of rows)model.add(new Option(row.name,row.id));
-      if(rows.some(row=>row.id===preferred))model.value=preferred;
+      if(draftScope&&window.studioDraft.restore(draftScope,'model',model))return;if(rows.some(row=>row.id===preferred))model.value=preferred;
     }).catch(()=>{});
 
     async function submit(action){

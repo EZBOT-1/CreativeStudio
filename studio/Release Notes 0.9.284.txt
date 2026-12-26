@@ -1,8 +1,0 @@
-Creative Studio 0.9.284 Beta
-Trained local intent classifier and safer creative routing
-
-- Creative Studio AI now uses a small CPU-only trained intent classifier as a conservative fallback when an explicit creative request is not handled by the existing deterministic routing. It suggests a real Studio workspace for review; it does not execute, download, install, or substitute a model without the existing reviewed workflow. Normal chat and explicit Reply Only mode are unchanged.
-- The classifier was trained on 199 original synthetic labeled examples across 47 workspace/tool categories. Independent holdout: 87 examples, 35 correct confident suggestions, one wrong suggestion, 11 POSITIVE abstentions and all 40 negative/adversarial examples abstained; 97.2% precision among confident suggestions, 74.5% correct positive coverage. These are synthetic tests, not a universal accuracy guarantee.
-- Actual desktop and phone dispatch tests verified 34 previously unmatched positive requests produce guided non-executing suggestions in each entrypoint. Added deterministic fixes for saving a speaker reference (Voice Library) and composing an email/letter/report (ordinary chat, not music).
-- This trains a lightweight local intent classifier, not the underlying pretrained Qwen language-model weights. No personal conversations or model downloads were used.
-- Includes the 0.9.283 phone creative-editing improvements. Desktop-to-phone parity is still incremental; advanced workspace features remain under development.

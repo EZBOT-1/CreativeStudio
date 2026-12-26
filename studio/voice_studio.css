@@ -28,3 +28,23 @@
 #page .voice-model-row>.voice-field:has(>input[role=switch]){justify-content:space-between}
 @container(max-width:800px){#page .voice-work-grid{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:440px){#page .voice-model-row,#page .voice-control-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* The generator prompt and its controls stay in the current studio's viewport
+   while the parameter/preview area scrolls, using the shared studio action-bar appearance. */
+#page .voice-mode.voice-has-composer{min-width:0}
+#page .voice-mode>.voice-composer-dock{
+ position:sticky;bottom:0;z-index:4;width:calc((100% - 16px) * 1.1 / 2.1);
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);
+ gap:6px;margin:0;padding:10px 14px;
+ background:var(--panel);border:1px solid var(--line);border-radius:var(--studio-radius,12px);
+ box-shadow:0 -6px 20px #0003;max-height:45dvh;overflow:auto;
+}
+#page .voice-composer-dock .studio-fixed-prompt{margin:0;gap:4px}
+#page .voice-composer-dock .studio-fixed-prompt textarea{height:clamp(58px,9vh,100px);min-height:48px;max-height:18vh;resize:vertical}
+#page .voice-composer-dock>.voice-actions{margin:0;align-items:center}
+#page .voice-composer-dock>.note{margin:0;min-width:0;overflow-wrap:anywhere}
+#page .voice-composer-dock>progress{width:100%;margin:0}
+#page .voice-generator-layout{margin-bottom:10px}
+#page .voice-generator-layout :is(input,textarea,select,button){scroll-margin-bottom:175px}
+@container(max-width:800px){#page .voice-mode>.voice-composer-dock{width:100%}}
+@media(max-width:880px){#page .voice-mode>.voice-composer-dock{width:100%}}

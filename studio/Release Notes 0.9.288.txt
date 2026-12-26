@@ -1,0 +1,6 @@
+Creative Studio 0.9.288
+
+Voice Studio: the familiar classic speech workspace is the default, with enhanced speech, cloning, design, conversion, dialogue, audiobook, dubbing, voice library and transcription accessible in the same tab bar. Advanced settings are shown only when supported by the selected model. New voice generation retains the persistent speech composer.
+Model setup: live task-backed progress appears next to the selected model across catalog-backed studios and dedicated reviewed model installers. Unknown totals remain indeterminate.
+Studio drafts: supported prompts, model choices and compatible settings persist locally across tabs and reopening. Source files, credentials, permissions, consent and reference data are not saved automatically.
+Includes earlier local update verification improvements.

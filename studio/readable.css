@@ -2613,3 +2613,15 @@ body :is(#page,dialog) input[type=checkbox][role=switch],
 #page .studio-input-shell>.studio-action-bar{border-end-start-radius:var(--studio-radius);border-end-end-radius:var(--studio-radius)}
 /* Dashboard outputs can now be reached without scrolling past system metrics. */
 .home-grid .recent-output-panel .home-outputs{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
+
+ /* Inline model downloads use the actual shared task snapshot. */
+ #page .studio-inline-model-progress{
+  grid-column:1/-1;flex:1 0 100%;min-width:0;width:100%;
+  box-sizing:border-box;display:grid;gap:5px;padding:9px 11px;margin:5px 0;
+  border:1px solid var(--line);border-radius:var(--studio-radius,10px);background:var(--panel);
+ }
+ #page .studio-inline-model-progress[hidden]{display:none!important}
+ #page .studio-inline-model-progress strong{font-size:var(--studio-small,12px);overflow-wrap:anywhere}
+ #page .studio-inline-model-progress progress{width:100%;height:6px;accent-color:var(--accent);margin:0}
+ #page .studio-inline-model-progress .note{font-size:var(--studio-small,12px);margin:0;overflow-wrap:anywhere}
+ 

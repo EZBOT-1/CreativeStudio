@@ -12,7 +12,7 @@
   }
   duration.required=steps.required=prompt.required=true;prompt.maxLength=1000;prompt.rows=3;
   prompt.placeholder='Example: one heavy old wooden door creak, then a quiet latch click';
-  negative.maxLength=500;
+  negative.maxLength=500;for(const [key,control] of Object.entries({duration,steps,seed,prompt,negative}))window.studioDraft.bind('sound-effects',key,control);window.studioDraft.bind('sound-effects','model',model,{restoreNow:false});
   const actions=e('div',null,'actions'),go=e('button','Generate sound effect','primary'),cancel=e('button','Cancel sound-effect task'),install=e('button','Review local setup'),license=e('button','Open publisher and license');
   go.type='submit';cancel.type=install.type=license.type='button';go.disabled=true;cancel.disabled=true;
   actions.append(go,cancel,install,license);choices.before(notes,terms);form.prepend(choices,notes,terms);form.append(actions);
@@ -41,7 +41,7 @@
    const old=model.value;
    rows=await api.sound_fx_models();if(!card.isConnected)return;
    model.replaceChildren(...rows.map(row=>new Option(row.name+(row.installed?'':' (setup required)'),row.id)));
-   if(rows.some(row=>row.id===old))model.value=old;
+   if(!window.studioDraft.restore('sound-effects','model',model)&&rows.some(row=>row.id===old))model.value=old;
    if(!running&&!submitting)status.textContent=readiness();
    show();
   }

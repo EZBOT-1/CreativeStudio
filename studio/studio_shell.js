@@ -164,7 +164,7 @@
   three:()=>open3D(localStorage.studio3DMode||'three'),
   image:()=>openImageStudio(localStorage.studioImageMode||'generate'),
   templates:()=>openVideoStudio(localStorage.studioVideoMode||'generate'),
-  voice:()=>openVoiceStudio(),
+  voice:()=>openAudioStudio('voice'),
   music:()=>openAudioStudio('music'),
   repositories:()=>repositories(),
   tasks:()=>{host('tasks');title('Downloads & Tasks','Monitor local work');page.append(e('h1','Downloads & Tasks'));const slot=e('div',null,'task-page card');page.append(slot);window.mountStudioTasks?.(slot)},
@@ -442,10 +442,19 @@
 
  }
  const voiceModes=['tts','clone','design','changer','dialogue','audiobook','dubbing','library'];
+ function mountUnifiedVoiceNav(active){
+  const nav=e('nav',null,'library-tabs studio-horizontal-tabs voice-mode-tabs unified-voice-tabs');
+  nav.setAttribute('aria-label','Voice Studio modes');const tabs={};
+  const entries=[['legacy','Text to Speech','voice'],['clone','Voice Cloning','character'],['design','Voice Design','spark'],['changer','Voice Changer','waveform'],['dialogue','Multi-Speaker Dialogue','chat'],['audiobook','Audiobook Generator','transcript'],['dubbing','Dubbing','video'],['library','Voice Library','models'],['transcription','Transcription','transcript'],['tts','Advanced TTS','voice']];
+  function selectMode(id){for(const [key,tab] of Object.entries(tabs)){tab.classList.toggle('active',key===id);tab.setAttribute('aria-pressed',String(key===id))}}
+  for(const [id,label,glyph] of entries){const tab=e('button',label);tab.type='button';window.studioDecorateModeTab?.(tab,glyph);tabs[id]=tab;tab.onclick=()=>{if(tab.getAttribute('aria-pressed')==='true')return;if(id==='legacy')openAudioStudio('voice');else if(id==='transcription')openAudioStudio('transcription');else openVoiceStudio(id);};nav.append(tab)}
+  selectMode(active);page.prepend(nav);return selectMode;
+ }
  function openVoiceStudio(mode=null){
   host('voice');title('Voice Studio','Local speech, voice cloning and audio production');
   if(typeof window.mountStudioVoice!=='function')return openAudioStudio('voice');
-  return window.mountStudioVoice(page,{legacy:()=>openAudioStudio('voice'),audio:mode=>openAudioStudio(mode),models:()=>activate('models')},mode);
+  const selectMode=mountUnifiedVoiceNav(mode||'tts');
+  return window.mountStudioVoice(page,{embedded:true,onModeChange:selectMode,legacy:()=>openAudioStudio('voice'),audio:mode=>openAudioStudio(mode),models:()=>activate('models')},mode||'tts');
  }
  window.studioOpenVoiceMode=openVoiceStudio;
  function openAudioStudio(mode){
@@ -461,6 +470,7 @@
    if(mode==='restoration'){title('Audio Restoration','Separate dry audio and reverberation');window.mountStudioAudioMedia(page,'bs-roformer-dereverb')}
   }
   selected(isMusic?'music':'voice');
+  if(!isMusic){if(mode==='voice')title('Voice Studio','Local speech, voice cloning and audio production');mountUnifiedVoiceNav(mode==='voice'?'legacy':mode);return}
   const nav=e('nav',null,'library-tabs studio-horizontal-tabs');
   nav.setAttribute('aria-label',isMusic?'Music Studio modes':'Audio Studio modes');
   for(const [id,name] of [['voice','Voice'],['music','Music'],['sound-effects','Sound Effects'],['transcription','Transcription'],['restoration','Restoration'],['edit-audio','Audio Editing'],['enhancement','Audio Enhancement']]){
@@ -470,7 +480,6 @@
    button.onclick=()=>{if(id!==mode){openAudioStudio(id);page.querySelector('[aria-label="'+(isMusic?'Music Studio modes':'Audio Studio modes')+'"] [aria-pressed=true]')?.focus()}};
    nav.append(button);
   }
-  if(!isMusic){const voiceStudio=e('button','Voice Studio');voiceStudio.type='button';voiceStudio.onclick=()=>openVoiceStudio();nav.prepend(window.studioDecorateModeTab(voiceStudio,'voice'));}
   page.prepend(nav);
  }
  window.studioOpenTimelineProject=id=>openVideoStudio('timeline',id);

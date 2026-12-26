@@ -3,7 +3,7 @@
  window.openGameCreationStudio=host=>{
   const api=pywebview.api,card=el('section',null,'card studio-game-starter'),form=el('form');
   card.append(el('h1','Game Creation Studio'),el('p','Build an editable local Godot 4 exploration starter. Collect three beacons and walk to the exit. This does not export a game or add console/VR support.','note'));
-  const label=el('label',null,'world-entry-field studio-game-name'),name=el('input');name.required=true;name.maxLength=64;name.value='Signal Garden';label.append(el('span','Project name'),name);form.append(label);
+  const label=el('label',null,'world-entry-field studio-game-name'),name=el('input');name.required=true;name.maxLength=64;name.value='Signal Garden';window.studioDraft.bind('game-starter','project-name',name);label.append(el('span','Project name'),name);form.append(label);
   const status=el('p','','note'),result=el('div');
   status.setAttribute('role','status');
   let busy=false;

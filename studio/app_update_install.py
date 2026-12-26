@@ -150,7 +150,7 @@ class UpdateJob:
 # A separate Windows helper must acknowledge that it is running before the UI closes.
 # The helper uses normal Windows elevation for the verified installer; no publisher-warning or UAC bypass.
 HELPER=r'''
-$ErrorActionPreference='Stop';$app=$env:CREATIVE_UPDATE_APP;$exe=$env:CREATIVE_UPDATE_FILE;$sha=$env:CREATIVE_UPDATE_SHA;$size=[long]$env:CREATIVE_UPDATE_BYTES;$pidToWait=[int]$env:CREATIVE_UPDATE_PID
+$ErrorActionPreference='Stop';$app=$env:CREATIVE_UPDATE_APP;$exe=$env:CREATIVE_UPDATE_FILE;$sha=$env:CREATIVE_UPDATE_SHA;$size=[long]$env:CREATIVE_UPDATE_BYTES;$version=$env:CREATIVE_UPDATE_VERSION;$pidToWait=[int]$env:CREATIVE_UPDATE_PID
 $attempt=$env:CREATIVE_UPDATE_ATTEMPT;$token=$env:CREATIVE_UPDATE_TOKEN;$ready=Join-Path $attempt 'ready.txt';$go=Join-Path $attempt 'go.txt';$cancel=Join-Path $attempt 'cancel.txt'
 $log=Join-Path (Split-Path -Parent $exe) 'update-outcome.txt'
 $setupLog=Join-Path $attempt 'setup.log'
@@ -177,6 +177,12 @@ try {
  Status 'Verified installer; waiting for Windows setup approval or completion.'
  $setup=Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -Verb RunAs -ArgumentList @('/SILENT','/NORESTART',('/DIR="'+$app+'"'),('/LOG="'+$setupLog+'"')) -Wait -PassThru
  if($setup.ExitCode -ne 0){throw ('Windows setup exited with code '+$setup.ExitCode+'. See the setup log.')}
+ $versionFile=Join-Path $app 'studio-version.ini'
+ if(!(Test-Path -LiteralPath $versionFile -PathType Leaf)){throw 'Setup exited successfully but the installed version file is missing.'}
+ $versionLine=Get-Content -LiteralPath $versionFile | Where-Object {$_ -match '^Version\s*='} | Select-Object -First 1
+ if(!$versionLine -or ($versionLine -replace '^Version\s*=\s*','').Trim() -ne $version){throw 'Setup exited successfully but the requested CreativeStudio version was not installed.'}
+ $verification=Join-Path $app 'install-verification.json'
+ if(!(Test-Path -LiteralPath $verification -PathType Leaf) -or !(Get-Content -LiteralPath $verification -Raw | ConvertFrom-Json).application_ready){throw 'Setup did not verify the installed CreativeStudio application.'}
  Status 'Update finished. CreativeStudio will reopen.'
 } catch { Status ('Update canceled or failed: '+$_.Exception.Message) }
 if($mayRestart -and (Test-Path -LiteralPath (Join-Path $app 'CreativeStudio.exe') -PathType Leaf)){
@@ -233,8 +239,10 @@ def handoff_update(app,path,row,quit_app,*,spawn=spawn_system_helper,helper=None
     ready=attempt/'ready.txt';go=attempt/'go.txt';cancel=attempt/'cancel.txt'
     ps=Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32'/'WindowsPowerShell'/'v1.0'/'powershell.exe'
     env=system_helper_env(app)
-    env.update(CREATIVE_UPDATE_APP=str(app),CREATIVE_UPDATE_FILE=str(path),CREATIVE_UPDATE_SHA=row['sha256'],CREATIVE_UPDATE_BYTES=str(row['bytes']),CREATIVE_UPDATE_PID=str(os.getpid()),CREATIVE_UPDATE_ATTEMPT=str(attempt),CREATIVE_UPDATE_TOKEN=token,PSModulePath=str(ps.parent/'Modules'))
+    env.update(CREATIVE_UPDATE_APP=str(app),CREATIVE_UPDATE_FILE=str(path),CREATIVE_UPDATE_SHA=row['sha256'],CREATIVE_UPDATE_BYTES=str(row['bytes']),CREATIVE_UPDATE_VERSION=row['version'],CREATIVE_UPDATE_PID=str(os.getpid()),CREATIVE_UPDATE_ATTEMPT=str(attempt),CREATIVE_UPDATE_TOKEN=token,PSModulePath=str(ps.parent/'Modules'))
+    outcome=path.parent/'update-outcome.txt'
     try:
+        outcome.write_text('Verified installer; preparing Windows update helper.',encoding='utf-8')
         process=spawn(ps,HELPER if helper is None else helper,env,attempt/'helper-console.log')
         deadline=time.monotonic()+wait_seconds
         while time.monotonic()<deadline:
@@ -250,6 +258,8 @@ def handoff_update(app,path,row,quit_app,*,spawn=spawn_system_helper,helper=None
     except BaseException:
         try:
             with cancel.open('x',encoding='ascii') as f:f.write(token)
+        except OSError:pass
+        try:outcome.write_text('Update canceled or failed: '+str(sys.exc_info()[1])[:230],encoding='utf-8')
         except OSError:pass
         raise
 

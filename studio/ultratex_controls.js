@@ -1,4 +1,5 @@
 window.chooseUltraTexInstall = (current, onSelect, report) => {
+ const origin=document.activeElement;
  const modal=document.createElement('dialog');
  modal.className='studio-dialog';
  const title=document.createElement('h2');title.textContent='Choose an UltraTex version';
@@ -13,7 +14,7 @@ window.chooseUltraTexInstall = (current, onSelect, report) => {
  next.onclick=async()=>{
   const id=select.value;modal.close();
   onSelect(id);
-  try{await reviewCatalogInstall({id:'pixel-ultratex-'+id,onVariantSelected:onSelect,name:id==='standard'?'UltraTex Normal FP8':'UltraTex Low VRAM GGUF'},report)}
+  try{await reviewCatalogInstall({id:'pixel-ultratex-'+id,onVariantSelected:onSelect,name:id==='standard'?'UltraTex Normal FP8':'UltraTex Low VRAM GGUF'},report,origin)}
   catch(error){report(String(error))}
  };
  modal.append(title,label,next,cancel);
@@ -33,6 +34,7 @@ window.rememberUltraTexSetting=function(control,key,fallback){
 };
 
 window.reviewHi3dInstall=function(onStarted, focusReturn, highResolution=false){
+ const origin=focusReturn?.isConnected?focusReturn:document.activeElement;
  const dialog=document.createElement('dialog');
  dialog.className='studio-dialog';
  const heading=document.createElement('h2');
@@ -62,6 +64,7 @@ window.reviewHi3dInstall=function(onStarted, focusReturn, highResolution=false){
   approve.disabled=true;
   try{
    const message=await pywebview.api.hi3d_install(true,highResolution);
+   if(/started|added to tasks/i.test(message))window.studioTrackInlineInstall?.('hi3d-install',heading.textContent,origin,'hi3d','hi3d-install');
    dialog.close();
    await onStarted?.(message);
   }catch(error){
@@ -359,6 +362,7 @@ window.studioPaintControl=function(onChange=()=>{}){
  return root;
 };
 window.reviewGameAssetTexSetup=async function(report=()=>{}){
+ const origin=document.activeElement;
  const e=(t,x)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;return n};
  const modal=e('dialog');modal.className='studio-dialog';const status=e('p','Checking GameAsset requirements...');status.setAttribute('role','status');
  const close=e('button','Close');close.onclick=()=>modal.close();close.type='button';
@@ -373,7 +377,7 @@ window.reviewGameAssetTexSetup=async function(report=()=>{}){
   const review=e('details');review.append(e('summary','Pinned executable node files and checksums'));for(const file of p.node_files)review.append(e('p',file.name+' | '+file.sha256));info.append(review);
   const label=e('label'),approve=e('input');approve.type='checkbox';label.append(approve,' I accept the listed licenses and approve these exact weights, executable node files, and listed isolated runtime packages.');
   const run=e('button',p.runtime?.repair?'Repair verified GameAsset runtime':'Install verified GameAsset files and requirements');run.className='primary';run.type='button';run.disabled=true;approve.onchange=()=>run.disabled=!approve.checked||p.approvable===false;
-  run.onclick=async()=>{run.disabled=true;try{status.textContent=await pywebview.api.gameasset_tex_install(approve.checked,approve.checked&&!!p.runtime?.requires_install);report(status.textContent);approve.disabled=true;}catch(error){status.textContent=String(error);run.disabled=!approve.checked}};
+  run.onclick=async()=>{run.disabled=true;try{status.textContent=await pywebview.api.gameasset_tex_install(approve.checked,approve.checked&&!!p.runtime?.requires_install);if(/started|added to tasks/i.test(status.textContent))window.studioTrackInlineInstall?.('gameasset-tex-install','GameAsset-Tex 4B',origin,'gameasset','gameasset-tex-install');report(status.textContent);approve.disabled=true;}catch(error){status.textContent=String(error);run.disabled=!approve.checked}};
   modal.insertBefore(info,status);modal.insertBefore(label,status);modal.insertBefore(run,close);status.textContent=p.message+(p.approvable===false?' Setup blocked until storage, existing pack, backend and runtime compatibility checks pass.':'');
  }catch(error){status.textContent=String(error)}
 };

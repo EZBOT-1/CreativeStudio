@@ -3522,7 +3522,71 @@
 
 
 
- window.reviewCatalogInstall=async(model,onStarted)=>{
+ // Inline installation status uses the same authoritative task snapshot as Tasks.
+ const inlineInstallRows=new Map();let inlineInstallCounter=0;
+ const inlineInstallNumber=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+ const exactInstallId=value=>String(value||'').replace(/^catalog:/,'').replace(/^template-/,'');
+ function modelInstallAnchor(origin,modelId){
+  const page=document.querySelector('#page');if(!page||!origin||!page.contains(origin))return null;
+  const voice=origin.closest('.voice-model-row');if(voice)return voice.querySelector('.voice-model-actions')||voice;
+  const scope=origin.closest('.studio-input-shell,.voice-inputs,.universal-card,.catalog-card,.card')||page;
+  const selects=[...scope.querySelectorAll('select')].filter(n=>!n.closest('[hidden]')&&n.getClientRects().length);
+  const match=selects.find(n=>exactInstallId(n.value)===exactInstallId(modelId));
+  const picker=match||selects.find(n=>n.closest('[data-model-picker],.model-chooser')||/model/i.test(n.getAttribute('aria-label')||''));
+  if(picker){const field=picker.closest('label,[data-model-picker]')||picker;return field.closest('.model-chooser')||field}
+  const action=origin.closest('.actions,.model-actions,.catalog-card,.voice-actions');return action&&page.contains(action)?action:origin.matches('button')?origin:null;
+ }
+ function inlineInstallView(task){
+  const stage=String(task.stage||'');const active=['running','queued','paused'].includes(task.status);
+  const bytes=inlineInstallNumber(task.downloaded_bytes),total=inlineInstallNumber(task.total_download_bytes);
+  const transfer=active&&task.status==='running'&&(!stage||/^(Download|Downloading|Runtime download)$/i.test(stage))&&bytes!==null&&total!==null&&total>0;
+  const pct=transfer?100*bytes/total:active&&task.status!=='queued'?(inlineInstallNumber(task.stage_percent)??inlineInstallNumber(task.percent)):null;
+  return {active,pct:pct===null?null:Math.min(100,Math.max(0,pct)),transfer,stage,
+   status:task.status==='queued'?'Queued':task.status==='paused'?'Paused':task.status==='finished'?'Installation finished':task.status==='failed'?'Installation failed':task.status==='canceled'?'Installation canceled':stage||'Installing'};
+ }
+ function renderInlineInstall(row,task){
+  if(!row.panel.isConnected)return;
+  const v=inlineInstallView(task);row.panel.hidden=false;
+  row.title.textContent=row.name+' · '+v.status+(v.pct===null?'':' · '+Math.floor(v.pct)+'%');
+  if(v.pct===null){row.bar.removeAttribute('value')}else row.bar.value=v.pct;
+  row.bar.hidden=!v.active;row.detail.textContent=[v.transfer?(Math.max(0,task.downloaded_bytes)/1e9).toFixed(2)+' / '+(task.total_download_bytes/1e9).toFixed(2)+' GB':'',String(task.message||'')].filter(Boolean).join(' · ');
+  if(!v.active)row.terminal=true;
+ }
+ function trackInlineInstall(taskId,name,origin,modelId=taskId,section=null,startTime=Date.now()/1000){
+  const anchor=modelInstallAnchor(origin,modelId);if(!anchor||!anchor.parentElement)return null;
+  const key=taskId+'@'+startTime+'-'+(++inlineInstallCounter);const old=[...inlineInstallRows.values()].find(r=>r.anchor===anchor&&r.taskId===taskId&&!r.terminal);
+  if(old)return old;
+  for(const [k,r] of inlineInstallRows)if(r.anchor===anchor&&r.taskId===taskId){r.panel.remove();inlineInstallRows.delete(k)}
+  const panel=e('div',null,'studio-inline-model-progress'),title=e('strong',name+' · Starting installation…'),bar=e('progress'),detail=e('p','','note');
+  panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');bar.max=100;bar.setAttribute('aria-label',name+' installation progress');
+  panel.append(title,bar,detail);anchor.after(panel);
+  const rec={key,anchor,panel,title,bar,detail,taskId,section,startTime,name,terminal:false};inlineInstallRows.set(key,rec);
+  updateInlineInstalls(window.studioCurrentTasks?.()||[],false);return rec;
+ }
+ function updateInlineInstalls(tasks,discover=true){
+  if(!Array.isArray(tasks))return;
+  for(const [key,r] of inlineInstallRows){
+   if(!r.panel.isConnected){inlineInstallRows.delete(key);continue}
+   if(r.terminal)continue;
+   const candidates=tasks.filter(t=>(t.id===r.taskId||(r.section&&t.section===r.section))&&(!t.started_at||t.started_at>=r.startTime-3));
+   const chosen=candidates.sort((a,b)=>(b.started_at||0)-(a.started_at||0))[0];if(chosen)renderInlineInstall(r,chosen);
+  }
+  if(!discover)return;
+  // Returning to a studio reconnects a matching selected catalog model to its live job.
+  const page=document.querySelector('#page');if(!page||page.hidden)return;
+  for(const select of page.querySelectorAll('select')){
+   if(select.closest('[hidden]')||!select.getClientRects().length)continue;
+   const task=tasks.find(t=>String(t.id||'').startsWith('catalog:')&&t.section==='models'&&['running','queued','paused'].includes(t.status)&&exactInstallId(t.id)===exactInstallId(select.value));
+   if(!task)continue;
+   const anchor=modelInstallAnchor(select,select.value);
+   if(!anchor||[...inlineInstallRows.values()].some(r=>r.anchor===anchor&&r.taskId===task.id&&!r.terminal))continue;
+   const row=trackInlineInstall(task.id,task.title?.replace(/ installation$/i,'')||select.selectedOptions[0]?.textContent||'Model',select,select.value,null,task.started_at||0);
+   if(row)renderInlineInstall(row,task);
+  }
+ }
+ document.addEventListener('studiotasksnapshot',ev=>updateInlineInstalls(ev.detail));
+ window.studioTrackInlineInstall=trackInlineInstall;
+ window.reviewCatalogInstall=async(model,onStarted,origin=document.activeElement)=>{
 
 
 
@@ -3574,7 +3638,7 @@
 
 
 
-     alternate.onclick=()=>{model.onVariantSelected?.('gguf');d.modal.close();return reviewCatalogInstall({id:'pixel-ultratex-gguf',name:'UltraTex Low VRAM GGUF'},onStarted)};
+     alternate.onclick=()=>{model.onVariantSelected?.('gguf');d.modal.close();return reviewCatalogInstall({id:'pixel-ultratex-gguf',name:'UltraTex Low VRAM GGUF'},onStarted,origin)};
 
 
 
@@ -3594,7 +3658,7 @@
 
 
 
-     if(await requestHuggingFaceAccess(plan)&&d.modal.open){d.modal.close();await reviewCatalogInstall(model,onStarted)}
+     if(await requestHuggingFaceAccess(plan)&&d.modal.open){d.modal.close();await reviewCatalogInstall(model,onStarted,origin)}
 
 
 
@@ -3662,7 +3726,7 @@
 
 
 
-    try{onStarted(await pywebview.api.catalog_install(plan.id,approved.checked));d.modal.close()}
+    try{const message=await pywebview.api.catalog_install(plan.id,approved.checked);if(message==='Verified installation started.')trackInlineInstall('catalog:'+model.id,model.name,origin,model.id);onStarted?.(message);d.modal.close()}
 
 
 
@@ -3686,7 +3750,7 @@
 
 
 
- window.reviewDirect3DInstall=async (progress=()=>{})=>{
+ window.reviewDirect3DInstall=async (progress=()=>{},origin=document.activeElement)=>{
 
 
 
@@ -3762,7 +3826,7 @@
 
 
 
-    const message=await pywebview.api.direct3d_install(approved.checked,clay.checked);
+    const message=await pywebview.api.direct3d_install(approved.checked,clay.checked);if(/started|added to tasks/i.test(message))trackInlineInstall('direct3d-install','Direct3D V3',origin,'direct3d-v3','direct3d-install');
 
 
 
@@ -3786,7 +3850,7 @@
 
 
 
- window.reviewMeshInstall=async (models,addons,onProgress)=>{
+ window.reviewMeshInstall=async (models,addons,onProgress,origin=document.activeElement)=>{
 
 
 
@@ -3818,7 +3882,7 @@
 
 
 
-    if(await requestHuggingFaceAccess(plan))await reviewMeshInstall(models,addons,onProgress);
+    if(await requestHuggingFaceAccess(plan))await reviewMeshInstall(models,addons,onProgress,origin);
 
 
 
@@ -3866,7 +3930,7 @@
 
 
 
-     const result=await pywebview.api.recommended_start(plan.token,yes.checked);
+     const result=await pywebview.api.recommended_start(plan.token,yes.checked);if(/started|added to tasks/i.test(result))trackInlineInstall('recommended-models','Selected 3D model setup',origin,models[0]||'','recommended-models');
 
 
 
