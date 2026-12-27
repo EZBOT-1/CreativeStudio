@@ -1,0 +1,2 @@
+Creative Studio 0.9.289
+Added a separate Voice-to-Voice category featuring AmphionLive 1.0 1.7B, Haru 4B, MiniCPM-o 4.5, and NVIDIA PersonaPlex 7B. Model cards show external runtime requirements, published memory references and official setup/license links. These are catalog references only; no in-app install or realtime session adapter is enabled yet. Existing TTS and chat voice behavior unchanged.

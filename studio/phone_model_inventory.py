@@ -26,7 +26,7 @@ CATALOG={
   ('voice','media','voxcpm2'):('TTS','voxcpm2-tts','openbmb/VoxCPM2','7936080b41163874f38610f46f438e2c0757f9fd'),
 }
 CATEGORIES={'Images','3D','Music','TTS','Video','LLMs','Rigging','Transcription',
-            'Coding','World Models','Texturing','Audio','Audio Editing','Image Editing','Video Editing',
+            'Coding','World Models','Texturing','Audio','Audio Editing','Image Editing','Video Editing','Voice-to-Voice',
             'Sound Effects','3D Editing','3D Printing'}
 SLOTS={
     'Images':(('image','image'),('text-to-3d','image')),

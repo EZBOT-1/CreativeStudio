@@ -5,7 +5,7 @@
 <h1 align="center">CreativeStudio</h1>
 <p align="center"><strong>Your all-in-one local AI creative suite.</strong></p>
 <p align="center">
-  <a href="https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.288"><strong>Download for Windows</strong></a> ·
+  <a href="https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.289"><strong>Download for Windows</strong></a> ·
   <a href="#release-trailer">Watch the trailer</a> ·
   <a href="https://github.com/EZBOT-1/CreativeStudio/issues">Share feedback</a>
 </p>
@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/f20d345a-bd94-4420-8745-55bfad8abd06
 ## Built around your hardware
 
 - **GitHub updates:** Get notified when a newer Windows installer is published or check manually at the top of Settings > General. Choose Install Update to download and verify the installer; Windows may ask for approval before installation.
-- **Local AI:** Run supported models on your own computer.
+- **Local AI:** Run supported models on your own computer. Manage Models now includes a Voice-to-Voice category with four external runtime references; live conversation adapters are not integrated yet.
 - **One model library:** Detect and reuse exact verified local weight files, and connect existing backends in Settings > Model Connections. Some files require a verified local copy.
 - **GPU memory management:** Automatically release supported idle models between jobs, or use Free VRAM. Active tasks and external backends are left alone.
 - **Creative control:** Choose the tools and settings that fit your project.
@@ -41,7 +41,7 @@ https://github.com/user-attachments/assets/f20d345a-bd94-4420-8745-55bfad8abd06
 
 ## Get started
 
-**[Download CreativeStudio v0.9.288](https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.288)** — Windows x64 beta
+**[Download CreativeStudio v0.9.289](https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.289)** — Windows x64 beta
 
 1. Open the release and download the Windows installer.
 2. Launch CreativeStudio and choose your workspace mode.
@@ -52,7 +52,7 @@ Model downloads and initial setup may require an internet connection. GPU and me
 
 ## Explore the project
 
-This repository shares the application source for v0.9.288, including the desktop interface, model management, chat, workflow tools, and backend integrations. You can explore how CreativeStudio works and review the code directly.
+This repository shares the application source for v0.9.289, including the desktop interface, model management, chat, workflow tools, and backend integrations. You can explore how CreativeStudio works and review the code directly.
 
 - [Hardware and compatibility guide](studio/Hardware%20Compatibility.md)
 - [Build and setup guide](BUILD.md)
@@ -72,9 +72,9 @@ CreativeStudio is in active beta, and community feedback makes a difference. If 
 
 The Windows installer is currently unsigned. Windows may display a publisher warning; review the release and verify the installer checksum before running it.
 
-- Version: v0.9.288 (Beta)
-- Installer size: 154,693,570 bytes
-- SHA-256: `7D40FD5AFED2A0B1E1DEC457779C29F9C568BC91CFD8EEFCF9A34D59F184253D`
+- Version: v0.9.289 (Beta)
+- Installer size: 154,698,436 bytes
+- SHA-256: `CECD69C35BB08C6D0ADF360C28E12E5292C73FDDED11FE27F733786822FC3F71`
 
 Third-party models, code and dependencies have their own applicable licenses. See the [license notice](LICENSE-NOTICE.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
 

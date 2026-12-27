@@ -2309,6 +2309,14 @@
 
 
 
+  if(row.live_voice_reference&&row.reference_only){
+   body.append(e('p',row.description),e('p',row.status,'note'),e('p',row.limitations),
+    e('p',row.verification_note,'note'),e('p',row.license_text,'note'));
+   for(const [label,url] of [['Publisher model card',row.source_url],['Publisher setup guide',row.publisher_setup_url],['VRAM reference',row.vram_source],['Model license and terms',row.license_url]]){
+    if(url){const link=e('a',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer';body.append(link,e('br'));}
+   }
+   return;
+  }
   if(row.krea_reference_only){
    body.append(e('p',row.description),e('p',row.status,'note'),e('p',row.limitations),e('p',row.verification_note,'note'),e('p',row.commercial,'note'));
    for(const weight of row.files||[]){
@@ -4157,7 +4165,7 @@
 
 
 
-   ['All Models','All'],['World Models','World Models'],['Training Models','Training Models'],['3D','3D'],['Images','Images'],['Video','Video'],['TTS','Voice'],
+   ['All Models','All'],['World Models','World Models'],['Training Models','Training Models'],['3D','3D'],['Images','Images'],['Video','Video'],['TTS','Voice'],['Voice-to-Voice','Voice to Voice'],
 
 
 
@@ -4173,7 +4181,7 @@
 
 
 
-  const groupName={TTS:'Voice models',Images:'Image models',Music:'Music models',Video:'Video models',
+  const groupName={TTS:'Voice models','Voice-to-Voice':'Voice-to-Voice models',Images:'Image models',Music:'Music models',Video:'Video models',
 
 
 
@@ -4979,11 +4987,11 @@
 
 
 
-   const storage=model.krea_reference_only?gb(model.publisher_download_bytes)+' (listed bundle; no weights bundled)':model.reference_only?'Weights not bundled':model.download_bytes==null?null:(model.refinement?'About ':'')+gb(model.download_bytes)+' model files';
+   const storage=model.live_voice_reference?'External runtime required':model.krea_reference_only?gb(model.publisher_download_bytes)+' (listed bundle; no weights bundled)':model.reference_only?'Weights not bundled':model.download_bytes==null?null:(model.refinement?'About ':'')+gb(model.download_bytes)+' model files';
 
 
 
-   const memory=model.krea_reference_only?'VRAM unmeasured':model.reference_only?'Publisher VRAM in details':model.vram_requirement?.gb==null?model.vram_requirement?.label:
+   const memory=model.live_voice_reference?model.publisher_vram:model.krea_reference_only?'VRAM unmeasured':model.reference_only?'Publisher VRAM in details':model.vram_requirement?.gb==null?model.vram_requirement?.label:
 
 
 
@@ -5243,7 +5251,7 @@
 
 
 
-   if(!model.refinement&&!model.comfy_workflow_pack){
+   if(!model.refinement&&!model.comfy_workflow_pack&&!model.live_voice_reference){
 
 
 
@@ -5521,7 +5529,7 @@
 
 
 
-    if(key==='size')return model.download_bytes??Infinity;
+    if(key==='size')return model.live_voice_reference?Infinity:(model.download_bytes??Infinity);
 
 
 
@@ -5545,7 +5553,7 @@
 
 
 
-   const groups=category==='All Models'?['3D','Images','Video','TTS','Music','LLMs','Transcription','Rigging']:
+   const groups=category==='All Models'?['3D','Images','Video','TTS','Voice-to-Voice','Music','LLMs','Transcription','Rigging']:
 
 
 

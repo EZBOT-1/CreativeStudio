@@ -1,12 +1,12 @@
 {
-  "version": "0.9.288",
+  "version": "0.9.289",
   "scope": "Exact retained frozen input files only; additional associated source and documentation are distinguished",
-  "frozen_input_manifest_sha256": "e46473f1bd3653250b8faf0daa6ddf97d07de953bdfc022afdb78521b455eda9",
-  "original_candidate_source_sha256": "2598dbf9e368be4e69fa79f0811ecc588dfa3f3fd76b2ac18bf9951caafe7a2b",
+  "frozen_input_manifest_sha256": "448b0231e84989e186a9310f112fd2ec1c24e57b07563c6425b88991a5f6cf4c",
+  "original_candidate_source_sha256": "a8644edc391f38fc93097d6a639a1f41623bd59531a42ec0a3b8a96f7dd76200",
   "installer": {
-    "filename": "Creative Studio Setup 0.9.288.exe",
-    "bytes": 154693570,
-    "sha256": "7d40fd5afed2a0b1e1dec457779c29f9c568bc91cfd8eefcf9a34d59f184253d",
+    "filename": "Creative Studio Setup 0.9.289.exe",
+    "bytes": 154698436,
+    "sha256": "cecd69c35bb08c6d0adf360c28e12e5292c73fdded11fe27f733786822fc3f71",
     "signature": "Not digitally signed"
   },
   "original_input_count": 631,
@@ -15,7 +15,7 @@
   "retained": [
     {
       "path": "CreativeStudio.iss",
-      "sha256": "2091f36287183c864a0b7a11f14c469aa12e6a12ea31b55002d54687573d9b06",
+      "sha256": "05442c10aa140236ae273a8a1897ca37192c16600c7d413f48ee9c64b2a7f57e",
       "bytes": 13919
     },
     {
@@ -114,9 +114,9 @@
       "bytes": 2807
     },
     {
-      "path": "studio/Release Notes 0.9.288.txt",
-      "sha256": "cb70e76666c13f84b2e5ac05dfdfac39ee8453e9697f68466573b37c1d7671a5",
-      "bytes": 826
+      "path": "studio/Release Notes 0.9.289.txt",
+      "sha256": "e862f5200db077b9f0b8ff2909aa0e55bd5f71af890d30c063a612e972d5f15b",
+      "bytes": 405
     },
     {
       "path": "studio/Start-Creative-Studio.bat",
@@ -225,8 +225,8 @@
     },
     {
       "path": "studio/assets/catalog.json",
-      "sha256": "bf860c10014cb9f2bfe18dca38b531d18ce650696639ed4f21dbf3c0a5071554",
-      "bytes": 561258
+      "sha256": "a0bfbfa9f2c3d3b9382ba076a0ea8c2f9ea38bd0b0e257b42c58a6977f5a9652",
+      "bytes": 554338
     },
     {
       "path": "studio/assets/code-any-shape/LICENSE",
@@ -1520,13 +1520,13 @@
     },
     {
       "path": "studio/catalog.js",
-      "sha256": "a0ddf077b8f1407780e7aad92f7d95b98167196260cde3f1d3eb668dbe34dda0",
-      "bytes": 137958
+      "sha256": "105626946c92946f0d1b68f9d81f2e23b3a09a3766df4db17776666d17628a3a",
+      "bytes": 132644
     },
     {
       "path": "studio/catalog_service.py",
-      "sha256": "607780f07127b1051c0d1a06dc853ce6a66e8592c870cb970d795beb209e6987",
-      "bytes": 72901
+      "sha256": "2f58f2760ad892d98676ccd5efbd956b86a2d3db284810c1a550315e44237da3",
+      "bytes": 72493
     },
     {
       "path": "studio/character_library.py",
@@ -2235,8 +2235,8 @@
     },
     {
       "path": "studio/phone_model_inventory.py",
-      "sha256": "d2b2d6cb2d4e14fffdbf7cd593d122e3e2d03bebaf6999ac4fee991b04b4892a",
-      "bytes": 17873
+      "sha256": "587dad970aa357b55a998cf5c6d53c76a2c34c6f3edb3931057c0c71ae54f56c",
+      "bytes": 17890
     },
     {
       "path": "studio/phone_overlay.py",
@@ -2520,7 +2520,7 @@
     },
     {
       "path": "studio/studio-version.ini",
-      "sha256": "ec8b5f3ee66d219ec00f3af24bc50d3924f7a8ce66d4b33d78066154fac3a56c",
+      "sha256": "90a8ac1e9a1d389167837dfba5196abde453dfc7389560f7ef0dbcd68c9b3c6a",
       "bytes": 36
     },
     {

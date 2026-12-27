@@ -322,7 +322,23 @@ class Catalog:
 
         for entry in self.entries:
 
-            e=dict(entry);adapter=adapter_for(e);installed=self.installed(e);e['adapter']=adapter.id;e['backend']=adapter.backend
+            e=dict(entry)
+            # Live voice requires an independently reviewed duplex audio runtime.
+            # Catalog visibility alone never enables download, inference or benchmark.
+            if e.get('live_voice_reference') and e.get('reference_only'):
+                e.update(status='External setup required', installed=False, install_enabled=False,
+                         generate_enabled=False, benchmark_enabled=False, can_run_in_app=False,
+                         recommended=False, in_app_adapter=False, backend_install_available=False,
+                         backend_prepared=False, hardware_blocked=False, hardware_ineligible=False,
+                         hardware_warning=False, cpu_offload_eligible=False, needs_offload=False,
+                         gpu_fit=False, cpu_fit=False, speed=None, quality=None,
+                         adapter='reference', compatibility=e['limitations'],
+                         vram_requirement={'gb': e.get('vram_gb'), 'label':e['publisher_vram'],
+                                           'kind':'External runtime reference', 'source':e['vram_source'],
+                                           'note':'Not a CreativeStudio measurement or guaranteed minimum.'})
+                rows.append(e)
+                continue
+            adapter=adapter_for(e);installed=self.installed(e);e['adapter']=adapter.id;e['backend']=adapter.backend
 
             upstream=backend_recipe(self.app,e);e['backend_install_available']=bool(upstream);e['in_app_adapter']=adapter.implemented
 
