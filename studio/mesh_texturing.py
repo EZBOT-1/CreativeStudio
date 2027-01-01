@@ -29,10 +29,11 @@ def require_setup(app,settings):
             raise ValueError('Choose one texturing engine.')
         require_setup(app,settings)
     if settings.get('use_supratex'):
-        from supratex_windows import runtime, texture_options
+        from supratex_windows import runtime, texture_options,supra_gpu
         texture_options(settings)
         if settings.get('use_ultratex'):raise ValueError('Choose one texturing engine.')
         if runtime(app) is None:raise ValueError('Connect a Windows WanGP installation to use SUPRA-Tex.')
+        supra_gpu(app)
     if not (settings or {}).get('use_ultratex'):return
     from pixel_service import Pixel
     backend=settings.get('ultratex_backend','gguf')
@@ -48,10 +49,14 @@ def extra_stages(settings):
 
 def apply(app,mesh,image,settings,state,event):
     """Reuse exact completed fixed-seed pipelines; retain originals and quality."""
+    from engine_policy import active_mode,check,mesh_route
+    from engine_registry import mode_for
+    mode=active_mode.get() or mode_for(app)
+    check(mode,mesh_route(None,settings,app))
     import hashlib,json
     settings=dict(settings or {});app=Path(app)
     if not extra_stages(settings):return Path(mesh)
-    if settings.get('use_supratex') or settings.get('use_paint') or settings.get('use_gameasset_tex'):
+    if (mode=='native' and settings.get('use_hi3d')) or settings.get('use_supratex') or settings.get('use_paint') or settings.get('use_gameasset_tex'):
         # WanGP owns its model versions and may refresh them between runs.
         return _apply(app,mesh,image,settings,state,event)
     if event.is_set():raise Cancelled()
@@ -124,7 +129,7 @@ def _apply(app,mesh,image,settings,state,event):
         state.update(result=str(mesh),preview_model=str(mesh))
     if settings.get('use_gameasset_tex'):
         from gameasset_tex import texture
-        return link_mesh_variant(app,texture(app,mesh,image,settings,state,event),mesh)
+        return link_mesh_variant(app,texture(app,mesh,image,{**settings,'_gameasset_phase':max(0,units-1)},state,event),mesh)
     if settings.get('use_paint'):
         from paint_windows import texture
         return link_mesh_variant(app,texture(app,mesh,image,settings,state,event),mesh)
@@ -146,7 +151,7 @@ def _apply(app,mesh,image,settings,state,event):
     normalized,_=normalize(Path(image).read_bytes(),Path(app)/'generated/inputs',Path(image).name);shutil.copy2(normalized,service.base/'input'/reference)
     state['message']='Applying UltraTex to the Hi3D-refined mesh…' if settings.get('use_hi3d') else 'Applying UltraTex to the generated mesh…'
     try:
-        appearance={key:settings[field] for key,field in [('front','texture_front'),('matte','texture_matte'),('view_resolution','ultratex_view_resolution')] if field in settings}
+        appearance={key:settings[field] for key,field in [('front','texture_front'),('matte','texture_matte'),('view_resolution','ultratex_view_resolution'),('strict_profile','strict_ultratex_profile')] if field in settings}
         result=service.texture_mesh(name,reference,int(settings.get('ultratex_views',6)),int(settings.get('ultratex_resolution',1024)),int(settings.get('ultratex_steps',25)),backend,units-1,**appearance)
         target=Path(app)/'generated/models'/(Path(mesh).stem+'-textured-'+uuid.uuid4().hex[:6]+'.glb');target.parent.mkdir(exist_ok=True);shutil.copy2(result,target);return link_mesh_variant(app,target,mesh)
     except Cancelled:

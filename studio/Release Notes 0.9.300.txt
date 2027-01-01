@@ -1,0 +1,16 @@
+Creative Studio 0.9.300 (private preview)
+
+Standalone Pixal3D via WanGP
+- Added an explicit 1536 single-reference geometry selection in Native mode, powered by WanGP (DeepBeepMeep) and the reviewed TencentARC Pixal3D geometry model. No ComfyUI graph or server is needed for this fixed route.
+- Fixed 12 steps, seed 42, guidance 7.5, up to 500,000 faces. Texture and refinement remain separate workflows.
+- Locate and verify existing standalone checkpoints in Settings > Model Connections. Reuses compatible local models read-only, with exact checksum/payload verification before generation. The route does not download or duplicate model weights.
+- Reviewed WanGP runtime and checkpoint identities, explicit compatible CUDA GPU routing, private worker output, cancellation and finite mesh validation. Tested one NVIDIA RTX 5060 Ti configuration; no universal hardware or speed claim. WanGP and component license terms apply. Existing ComfyUI and Automatic behavior remain available and unchanged.
+
+Automatic connected model inventory
+- Automatically refreshes bounded managed/approved model folders and saved local ComfyUI connection metadata at startup and when connections change.
+- Separate metadata candidates, exact verified files, and reference-only lists. Manual refresh/example exact verification does not install, delete, copy or download any models.
+- A name or listed model does not establish runtime compatibility. No unverified Native preference.
+
+Validation
+- Real standalone provider proof and merged production job returned 499,248 finite triangles; actual production cold job completed with the reviewed Windows CUDA runtime. Existing GPU compatibility constraints remain explicit.
+- No matched speed improvement claim over the different existing full-texture 1024 ComfyUI profile.

@@ -719,6 +719,19 @@
      };controls.append(control);
     };
     action('Test connection',()=>pywebview.api.custom_backend_test(b.id),b.kind==='openai');
+    if(b.kind==='comfyui'&&b.mode==='connect'&&typeof pywebview.api.custom_backend_remove_connection==='function'){
+     const remove=e('button','Remove connection');
+     remove.setAttribute('aria-label','Remove connection: '+b.name);
+     remove.onclick=async()=>{
+      const links=b.bindings?.length||0;
+      if(!window.confirm('Remove this saved ComfyUI connection? '+(links?'This also removes '+links+' saved model link(s). ':'')+'The server, models, workflows and files will not be deleted or stopped.'))return;
+      remove.disabled=true;
+      try{const out=await pywebview.api.custom_backend_remove_connection(b.id,true);if(out.ok)await listLocalBackends(target);else status.textContent=out.message;}
+      catch(error){status.textContent=String(error)}
+      finally{remove.disabled=false}
+     };
+     controls.append(remove);
+    }
     if(b.mode==='managed'){
      if(!b.running)action('Start isolated Ollama',()=>pywebview.api.custom_backend_start(b.id,true),true);
      else action('Stop isolated Ollama',()=>pywebview.api.custom_backend_stop(b.id),true);

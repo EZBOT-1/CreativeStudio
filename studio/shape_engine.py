@@ -33,14 +33,71 @@ def folder(app,key):
     from model_storage import dedicated_model_folder
     return dedicated_model_folder(app,'3D','CodeAnyShape4B' if key=='cas4' else 'BLIP3D')
 
+def native_shapes(app):
+    """Installed direct workers. Keep separate from approval and historical test results."""
+    out=[]
+    root=app.parent/'Runtimes'
+    from shape_device import shape_hardware_status
+    hardware=None
+    for key in NAMES:
+        try:
+            path=folder(app,key)
+            if key=='cas4':
+                files=[root/'CodeAnyShape/Scripts/python.exe',app/'cas_worker.py',path/'model.safetensors',path/'config.json']
+            else:
+                groups=['ss','shape']+(['tex'] if key=='blip512' else ['shape_1024','tex_1024'])
+                files=[path/(name+'_ema')/n for name in groups for n in ('model.safetensors','config.json')]
+                from runtime_source_archive import available
+                if not available(app,'blip-inference.zip'):continue
+                files.extend((root/'BLIP3D/Scripts/python.exe',root/'BLIP3D/Lib/site-packages/triton/runtime/tcc/tcc.exe',app/'blip_windows.py'))
+                from blip_decoder_reuse import present
+                if not (root/'pixel-comfy/Lib/site-packages/o_voxel').is_dir() or not present(path):continue
+            if all(f.is_file() and f.stat().st_size for f in files):
+                if hardware is None:
+                    from auto_device import local_hardware
+                    hardware=local_hardware()
+                supported,reason=shape_hardware_status(app,key,hardware)
+                out.append(dict(id=key,name=NAMES[key],route='native',mesh_verified=(path/(key+'.mesh-ok')).is_file(),
+                                hardware_ready=supported,hardware_message=reason,
+                                noncommercial=key!='cas4',output='source' if key=='cas4' else 'glb'))
+        except (OSError,ValueError):continue
+    return out
+
+def shape_status(app):
+    """One model-status contract for the desktop studio and Direct3D pipeline."""
+    from auto_device import local_hardware
+    from shape_device import shape_hardware_status
+    inventory={row['id']:row for row in native_shapes(app)}
+    hardware=local_hardware()
+    from runtime_source_archive import available
+    source_ready=available(app,"blip-inference.zip")
+    data={}
+    for key,name in NAMES.items():
+        p=folder(app,key)
+        weights=[p/'model.safetensors'] if key=='cas4' else [p/n/'model.safetensors' for n in (['ss_ema','shape_ema','tex_ema'] if key=='blip512' else ['ss_ema','shape_ema','shape_1024_ema','tex_1024_ema'])]
+        ready,reason=shape_hardware_status(app,key,hardware)
+        present=all(w.is_file() and w.stat().st_size>0 for w in weights)
+        sandbox=(app.parent/'Runtimes/CodeAnyShape/geofunc.ready').is_file() if key=='cas4' else True
+        from blip_decoder_reuse import present as complete_decoders
+        decoder_ready=key=='cas4' or complete_decoders(p)
+        data[key]=dict(name=name,weights=present,size=round(sum(w.stat().st_size for w in weights if w.is_file())/1e9,2),
+                       mesh_verified=bool((p/(key+'.mesh-ok')).is_file() and sandbox and decoder_ready),runtime_ready=key in inventory,
+                       hardware_ready=ready,hardware_message=reason,sandbox_ready=sandbox,decoder_ready=decoder_ready,source_archive_ready=key=="cas4" or source_ready,source_archive_message="BLIP source archive is missing or invalid. Place the exact licensed blip-inference.zip in Runtimes/SourceArchives beside the app; verify again.")
+    return data
+
+
 def native_repo(app):
-    import zipfile,hashlib
-    archive=app/'assets/blip-inference.zip'
+    import zipfile
+    from io import BytesIO
+    from runtime_source_archive import read_archive
+    archive=read_archive(app,'blip-inference.zip')
     checksum='d66e368ff6aa317b13dc30f08c48ea683e7994125ae64860e589cc26f408ce9e'
     path=app.parent/'Runtimes/BLIP3D'/('source-'+checksum[:12])
     if not (path/'READY').exists():
-        if hashlib.sha256(archive.read_bytes()).hexdigest()!=checksum:raise ValueError('Repair the BLIP source archive.')
-        with zipfile.ZipFile(archive) as z:z.extractall(path)
+        with zipfile.ZipFile(BytesIO(archive)) as z:
+            for item in z.infolist():
+                if not (path/item.filename).resolve().is_relative_to(path.resolve()):raise ValueError('Invalid BLIP source archive path')
+            z.extractall(path)
         (path/'READY').write_text(checksum)
     return path
 
@@ -52,9 +109,11 @@ def windows_blip(app,key,images,opt,job,event,weights,dest,seed):
     if not py.is_file() or not (runtime/'Lib/site-packages/triton/runtime/tcc/tcc.exe').is_file():
         raise ValueError('Open 3D engines and select Install or verify BLIP for Windows.')
     if not (deps/'o_voxel').is_dir():raise ValueError('Set up the PixelArtistry CUDA runtime first.')
-    env=dict(os.environ,**primary_cuda_environment(app=app,minimum_compute=8))
+    from shape_device import cuda_for_shape
+    env=dict(os.environ,**cuda_for_shape(app,key))
     for key_to_remove in ('PYTHONHOME','PYTHONPATH','VIRTUAL_ENV'):env.pop(key_to_remove,None)
     env.update(BLIP_REPO=str(native_repo(app)),BLIP_DEPS=str(deps),TRITON_CACHE_DIR=str(runtime/'triton'),
+               FLEX_GEMM_AUTOTUNE_CACHE_PATH=str(runtime/'flex-gemm-autotune.json'),
                TRANSFORMERS_VERBOSITY='error',HF_HUB_DISABLE_PROGRESS_BARS='1',HF_HUB_OFFLINE='1',PYTHONNOUSERSITE='1')
     def poll():
         try:stage=(dest/'stage.txt').read_text().strip()
@@ -70,6 +129,10 @@ def windows_blip(app,key,images,opt,job,event,weights,dest,seed):
     if result.returncode and not ('Traceback' in result.stderr or 'Error:' in result.stderr):
         raise RuntimeError('BLIP stopped during '+str(job.get('generation_stage','startup'))+' (worker exit '+str(result.returncode)+'). Check blip.log in '+str(dest))
     if result.returncode:raise RuntimeError('BLIP '+str(job.get('generation_stage','startup'))+' failed. '+(result.stderr or result.stdout)[-650:])
+    metrics=dest/'blip-metrics.json'
+    if metrics.is_file():
+        import json
+        job['metrics']=json.loads(metrics.read_text(encoding='ascii'))
 
 def install(app,key,job,event):
     root=folder(app,key)
@@ -86,6 +149,8 @@ def install(app,key,job,event):
         fetch(root,*CAS,report=report)
         report('Code Any Shape source generation installed. Blender needs the Linux sandbox.')
     else:
+        from runtime_source_archive import archive
+        archive(app,'blip-inference.zip',lambda:report('Verifying existing BLIP source archive.'))
         from runtime_setup import Setup
         setup=Setup(app,job,event,True)
         deps=app.parent/'Runtimes/pixel-comfy/Lib/site-packages'
@@ -99,57 +164,77 @@ def install(app,key,job,event):
         fetch(root,*BLIP,groups,report)
         for repo,rev in [('camenduru/dinov3-vitl16-pretrain-lvd1689m','3c276edd87d6f6e569ff0c4400e086807d0f3881'),('Qwen/Qwen3-VL-2B-Instruct','89644892e4d85e24eaac8bacfd4f463576704203')]:
             fetch(root/'hub'/('models--'+repo.replace('/','--'))/'snapshots'/rev,repo,rev,report=report)
-        decoders(root)
+        decoders(app,root,event,report)
         report('Windows packages and weights installed. Generate a model to verify this GPU.')
 
-def decoders(root):
-    from hashlib import file_digest,sha1
-    dest=root/'decoders/ckpts'
-    dest.mkdir(exist_ok=True,parents=True)
-    for name,sha,blob in [
-        ('shape_dec_next_dc_f16c32_fp16','e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581','e46164e905de0e68328f5f4b1f128b8dac608d97'),
-        ('tex_dec_next_dc_f16c32_fp16','97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c','e17107bef522e2aded7b3bc22ef421b57e16e779'),
-        ('ss_dec_conv3d_16l8_fp16','1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a','9f3affaf13ab29fe48105229da9fab72ea8de716')]:
-        for ext in ['.json','.safetensors']:
-            out=dest/(name+ext)
-            src=out if out.exists() else root.parent/'ComfyUI/Trellis2'/out.name
-            if not src.is_file():
-                model=('microsoft/TRELLIS-image-large','25e0d31ffbebe4b5a97464dd851910efc3002d96') if name.startswith('ss_') else ('microsoft/TRELLIS.2-4B','af44b45f2e35a493886929c6d786e563ec68364d')
-                fetch(dest.parent,*model,('ckpts',),only={'ckpts/'+out.name})
-                src=out
-            with src.open('rb') as f:
-                good=file_digest(f,'sha256').hexdigest()==sha if ext!='.json' else sha1(b'blob '+str(src.stat().st_size).encode()+b'\0'+f.read()).hexdigest()==blob
-            if not good:raise ValueError('Incompatible TRELLIS decoder '+src.name)
-            if not out.exists():
-                try:out.hardlink_to(src)
-                except OSError:shutil.copy2(src,out)
+def decoders(app,root,event,report=print):
+    from blip_decoder_reuse import ensure
+    return ensure(app,root,event,fetch,report)
+
+def inspect_shape(target,key,opt,job):
+    from mesh_output import triangle_count
+    from texture_validation import inspect,TextureValidationError
+    triangles=triangle_count(target)
+    if not triangles:raise ValueError('The exported GLB contains no triangles.')
+    geometry=key=='cas4' or opt.get('shape_geometry') is True
+    report=inspect(target,geometry_only=geometry)
+    report.update(engine=key,geometry_only=geometry,triangles=triangles)
+    target.with_name('export-check.json').write_text(json.dumps(report,indent=2),encoding='utf8')
+    if report['errors']:raise TextureValidationError('Mesh export validation failed. '+' '.join(report['errors']))
+    job.setdefault('metrics',{})['triangles']=triangles
+    job['export_warnings']=report.get('warnings',[])
+
+def source_result(source,job,event,*,warning=None):
+    """Return the saved program honestly, rather than a successful empty mesh."""
+    if event.is_set():raise Cancelled()
+    stats_path=source.with_suffix('.json')
+    stats={}
+    if stats_path.is_file():
+        stats=json.loads(stats_path.read_bytes())
+        if 'tokens' in stats:stats['generated_tokens']=stats['tokens']
+        if 'peak_vram_mib' in stats:stats['peak_reserved_vram_mib']=stats['peak_vram_mib']
+    job.update(result=str(source),kind='text',preview_model=None,metrics=stats,
+               message='GeoFunc source saved for review. No mesh was generated.' if warning else 'GeoFunc source saved for review. No program was executed.')
+    if warning:job['export_warnings']=[warning]
 
 def generate(app,key,images,opt,job,event,code=None):
     from mesh_output import record
     from gpu_distribution import primary_cuda_environment
     weights=folder(app,key)
+    if key!='cas4':
+        from blip_decoder_reuse import present
+        if not present(weights):
+            raise ValueError('BLIP decoder files are missing or incomplete. Open 3D engines and select Install or verify BLIP to reuse the existing verified local files or repair the model.')
     dest=app/'generated/models'/uuid.uuid4().hex
     dest.mkdir(parents=True)
     seed=int(opt.get('shape_seed') or 0)%2**32
     target=dest/'model.glb'
     if key=='cas4':
         source=dest/'model.geofunc.txt'
+        rebuilding=code is not None
         if code is None:
             py=app.parent/'Runtimes/CodeAnyShape/Scripts/python.exe'
             if not py.is_file() or not (weights/'config.json').is_file():raise ValueError('Install Code Any Shape in 3D engines first.')
             job.update(message='Generating GeoFunc source from the reference')
-            env=dict(os.environ,**primary_cuda_environment(app=app,minimum_compute=8,minimum_vram=11))
+            from shape_device import cuda_for_shape
+            env=dict(os.environ,**cuda_for_shape(app,key))
             env.pop('PYTHONPATH',None);env.pop('PYTHONHOME',None)
             check([py,'-Bu',app/'cas_worker.py',weights,images[0],source, max(512,min(16384,int(opt.get('shape_tokens',8192)))),seed,0],event,env=env)
             code=source.read_text(encoding='utf8')
         validate(code)
         source.write_text(code,encoding='utf8')
+        if opt.get('source_only') is True:
+            source_result(source,job,event)
+            return
         job.update(message='Building geometry in sandboxed Blender')
         try:check(WSL+['python3',linux(app/'shape_linux.py'),'build',linux(source),linux(target)],event,timeout=660)
         except (RuntimeError,OSError) as e:
-            if event.is_set():raise
-            if 'sandbox' not in str(e).lower() and (app.parent/'Runtimes/CodeAnyShape/geofunc.ready').exists():raise
-            job.update(message='GeoFunc source saved. Open 3D engines to set up sandboxed Blender and rebuild. '+str(e)[-240:]);return
+            if event.is_set():raise Cancelled()
+            reason='Sandboxed mesh generation unavailable. Open 3D engines to set up WSL 2, Ubuntu and GeoFunc/Blender, then rebuild the saved source. '+str(e)[-240:]
+            if rebuilding or ('sandbox' not in str(e).lower() and (app.parent/'Runtimes/CodeAnyShape/geofunc.ready').exists()):
+                raise RuntimeError(reason) from e
+            source_result(source,job,event,warning=reason)
+            return
     else:
         job.update(message='Starting BLIP-3D '+key[4:])
         if not (weights/'ss_ema/model.safetensors').exists():raise ValueError('Download BLIP weights in 3D engines first.')
@@ -160,7 +245,13 @@ def generate(app,key,images,opt,job,event,code=None):
                   int(bool(opt.get('shape_geometry'))),opt.get('shape_text','')]+[linux(p) for p in images],event)
     with target.open('rb') as f:
         if f.read(4)!=b'glTF' or target.stat().st_size<100:raise ValueError('Invalid GLB from '+NAMES[key])
-    if images:(weights/(key+'.mesh-ok')).write_text(target.name,encoding='utf8')
+    if event.is_set():raise Cancelled()
+    job.update(generation_stage='Checking mesh and materials',message='Validating the GLB export')
+    inspect_shape(target,key,opt,job)
+    if event.is_set():raise Cancelled()
+    if images:
+        try:(weights/(key+'.mesh-ok')).write_text(target.name,encoding='utf8')
+        except OSError:job['verification_warning']='Could not save a readiness marker in the model library.'
     ref=images[0] if images else None
     record(target,NAMES[key],app=app,reference=ref)
     job.update(original_mesh_result=str(target))

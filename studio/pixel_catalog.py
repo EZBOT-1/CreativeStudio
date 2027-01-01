@@ -13,10 +13,12 @@ def entries(app):
           'tags':['image-to-3d','texturing' if ultra else 'mesh-processing','pixelartistry'],'pixel_working_vram':m['vram_gb'],'ram_gb':32 if ultra else 48 if m['id']!='watertight' else 16,
           'pixel_files':m['files'],'pixel_rating':rating,'pixel_license_note':m.get('license','WTiVo and workflow dependencies have their own license terms.'),'gated':bool(m.get('gated_repo')),'gated_repo':m.get('gated_repo')})
     trellis=next(row for row in rows if row['pixel_id']=='trellis-gguf')
-    rows.append({**trellis,'id':'pixel-trellis-blackwell','name':'TRELLIS.2 GGUF · Blackwell',
+    rows.append({**trellis,'id':'pixel-trellis-blackwell','name':'TRELLIS.2 GGUF - Blackwell (same reviewed Q6 workflow)',
                  'blackwell_only':True,'pixel_working_vram':16,
-                 'description':'Windows TRELLIS.2 Q6 workflow for compatible Blackwell GPUs. Uses the Creative Studio PixelArtistry runtime.',
-                 'source_url':'https://github.com/ssinjinx/comfyui-trellis2-blackwell',
-                 'limitations':'Requires Blackwell sm_120, at least 16 GB of VRAM, and a CUDA 12.8-capable driver. The linked Linux project uses a different runtime.'})
+                 'description':'Explicit Blackwell-only alias of the same reviewed external TRELLIS.2 Q6 GGUF model and PixelArtistry workflow. Not a separate checkpoint or native backend.',
+                 'source_url':trellis.get('source_url'),
+                 'limitations':'Requires Blackwell sm_120, at least 16 GB of VRAM, and a CUDA 12.8-capable driver. Uses the same reviewed Windows external workflow; no separate CUDA acceleration claim.'})
     return rows
 def files(entry,root):return [{**f,'destination':str(Path(root)/'ComfyUI_windows_portable/ComfyUI/models'/f['directory']/f['destination_name'])} for f in entry['pixel_files']]
+
+

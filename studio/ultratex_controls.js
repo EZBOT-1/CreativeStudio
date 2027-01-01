@@ -208,14 +208,17 @@ window.studioHi3dControl=function(scope,onChange,allowSetup=false) {
    const job=info.setup||{};
    installing=!!job.running&&!job.high_resolution;
    toggle.checked=studioHi3dEnabled(scope);
-   pending=!info.installed&&(info.can_install||info.setup_needed);
-   toggle.disabled=!toggle.checked&&(!info.installed||!info.can_install||installing)&&!(allowSetup&&pending&&!installing);
-   install.hidden=info.installed||!info.can_install;
+   const installed=info.installed||info.native_ready===true;
+   const compatible=info.can_install||info.native_ready===true;
+   pending=!installed&&(compatible||info.setup_needed);
+   const nativeUnavailable=info.native_ready===false;
+   toggle.disabled=!toggle.checked&&(nativeUnavailable||(!installed||!compatible||installing)&&!(allowSetup&&pending&&!installing));
+   install.hidden=installed||!compatible;
    install.disabled=installing;
-   status.textContent=installing||(!info.installed&&job.message)?job.message:info.message;
+   status.textContent=installing||(!installed&&job.message)?job.message:typeof info.native_ready==='boolean'?info.native_message:info.message;
    status.hidden=!status.textContent;
    onChange?.();
-   if(installing||info.message==='Waiting for the hardware scan.')timer=setTimeout(refresh,1200);
+   if(installing||info.message==='Waiting for the hardware scan.'||info.native_message==='Waiting for the hardware scan.')timer=setTimeout(refresh,1200);
   }catch(error){
    status.hidden=false;
    status.textContent=String(error);
@@ -287,10 +290,10 @@ window.studioSupraTexControl=function(scope,onChange=()=>{},allowSetup=false){
  root.needsInstall=()=>needsRuntime&&toggle.checked;
  const update=result=>{
   needsRuntime=!result.connected;
-  toggle.disabled=needsRuntime&&!(allowSetup&&result.can_install);
+  toggle.disabled=result.hardware_ready===false||needsRuntime&&!(allowSetup&&result.can_install);
   toggle.checked=!toggle.disabled&&localStorage[key]==='true';
   setup.hidden=options.hidden=result.connected;
-  status.textContent=result.connected?'':'WanGP enables SUPRA-Tex on Windows.';
+  status.textContent=result.message||(result.connected?'':'WanGP enables SUPRA-Tex on Windows.');
   onChange(toggle.checked);
  };
  toggle.onchange=()=>{localStorage[key]=String(toggle.checked);onChange(toggle.checked)};
@@ -405,6 +408,8 @@ window.ultratexControls=function({simple=false,scope='mesh',compact=false,hi3dEn
  let selected=localStorage[selectionKey]|| (localStorage[supraKey]==='true'?'supra':localStorage[useKey]==='true'?(localStorage.studioUltraTexBackend==='standard'?'standard':'gguf'):'none');
  if(!choices.some(([id])=>id===selected))selected='none';
  let models=[],meshModel='',gameasset=null,paintCompatible=false,changing=false;
+ const fixedGeometry=()=>['trellis-native-512','vecshape-native','pixal-wangp-1536'].includes(meshModel);
+ const fixedNote=create('p','Fixed Native geometry only. Texture, Hi3D and print preparation can be run separately on the resulting mesh.');fixedNote.className='note';fixedNote.hidden=true;output.append(fixedNote);
  const supra=studioSupraTexControl(scope,()=>{if(!changing){update();onChange()}},allowSetup);
  const supraPanel=create('div');supraPanel.append(supra);texturing.append(supraPanel);supra.querySelector('label')?.setAttribute('hidden','');
  const paint=simple?studioPaintControl(()=>{if(!changing){update();onChange()}}):null,paintPanel=create('div');
@@ -421,7 +426,8 @@ window.ultratexControls=function({simple=false,scope='mesh',compact=false,hi3dEn
  const gameassetCompatible=()=>['pixal','pixal-gguf','trellis','trellis-gguf','trellis-v1','step1x-3d','hy3d20','hy3d21','hy3dmv','hy3dmvturbo'].includes(meshModel);
  const use=()=>['gguf','standard'].includes(selected);
  function update(){
-  model.value=selected;advanced.hidden=!use();supraPanel.hidden=selected!=='supra';paintPanel.hidden=selected!=='paint';
+  const fixed=fixedGeometry();texturing.hidden=fixed;printLabel.parentElement.hidden=fixed;targetLabel.hidden=fixed||!printToggle.checked;fixedNote.hidden=!fixed;
+  model.value=selected;advanced.hidden=fixed||!use();supraPanel.hidden=selected!=='supra';paintPanel.hidden=selected!=='paint';
   install.hidden=true;gameassetPlan.hidden=selected!=='gameasset'||!!gameasset?.ready;
   gameassetRestart.hidden=selected!=='gameasset'||!!gameasset?.ready||!!gameasset?.runtime_active||!gameasset?.installed||!gameasset?.runtime?.installed;
   if(!gameassetRestart.hidden)gameassetPlan.hidden=true;
@@ -460,10 +466,11 @@ window.ultratexControls=function({simple=false,scope='mesh',compact=false,hi3dEn
  // Never restore a previous license acceptance across a new session.
  if(selected==='paint')selected='none';update();
  return {element,advanced,output,
-  setMeshModel:value=>{meshModel=value;paintCompatible=['pixal','pixal-gguf','trellis','trellis-gguf','trellis-v1','step1x-3d','hy3d20','hy3d21','hy3dmv','hy3dmvturbo','direct3d-v3'].includes(value);paint?.compatible(paintCompatible);if(selected==='paint'&&!paintCompatible)setChoice('none');else update()},
-  paintSelected:()=>selected==='paint'&&!!paint?.read(),
-  installChoices:()=>({texture:use()&&models.some(model=>model.id==='ultratex-'+selected&&!(model.installed&&model.runtime_ready))?'pixel-ultratex-'+selected:null,addons:[...(hi3d?.needsInstall()?['hi3d']:[]),...(supra.needsInstall()?['wangp']:[])]}),
+  setMeshModel:value=>{meshModel=value;if(fixedGeometry()){update();return}paintCompatible=['pixal','pixal-gguf','trellis','trellis-gguf','trellis-v1','step1x-3d','hy3d20','hy3d21','hy3dmv','hy3dmvturbo','direct3d-v3'].includes(value);paint?.compatible(paintCompatible);if(selected==='paint'&&!paintCompatible)setChoice('none');else update()},
+  paintSelected:()=>!fixedGeometry()&&selected==='paint'&&!!paint?.read(),
+  installChoices:()=>fixedGeometry()?{texture:null,addons:[]}:({texture:use()&&models.some(model=>model.id==='ultratex-'+selected&&!(model.installed&&model.runtime_ready))?'pixel-ultratex-'+selected:null,addons:[...(hi3d?.needsInstall()?['hi3d']:[]),...(supra.needsInstall()?['wangp']:[])]}),
   read:()=>{
+   if(fixedGeometry())return {};
    if(use()&&!steps.checkValidity())throw Error('Choose 1 to 50 texture sampling steps.');
    if(selected==='supra'&&!supra.read())throw Error('Review and connect SUPRA-Tex first.');
    if(selected==='paint'&&!paint?.read())throw Error('Connect and approve Paint 2.1 first.');
@@ -472,4 +479,5 @@ window.ultratexControls=function({simple=false,scope='mesh',compact=false,hi3dEn
   }
  };
 };
+
 

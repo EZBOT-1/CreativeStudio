@@ -107,7 +107,10 @@ def save_workflow(app, entries, ident, visual, prompt):
     return 'Workflow saved for Creative Studio.'
 
 
-def updated_graph(app, ident, default, prompt_nodes=()):
+def updated_graph(app, ident, default, prompt_nodes=(), *, builtin_only=False):
+    # Named built-in Engine grants must use the reviewed graph. The existing
+    # saved workflow remains intact and usable in its ordinary Studio route.
+    if builtin_only is True:return default
     saved=saved_workflow(app,ident)
     if not saved:
         return default

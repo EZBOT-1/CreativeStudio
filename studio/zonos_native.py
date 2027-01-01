@@ -6,7 +6,7 @@ from voice_audio_tools import VoiceAudioTools,inspect_wav,_local
 
 SOURCE_REVISION='77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74'
 MODEL_REVISION='8843977b1f3340c2bd8d7082692809ad5189e33c'
-RUNTIME_MANIFEST_SHA256='0e0e842878e3bf9025b295a7e3e3bd4d7e26ad68bd76ab9bfcaedddb8ee74ae7'
+RUNTIME_MANIFEST_SHA256='439a52a1e73cdfda0652bde3279c24386a9840bb6235839f8a6aaad1f98dc3c8'
 MODEL_FILES={
  'gguf/backbone-ptq.gguf':(663150624,'66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec'),
  'gguf/zac-keep2.gguf':(452325440,'834e5b70b88294afc3c702a478487e0664dcc6b574c16fc6167d72444aabeafd'),

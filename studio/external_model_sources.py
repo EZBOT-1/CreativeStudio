@@ -13,7 +13,7 @@ import threading
 import uuid
 
 _LOCK = threading.RLock()
-KINDS = {'comfyui': ('checkpoints','diffusion_models','unet','text_encoders','clip','clip_vision','vae','loras','controlnet','embeddings','upscale_models','model_patches','background_removal','geometry_estimation','ultratex','Trellis2'),
+KINDS = {'comfyui': ('checkpoints','diffusion_models','unet','text_encoders','clip','clip_vision','vae','loras','controlnet','embeddings','upscale_models','model_patches','background_removal','geometry_estimation','ultratex','Trellis2','Pixal3D-GGUF','VecShape_int8','facebook','dinov3_vitl16','Ruicheng','audio_encoders','latent_upscale_models'),
          'forge': ('Stable-diffusion','Lora','LyCORIS','VAE','ControlNet','ESRGAN','RealESRGAN','SwinIR','embeddings','text_encoder','diffusion_models'),
          'ollama': ('blobs','manifests')}
 

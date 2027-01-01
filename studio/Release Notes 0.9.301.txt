@@ -1,0 +1,15 @@
+Creative Studio 0.9.301 (private preview)
+
+App update recovery
+- Retains downloaded installer portions after interruption or cancellation; retry resumes the same official release when the host supports a validated range. If range requests are unsupported, the updater safely restarts the transfer.
+- Recovers from invalid cached update files by quarantining only invalid updater-owned artifacts rather than repeatedly failing on the same cached installer. Completed verified cached installers continue to be reusable.
+- Verifies official release metadata, bounded size, stable file identity, Windows MZ/PE headers and exact SHA-256 before installer handoff. Existing explicit installation approval, normal Windows elevation and post-install checks are unchanged.
+
+Desktop Chat and paired-phone 3D
+- Preserves actual transparency in bounded PNG/WebP image attachments, including the correct image MIME and file extension; opaque images retain the existing compact JPEG preview.
+- The phone Image-to-3D picker now includes explicitly admitted ready native VecShape, TRELLIS.2 and Pixal3D via WanGP geometry profiles. Fixed geometry-only routes never offer incompatible texturing, refinement or Text-to-3D options.
+- Shows the transparent foreground requirement for fixed Native TRELLIS.2, rejecting opaque attached images before starting the job. Existing phone authorization, local model readiness and ComfyUI workflow support remain unchanged.
+
+Validation and limitations
+- Offline interruption/resume, corruption, official-host and range validation, and verified-only handoff tests; shared desktop/phone transparent reference dispatch and local authenticated phone protocol tests passed. Physical iPhone, real installer execution and clean Windows setup are not yet verified.
+- Existing .300 engine functionality remains. Matched TRELLIS.2 geometry comparison showed comparable shape but the current External path was faster than native on the tested GPU; no Automatic backend preference changed. No universal GPU or performance claim.

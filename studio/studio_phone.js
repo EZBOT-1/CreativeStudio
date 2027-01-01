@@ -1771,7 +1771,19 @@ async function loadOptions() {
             const mesh=holder.querySelector('[name=mesh]'),panel=element('div',null,'phone-3d-controls');
             function showMeshControls(){
                 panel.replaceChildren();
-                const controls=options.mesh.find(row=>row.id===mesh.value)?.mesh_controls;
+                if(action==='image-to-3d'&&['blip512','blip1024'].includes(mesh.value)){
+                    panel.append(select('BLIP output','blip_output',[{id:'pbr',name:'Textured model'},{id:'geometry',name:'Geometry only'}]));
+                    const label=element('label'),consent=element('input');
+                    consent.type='checkbox';consent.name='blipConsent';
+                    label.append(consent,document.createTextNode(' I confirm non-commercial use of BLIP-3D for this generation.'));
+                    panel.append(label);return;
+                }
+                const selected=options.mesh.find(row=>row.id===mesh.value);
+                if(selected?.geometry_only){
+                    const hint=selected.requires_transparent_reference?'Geometry only. Choose a PNG or WebP with a removed background.':'Geometry only. This fixed native profile does not add texture or refinement.';
+                    panel.append(element('p',hint,'muted'));return;
+                }
+                const controls=selected?.mesh_controls;
                 if(!controls||!Array.isArray(controls.presets)||!controls.presets.length)return;
                 panel.append(select('3D quality preset','mesh_preset',controls.presets.map(p=>({id:p,name:p}))));
                 panel.querySelector('[name=mesh_preset]').value='Balanced';
@@ -2959,6 +2971,11 @@ by('job').onsubmit = async event => {
     const holder = by('tool-options');
     try {
         for (const field of holder.querySelectorAll('select')) data[field.name] = field.value;
+        if(data.action==='image-to-3d'&&['blip512','blip1024'].includes(data.mesh)){
+            const consent=holder.querySelector('[name=blipConsent]');
+            if(!consent?.checked)throw Error('Confirm non-commercial use of BLIP-3D.');
+            data.blip_permission=true;consent.checked=false;
+        }
         if(data.action==='voice'&&data.voice_profile){
             if(!holder.querySelector('[name=voicePermission]')?.checked)throw Error('Confirm you have permission to use this saved voice.');
             data.voice_authorized=true;data.voice_ticket=await prepareVoice(null,data.voice_profile);

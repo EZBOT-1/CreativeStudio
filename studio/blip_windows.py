@@ -59,8 +59,33 @@ def block_attention(q,k,v,attn_bias=None,**kwargs):
     if len(qs)!=len(ks) or qs[-1]!=q.size(1) or ks[-1]!=k.size(1):raise ValueError('Inconsistent sparse blocks')
     return torch.cat([run(q[:,a:b],k[:,c:d],v[:,c:d]) for a,b,c,d in zip(qs,qs[1:],ks,ks[1:])],dim=1)
 
+def warm_file(path,max_blocks=1024):
+    """Best-effort read-only Windows file cache. No extra weight tensors or GPU allocations."""
+    import threading,ctypes
+    stop=threading.Event()
+    def low_memory():
+        class Memory(ctypes.Structure):
+            _fields_=[('length',ctypes.c_uint32),('load',ctypes.c_uint32),('total',ctypes.c_uint64),
+                      ('available',ctypes.c_uint64),('rest',ctypes.c_uint64*5)]
+        capacity=Memory()
+        capacity.length=ctypes.sizeof(capacity)
+        return not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(capacity)) or capacity.available<max(14*1024**3,capacity.total//4)
+    def read():
+        try:
+            if os.name!='nt' or low_memory():return
+            block=bytearray(4*1024**2)
+            with path.open('rb',buffering=0) as f:
+                for index in range(max_blocks):
+                    if stop.is_set() or index%32==0 and low_memory() or not f.readinto(block):break
+        except (AttributeError,OSError):pass
+    thread=threading.Thread(target=read,daemon=True)
+    thread.start()
+    return stop
+
 def blip(folder,dest,res,seed,geometry,text,*images):
     import gc
+    started=time.monotonic()
+    stages={}
     root=Path(folder)
     repo=Path(os.environ['BLIP_REPO'])
     sys.path.insert(0,str(repo))
@@ -78,7 +103,9 @@ def blip(folder,dest,res,seed,geometry,text,*images):
     class Towers(dict):
         current=None
         tower=None
+        prefetch=None
         def release(self):
+            if self.prefetch is not None:self.prefetch.set()
             self.tower=self.current=None
             pipe.encoder=None
             gc.collect()
@@ -88,8 +115,14 @@ def blip(folder,dest,res,seed,geometry,text,*images):
             if self.current!=k:
                 self.release()
                 print(k,flush=True);Path(dest,"stage.txt").write_text(k)
+                loading=time.monotonic()
                 self.tower=load_sequential(k.split('_')[0],str(root/(k+'_ema')),device='cuda',layout='released',**({'resolution':1024} if '_1024' in k else {}))
+                torch.cuda.synchronize()
+                stages[k]=time.monotonic()-loading
                 self.current=k
+                index=keys.index(k)
+                if index+1<len(keys) and os.environ.get('CREATIVE_BLIP_PREFETCH','1')=='1':
+                    self.prefetch=warm_file(root/(keys[index+1]+'_ema')/'model.safetensors')
             return self.tower
     high=res=='1024'
     keys=['ss','shape']+(['shape_1024']+([] if geometry=='1' else ['tex_1024']) if high else ['tex'])
@@ -101,12 +134,14 @@ def blip(folder,dest,res,seed,geometry,text,*images):
         prep=pipe.prep_render(images[0])
         if high:hr=pipe.prep_render(images[0],dino_size=1024)
     else:prep=pipe.prep_renders(images)
+    prepared=time.monotonic()
     with torch.inference_mode():
         lat=pipe.generate(prep,seed=int(seed),prep_1024=hr)
         towers.release()
         if lat.info.get('empty'):raise ValueError('Empty geometry. Try another seed.')
         if high and lat.info.get('resolution',1024)!=1024:raise RuntimeError('Requested 1024 geometry could not be retained.')
         print('export',flush=True)
+        export=time.monotonic()
         Path(dest,'stage.txt').write_text('export')
         from safetensors.torch import save_file
         save_file({k:getattr(lat,k).contiguous() for k in ('coords','shape_raw','tex_raw')},str(Path(dest,'latents.safetensors')))
@@ -114,6 +149,11 @@ def blip(folder,dest,res,seed,geometry,text,*images):
         Path(files['shape_glb' if geometry=='1' else 'glb']).rename(Path(dest)/'model.glb')
 
 
+    stats=dict(device='cuda',tower_load_seconds=stages,preparation_seconds=prepared-started,
+               generation_seconds=export-prepared,export_seconds=time.monotonic()-export,
+               peak_allocated_vram_gb=torch.cuda.max_memory_allocated()/2**30,
+               peak_reserved_vram_gb=torch.cuda.max_memory_reserved()/2**30)
+    Path(dest,'blip-metrics.json').write_text(json.dumps(stats),encoding='ascii')
     print('Peak reserved MiB',torch.cuda.max_memory_reserved()/2**20)
 if __name__=='__main__':
     start=time.monotonic()

@@ -1,7 +1,7 @@
 """User-initiated CreativeStudio updates: pinned public asset download and ordinary Windows installer handoff."""
 from pathlib import Path
 from urllib.parse import quote,urlsplit,urljoin
-import base64,hashlib,os,re,shutil,stat,subprocess,sys,tempfile,threading,time,json
+import base64,hashlib,os,re,shutil,stat,subprocess,sys,struct,threading,time,json,uuid
 import requests
 from app_release_updates import BASE,check,choose_release,fetch_releases,installed_version,version_key,INSTALLER
 HOSTS={'github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'}
@@ -25,54 +25,144 @@ def cache_dir(app,row):
 
 def verify_file(path,row):
     if not safe_file(path) or path.stat().st_size!=row['bytes']:raise ValueError('Installer size does not match GitHub metadata.')
+    before=_signature(path.stat(follow_symlinks=False))
     with path.open('rb') as f:
-        if f.read(2)!=b'MZ':raise ValueError('The downloaded file is not a Windows executable.')
+        if _signature(os.fstat(f.fileno()))!=before:raise ValueError('The cached installer changed before verification.')
+        header=f.read(64)
+        if len(header)!=64 or header[:2]!=b'MZ':raise ValueError('The downloaded file is not a Windows executable.')
+        pe=struct.unpack_from('<I',header,60)[0]
+        if not 64<=pe<=min(row['bytes']-24,16*1024*1024):raise ValueError('The downloaded Windows executable header is invalid.')
+        f.seek(pe)
+        if f.read(4)!=b'PE\x00\x00':raise ValueError('The downloaded file has no valid Windows PE header.')
         f.seek(0);actual=hashlib.file_digest(f,'sha256').hexdigest()
+        if _signature(os.fstat(f.fileno()))!=before:raise ValueError('The cached installer changed during verification.')
+    if not safe_file(path) or _signature(path.stat(follow_symlinks=False))!=before:raise ValueError('The cached installer changed during verification.')
     if actual!=row['sha256']:raise ValueError('Installer SHA-256 verification failed. No installer was launched.')
 
-def open_asset(client,url):
+def open_asset(client,url,offset=0):
+    headers={'Accept-Encoding':'identity','User-Agent':'CreativeStudio-UpdateChecker'}
+    if offset:headers['Range']=f'bytes={offset}-'
     for _ in range(5):
         parsed=urlsplit(url)
         if parsed.scheme!='https' or parsed.hostname not in HOSTS or parsed.username or parsed.password or parsed.port not in (None,443) or parsed.fragment:raise ValueError('Unexpected installer download destination.')
-        reply=client.get(url,stream=True,timeout=(10,30),allow_redirects=False,headers={'Accept-Encoding':'identity','User-Agent':'CreativeStudio-UpdateChecker'},auth=lambda r:r)
+        reply=client.get(url,stream=True,timeout=(10,30),allow_redirects=False,headers=headers,auth=lambda r:r)
         if reply.status_code in (301,302,303,307,308):
             target=reply.headers.get('Location');reply.close()
             if not target:raise ValueError('GitHub supplied an invalid download redirect.')
             url=urljoin(url,target);continue
-        if reply.status_code!=200:reply.close();raise ValueError('GitHub installer download was not available.')
-        return reply
+        if reply.status_code==200 or offset and reply.status_code in (206,416):return reply
+        reply.close();raise ValueError('GitHub installer download was not available.')
     raise ValueError('Too many installer download redirects.')
 
+
+def _cache_stat(path,folder):
+    if path.parent.resolve()!=folder.resolve() or not safe_file(path):raise ValueError('The cached update is not a safe local file.')
+    s=path.stat(follow_symlinks=False)
+    if s.st_nlink!=1:raise ValueError('The cached update is linked to another file. Review the installer cache.')
+    return (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns)
+
+
+def _signature(s):return (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns)
+
+
+def _present(path):
+    # Unlike Path.exists, lstat detects a broken symlink/reparse path.
+    try:path.lstat();return True
+    except FileNotFoundError:return False
+
+
+def _quarantine(path,folder):
+    _cache_stat(path,folder)
+    target=folder/(path.name+'.invalid-'+uuid.uuid4().hex)
+    if _present(target):raise ValueError('The installer quarantine destination already exists.')
+    path.rename(target)
+
+
+def _check_response(response,offset,total):
+    # A resumed request must return exactly the remaining range of the pinned
+    # public release. A server ignoring Range is safe only as a fresh full body.
+    if response.status_code==206:
+        content_range=response.headers.get('Content-Range','')
+        if not offset or content_range!=f'bytes {offset}-{total-1}/{total}':raise ValueError('GitHub returned an invalid installer resume range. Check for updates again.')
+        start=offset
+    elif response.status_code==200:
+        if response.headers.get('Content-Range'):raise ValueError('GitHub supplied an unexpected partial response.')
+        start=0
+    else:raise ValueError('GitHub installer download was not available.')
+    encoding=response.headers.get('Content-Encoding','identity').strip().lower()
+    if encoding not in ('','identity'):raise ValueError('Unexpected installer download content encoding.')
+    length=response.headers.get('Content-Length')
+    if length is not None and (not length.isdecimal() or int(length)!=total-start):raise ValueError('GitHub installer length changed; check for updates again.')
+    return start
+
+
 def download(app,row,current,progress,cancel,session_factory=requests.Session):
-    url=exact_release(row,current);folder=cache_dir(app,row);final=folder/row['asset_name']
-    if final.exists():verify_file(final,row);return final
-    if shutil.disk_usage(folder).free<row['bytes']+64*1024**2:raise ValueError('Not enough space to download the update.')
-    tmp=None
-    try:
-        with tempfile.NamedTemporaryFile(prefix='update-',suffix='.part',dir=folder,delete=False) as f:
-            tmp=Path(f.name);done=0
-            with session_factory() as client,open_asset(client,url) as response:
-                expected=response.headers.get('Content-Length')
-                if expected and (not expected.isdecimal() or int(expected)!=row['bytes']):raise ValueError('GitHub installer length changed; check for updates again.')
-                for chunk in response.iter_content(1024*1024):
-                    if cancel.is_set():raise InterruptedError('Update download canceled.')
-                    if not chunk:continue
-                    done+=len(chunk)
-                    if done>row['bytes']:raise ValueError('The download exceeded its verified size.')
-                    f.write(chunk);progress(done,row['bytes'])
-            f.flush();os.fsync(f.fileno())
-        if cancel.is_set():raise InterruptedError('Update download canceled.')
-        verify_file(tmp,row)
-        if final.exists():verify_file(final,row);return final
-        os.replace(tmp,final);tmp=None;verify_file(final,row)
-        # Mark internet origin where NTFS supports the standard alternate stream; do not bypass Windows warnings.
-        if os.name=='nt':
-            try:
-                with open(str(final)+':Zone.Identifier','w',encoding='ascii') as zone:zone.write('[ZoneTransfer]\nZoneId=3\n')
-            except OSError:pass
+    url=exact_release(row,current);folder=cache_dir(app,row);final=folder/row['asset_name'];part=folder/'installer.part'
+    if cancel.is_set():raise InterruptedError('Update download canceled.')
+    # Corrupt final cache entries previously prevented every retry. Preserve
+    # the invalid updater-owned file under a non-executable quarantine name.
+    if _present(final):
+        _cache_stat(final,folder)
+        try:verify_file(final,row)
+        except ValueError:_quarantine(final,folder)
+        else:
+            progress(row['bytes'],row['bytes']);return final
+    prior=None
+    if _present(part):
+        prior=_cache_stat(part,folder)
+        if prior[2]>row['bytes']:
+            _quarantine(part,folder);prior=None
+        elif prior[2]==row['bytes']:
+            try:verify_file(part,row)
+            except ValueError:_quarantine(part,folder);prior=None
+            else:
+                if cancel.is_set():raise InterruptedError('Update download canceled.')
+                # A complete retained part needs no second transfer; publish below.
+                progress(row['bytes'],row['bytes']);return _finish_download(part,final,folder,row)
+    offset=prior[2] if prior else 0
+    if shutil.disk_usage(folder).free<row['bytes']-offset+64*1024**2:raise ValueError('Not enough space to download the update.')
+    if cancel.is_set():raise InterruptedError('Update download canceled.')
+    with session_factory() as client:
+        response=open_asset(client,url,offset)
+        if response.status_code==416 and offset:
+            response.close();response=open_asset(client,url,0)
+        with response:
+            start=_check_response(response,offset,row['bytes'])
+            if start==0 and offset and shutil.disk_usage(folder).free+offset<row['bytes']+64*1024**2:raise ValueError('Not enough space to restart the update download.')
+            if cancel.is_set():raise InterruptedError('Update download canceled.')
+            with part.open('r+b' if prior else 'xb') as f:
+                if prior and (_signature(os.fstat(f.fileno()))!=prior or _cache_stat(part,folder)!=prior):raise ValueError('The partial update changed before download. Try again.')
+                if not start:f.truncate(0)
+                f.seek(start);done=start;progress(done,row['bytes'])
+                try:
+                    for chunk in response.iter_content(1024*1024):
+                        if cancel.is_set():raise InterruptedError('Update download canceled.')
+                        if not chunk:continue
+                        done+=len(chunk)
+                        if done>row['bytes']:raise ValueError('The download exceeded its verified size.')
+                        f.write(chunk);progress(done,row['bytes'])
+                finally:
+                    # Retain successfully written bytes for a later approved retry.
+                    f.flush();os.fsync(f.fileno())
+    if cancel.is_set():raise InterruptedError('Update download canceled.')
+    if _cache_stat(part,folder)[2]!=row['bytes']:raise ValueError('The update download stopped before completion. Retry to resume.')
+    try:verify_file(part,row)
+    except ValueError:_quarantine(part,folder);raise
+    return _finish_download(part,final,folder,row)
+
+
+def _finish_download(part,final,folder,row):
+    _cache_stat(part,folder);verify_file(part,row)
+    if _present(final):
+        _cache_stat(final,folder);verify_file(final,row)
         return final
-    finally:
-        if tmp is not None and tmp.is_file() and tmp.parent.resolve()==folder.resolve():tmp.unlink()
+    os.replace(part,final);verify_file(final,row)
+    # Mark internet origin where NTFS supports the standard alternate stream; do not bypass Windows warnings.
+    if os.name=='nt':
+        try:
+            with open(str(final)+':Zone.Identifier','w',encoding='ascii') as zone:zone.write('[ZoneTransfer]\nZoneId=3\n')
+        except OSError:pass
+    return final
 
 def previous_update_failure(app):
     # On reopen, surface interrupted or canceled newer installs rather than silently resetting to idle.
@@ -127,8 +217,8 @@ class UpdateJob:
             self.set(status='ready',message='Installer verified. Ready to install.',percent=100)
             if self.cancel_event.is_set():return self.set(status='canceled',message='Update canceled before installation.')
             self._launch()
-        except InterruptedError:self.set(status='canceled',message='Update download canceled.')
-        except (OSError,RuntimeError,ValueError,requests.RequestException) as error:self.set(status='failed',message=str(error)[:240] if isinstance(error,ValueError) else 'Could not download or launch the update. Try again or open GitHub.')
+        except InterruptedError:self.set(status='canceled',message='Update download canceled. Retry to resume the downloaded portion.')
+        except (OSError,RuntimeError,ValueError,requests.RequestException) as error:self.set(status='failed',message=str(error)[:240] if isinstance(error,ValueError) else 'Could not download or launch the update. Retry to reuse downloaded bytes, or open GitHub.')
     def _launch(self):
         try:
             with self.lock:

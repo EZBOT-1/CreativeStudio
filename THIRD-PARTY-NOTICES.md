@@ -23,7 +23,7 @@ License copies are scoped to the respective third-party materials. Project brand
 
 ## Omitted model/engine source archives
 
-The exact v0.9.289 packaged source archives are omitted, not silently relicensed. Their original filenames/sizes/hashes are listed in `OMITTED-FILES.csv`. The corresponding adapters remain in the application source. Some archives are separately repackaged and contain nested components; original source clones are not byte-identical replacement artifacts.
+The five historically packaged engine source archives are no longer included in either the public installer or source snapshot. Their exact original filenames, sizes and hashes are listed in OPTIONAL-SOURCE-ARCHIVES.csv. They are not silently relicensed.
 
 | Artifact | Upstream project / observed license caveats |
 |---|---|
@@ -33,9 +33,17 @@ The exact v0.9.289 packaged source archives are omitted, not silently relicensed
 | source-unirig.zip | [UniRig](https://github.com/VAST-AI-Research/UniRig): MIT with nested Michelangelo GPL and Pointcept MIT; not an entirely MIT archive. |
 | blip-inference.zip | [BLIP-3D](https://github.com/SalesforceAIResearch/BLIP-3D): CC BY-NC 4.0, with nested TRELLIS.2 MIT; non-commercial restrictions apply. |
 
-Nemotron's duplicated workflow JSON was omitted conservatively while its local GPL-derived workflow and NVIDIA model/license notices are preserved as reference under `studio/assets/nemotron-image/`. The OrcaSlicer-derived printer dataset was omitted because extracted-data redistribution terms require further review; [OrcaSlicer upstream is AGPL-3.0](https://github.com/OrcaSlicer/OrcaSlicer/blob/main/LICENSE.txt). Restore these through an appropriate, separately reviewed and licensed source, if needed. No model licenses have been translated into a blanket commercial-use statement.
+The exact standalone Nemotron graph JSON is retained in both paths from the pinned upstream revision, with its separate GPL and NVIDIA model-license notices under studio/assets/nemotron-image/. No weights are included. The OrcaSlicer-derived printer dataset was replaced by two original illustrative generic profiles. No model licenses have been translated into a blanket commercial-use statement.
 
 All retained Python/JavaScript first-party application files are intended to be inspectable; original embedded upstream notices are preserved. A local license/provenance audit is not a guarantee of clean-room authorship or legal clearance for public release. The project owner should review terms and the application license decision before publishing.
 
 
 Krea 2 Raw and Turbo are catalog references only; no Krea weights or executable inference adapter are included. See the catalog for upstream access and license terms.
+
+## Engine adapter additions in v0.9.317
+
+CreativeStudio adapter code, exact SHA-256 file manifests and compatibility checks are retained. They do not include the pinned external engines or their model weights. Pixal3D requires independently obtained [WanGP](https://github.com/deepbeepmeep/Wan2GP), Pixal3D-related weights and the DINOv3/NAF notices verified by the adapter; TRELLIS native requires its separately installed compatible source and checkpoints. Respect each upstream license. The exact ZONOS3 source revision and associated notices remain unchanged; the omitted CLI binary was rebuilt with source path remapping and provenance is retained. NumPy 2.4.6 and its original distribution license files are included in the installer, not vendored in this source snapshot. No license is granted for model weights or separately distributed runtimes by this repository.
+
+## Release asset provenance
+
+The existing Practical-RIFE v4.22 interpolation checkpoint in the installer is the byte-identical original publisher flownet.pkl archive member, SHA-256 549df85a6e5b55c4488864b21d4c9b35f415070bbb62c22c3cb6bf788c3d4af5. The [publisher explicitly applies MIT to model downloads](https://github.com/hzwer/Practical-RIFE); the original MIT license text is included. No other model checkpoints are bundled. The new benchmark PNG and generic printer examples are original CreativeStudio-authored assets. Source snapshots contain no checkpoint binaries.

@@ -1,0 +1,15 @@
+Creative Studio 0.9.293 | Private Windows engine candidate
+
+Based on the frozen 0.9.292 private preview. The existing studio interface and external runtimes remain available. This is a migration build. Native coverage is incomplete.
+
+General > CreativeStudio Engine
+Automatic retains the configured model and established workflow. Native and External enforce compatible routes for managed jobs. Choose Automatic for mixed workflows such as a BLIP mesh followed by UltraTex. A rejected job explains the required route. Utility operations, setup and exports remain independent of model selection.
+
+Native workers
+Basic text chat can use the original Qwen3 4B Q4_K_M through a private llama.cpp worker. The diagnostic runner also recognizes the reviewed Qwen2.5-Coder 14B Q4_K_M layer already in the managed local library. These options require the matching managed Windows binary distributed with the supported Ollama runtime. The worker runs the GGUF directly, uses a temporary loopback credential and exits after idle time. Project tools, vision and explicit Ollama selections retain their established runtimes. Choose Automatic for those features.
+
+BiRefNet background removal in Native mode uses PyTorch directly with matching shared weights, architecture files and Python environment. The original image stays intact. Engine image results can feed a foreground mask or a separately approved non-commercial BLIP-3D job. BLIP on Windows keeps its FlexGEMM cache with the managed runtime. RIFE reuses consecutive frame tensors and reports interpolated frames. Native jobs can reuse eligible local worker processes. Free VRAM evicts idle workers.
+
+Existing phone permissions and MCP approvals remain in force. Paired task summaries can report the route without exposing prompts or paths. The existing connection removal fix is retained. Voice-to-voice cards remain references. There is no new public inference API or full-duplex model claim.
+
+The unsigned candidate is for private evaluation. See the accompanying verification notes for measured workloads, unverified paths and installation limitations. Keep your current installer and backup before testing an upgrade.

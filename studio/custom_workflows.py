@@ -43,6 +43,11 @@ def plan(nodes, edges):
             for key,value in models.items()
         ):
             raise ValueError('Choose valid models for the workflow step.')
+        models=dict(models)
+        if 'engine_preset' in node:
+            if kind not in ('image','image-to-3d','text-to-3d') or node['engine_preset'] not in ('Fast','Balanced','Quality'):
+                raise ValueError('Choose a supported generation preset.')
+            models={**models,'engine_preset':node['engine_preset']}
         if 'use_hi3d' in node:
             if STEPS[kind][2]!='3D' or not isinstance(node['use_hi3d'],bool):
                 raise ValueError('Choose a valid Hi3D setting for the 3D step.')
@@ -101,10 +106,16 @@ class WorkflowRun:
         with self.lock:
             return {**self.state, 'steps': dict(self.state['steps'])}
 
-    def start(self, run_id, nodes, edges, *, on_finish=None, checkpoint=None, completed=None):
+    def start(self, run_id, nodes, edges, *, on_finish=None, checkpoint=None, completed=None, blip_permission=False):
         if not isinstance(run_id, str) or not 1 <= len(run_id) <= 64:
             raise ValueError('Invalid workflow ID.')
         order = plan(nodes, edges)
+        # A saved or imported node cannot carry consent into a later run.
+        for _,kind,_,_,models in order:
+            if models.get('mesh') in ('blip512','blip1024'):
+                if kind!='image-to-3d' or blip_permission is not True:
+                    raise ValueError('Confirm non-commercial BLIP use for this run from the workflow canvas.')
+                models['_approved_blip_run']=True
         completed = dict(completed or {})
         if set(completed) != {row[0] for row in order[:len(completed)]}:
             raise ValueError('Completed steps must be a prefix of the reviewed plan.')

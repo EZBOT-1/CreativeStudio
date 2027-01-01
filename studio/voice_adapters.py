@@ -10,7 +10,17 @@ def cap(tasks,controls,languages,native_rate,ref=False,transcript=False,**extra)
     return {'tasks':tasks,'controls':controls,'languages':languages,'native_rate':native_rate,'requires_reference':ref,'requires_transcript':transcript,**extra}
 QWEN_SETTINGS={'language':select(QWEN_LANG,'Auto'),'temperature':number(.1,2,.05,.7),'top_p':number(.1,1,.05,.8),'max_new_tokens':number(128,4096,128,2048)}
 MOSS_VOICES=['Junhao','Zhiming','Weiguo','Xiaoyu','Yuewen','Lingyu','Ava','Bella','Adam','Nathan','Soyo','Saki','Mortis','Umiri','Mei','Anon','Arisa']
+CHATTER_LANG=['en','ar','da','de','el','es','fi','fr','he','hi','it','ja','ko','ms','nl','no','pl','pt','ru','sv','sw','tr','zh']
 CAPABILITIES={
+ 'piper-tts':cap(['tts'],{},['English'],22050,cpu=True,cuda=False),
+ 'f5-tts':cap(['clone'],{'speed':number(.5,1.5,.05,1),'nfe_step':number(16,48,1,32)},['English','Chinese'],24000,True,True,cpu=True,cuda=True),
+ 'e2-tts':cap(['clone'],{'speed':number(.5,1.5,.05,1),'nfe_step':number(16,48,1,32)},['English','Chinese'],24000,True,True,cpu=True,cuda=True),
+ 'xtts-v2':cap(['clone'],{'language':select(['en','es','fr','de','it','pt','pl','tr','ru','nl','cs','ar','zh-cn','hu','ko','ja','hi'],'en')},['en','es','fr','de','it','pt','pl','tr','ru','nl','cs','ar','zh-cn','hu','ko','ja','hi'],24000,True,cpu=True,cuda=True),
+ 'voxcpm':cap(['tts','clone'],{'guidance':number(1,4,.1,2),'inference_steps':number(4,30,1,10)},['English','Chinese'],16000,False,True,cpu=True,cuda=True),
+ 'chatterbox-original':cap(['tts','clone'],{},['English'],24000,cpu=True,cuda=False),
+ 'chatterbox-turbo':cap(['tts','clone'],{},['English'],24000,cpu=True,cuda=False),
+ 'chatterbox-multilingual':cap(['tts','clone'],{'language':select(CHATTER_LANG,'en')},CHATTER_LANG,24000,cpu=True,cuda=False),
+ 'parler-tts':cap(['design'],{'direction':{'type':'text','default':''}},['English'],44100,cpu=True,cuda=True),
  'moss-tts-nano':cap(['tts','clone'],{'speaker':select(MOSS_VOICES,'Ava'),'seed':number(0,2147483647,1,42)},['Auto'],48000,cpu=True,cuda=False,channels=2,voice_presets=MOSS_VOICES),
  'qwen3-tts-0-6b':cap(['clone'],QWEN_SETTINGS,QWEN_LANG,24000,True,False,cpu=True,cuda=True),
  'qwen3-tts-1-7b':cap(['clone'],QWEN_SETTINGS,QWEN_LANG,24000,True,False,cpu=True,cuda=True),
@@ -31,6 +41,7 @@ def validate(entry,settings,reference):
     task=settings.get('task') or info['tasks'][0]
     if task not in info['tasks']:raise ValueError('Selected voice model does not support '+str(task)+'.')
     if task=='clone' and not reference:raise ValueError('Choose an authorized reference voice first.')
+    if task=='clone' and info.get('requires_transcript') and not str(settings.get('reference_transcript') or '').strip():raise ValueError('Enter the words spoken in the reference recording.')
     if task=='design' and not str(settings.get('direction','')).strip():raise ValueError('Describe the voice you want to design.')
     if task!='clone' and reference:raise ValueError('Reference audio is not used for this selected task.')
     for key,desc in info['controls'].items():
@@ -48,7 +59,63 @@ def run(request,device,dtype,metrics):
     if not ident and kind=='qwen-tts':ident='qwen3-tts-0-6b' # backward-compatible request fixture
     capinfo=CAPABILITIES[ident];task=settings.get('task') or capinfo['tasks'][0];ref=request.get('reference');load_start=time.perf_counter()
     if not load:validate({'id':ident},settings,ref)
-    if kind=='qwen-tts':
+    if kind in ('xtts','flow-tts'):
+        if kind=='xtts':
+            from TTS.tts.configs.xtts_config import XttsConfig
+            from TTS.tts.models.xtts import Xtts
+            config=XttsConfig()
+            config.load_json(str(path/'config.json'))
+            model=Xtts.init_from_config(config)
+            model.load_checkpoint(config,checkpoint_dir=str(path),eval=True)
+            model.to(device)
+        else:
+            from f5_tts.api import F5TTS
+            f5=ident=='f5-tts'
+            preset='F5TTS_v1_Base' if f5 else 'E2TTS_Base'
+            checkpoint=path/preset/('model_1250000.safetensors' if f5 else 'model_1200000.safetensors')
+            model=F5TTS(model=preset,ckpt_file=str(checkpoint),vocab_file=str(path/preset/'vocab.txt') if f5 else '',
+                        vocoder_local_path=str(path/'vocos'),device=device)
+        metrics['load_seconds']=time.perf_counter()-load_start
+        if load:metrics['validation']='speech weights loaded';return
+        if request.get('engine_status'):Path(request['engine_status']).write_text('running',encoding='ascii')
+        started=time.perf_counter()
+        with torch.inference_mode():
+            if kind=='xtts':
+                result=model.synthesize(prompt,config,speaker_wav=str(ref),language=settings.get('language') or 'en')
+                wave,rate=result['wav'],int(config.audio.output_sample_rate)
+            else:
+                wave,rate,_=model.infer(ref_file=str(ref),ref_text=settings['reference_transcript'],gen_text=prompt,
+                                        speed=float(settings.get('speed',1.0)),nfe_step=int(settings.get('nfe_step',32)),progress=None)
+    elif kind=='chatterbox':
+        if device!='cpu':raise ValueError('Chatterbox 0.1.7 requires the isolated CPU profile.')
+        if ident=='chatterbox-original':
+            from chatterbox.tts import ChatterboxTTS as Model
+        elif ident=='chatterbox-multilingual':
+            from chatterbox.mtl_tts import ChatterboxMultilingualTTS as Model
+        elif ident=='chatterbox-turbo':
+            from chatterbox.tts_turbo import ChatterboxTurboTTS as Model
+        else:raise ValueError('Unknown Chatterbox variant.')
+        model=Model.from_local(path,device='cpu')
+        metrics['model_load_seconds']=time.perf_counter()-load_start
+        if load:metrics['validation']='local speech model loaded';return
+        args={'audio_prompt_path':str(ref)} if task=='clone' else {}
+        if ident=='chatterbox-multilingual':args['language_id']=settings.get('language') or 'en'
+        started=time.perf_counter()
+        with torch.inference_mode():wave=model.generate(prompt,**args)
+        rate=model.sr
+    elif kind=='parler':
+        from parler_tts import ParlerTTSForConditionalGeneration
+        from transformers import AutoTokenizer
+        tok=AutoTokenizer.from_pretrained(path,local_files_only=True,trust_remote_code=False)
+        model=ParlerTTSForConditionalGeneration.from_pretrained(path,local_files_only=True,use_safetensors=True).eval().to(device)
+        metrics['model_load_seconds']=time.perf_counter()-load_start
+        if load:metrics['validation']='Parler model and tokenizer loaded';return
+        direction=tok(settings['direction'],return_tensors='pt').input_ids.to(device)
+        script=tok(prompt,return_tensors='pt').input_ids.to(device)
+        started=time.perf_counter()
+        with torch.inference_mode():wave=model.generate(input_ids=direction,prompt_input_ids=script)
+        rate=model.config.sampling_rate
+    elif kind=='qwen-tts':
         from qwen_tts import Qwen3TTSModel
         model=Qwen3TTSModel.from_pretrained(str(path),device_map=device,dtype=dtype,attn_implementation='sdpa',local_files_only=True)
         metrics['load_seconds']=time.perf_counter()-load_start
@@ -76,7 +143,7 @@ def run(request,device,dtype,metrics):
             if chunk is not None:chunks.append(chunk.detach().float().cpu().numpy() if hasattr(chunk,'detach') else np.asarray(chunk,dtype=np.float32))
         if not chunks:raise ValueError('Voice model produced no audio.')
         wave=np.concatenate(chunks);rate=24000
-    elif kind=='voxcpm2-tts':
+    elif kind in ('voxcpm2-tts','voxcpm1-tts'):
         from voxcpm import VoxCPM
         model=VoxCPM.from_pretrained(str(path),local_files_only=True,load_denoiser=False,optimize=False,device=device)
         metrics['dtype']=str(model.tts_model.config.dtype)
@@ -89,7 +156,7 @@ def run(request,device,dtype,metrics):
             torch.random.default_generator.manual_seed(int(settings['seed']))
             if device=='cuda':torch.cuda.manual_seed_all(int(settings['seed']))
         if task=='clone':
-            opts['reference_wav_path']=ref
+            if kind=='voxcpm2-tts':opts['reference_wav_path']=ref
             if str(settings.get('reference_transcript') or '').strip():opts.update(prompt_wav_path=ref,prompt_text=settings['reference_transcript'])
         started=time.perf_counter();wave=model.generate(**opts);rate=model.tts_model.sample_rate
     elif kind=='moss-onnx-tts':
@@ -105,6 +172,8 @@ def run(request,device,dtype,metrics):
         metrics.update(generation_seconds=elapsed,first_audio_seconds=elapsed,audio_duration_s=seconds,real_time_factor=elapsed/seconds,streaming=False,first_audio_note='Complete local waveform, excluding model loading.',sample_rate=rate,channels=2,device='cpu')
         return
     else:raise ValueError('Unknown TTS adapter.')
+    if kind=='flow-tts':metrics['inference_steps']=int(settings.get('nfe_step',32))
+    if kind in ('voxcpm1-tts','voxcpm2-tts'):metrics['inference_steps']=int(settings.get('inference_steps',10))
     if hasattr(wave,'detach'):wave=wave.detach().float().cpu().numpy()
     wave=np.asarray(wave,dtype=np.float32).squeeze()
     if wave.ndim!=1 or len(wave)==0 or not np.isfinite(wave).all():raise ValueError('Voice model returned invalid mono PCM.')

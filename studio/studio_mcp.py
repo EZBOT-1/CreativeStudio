@@ -26,6 +26,11 @@ TOOLS = [
     ('list_voice_models', 'List installed, implemented CPU text-to-speech models available to this local session.', {}, []),
     ('generate_speech', 'Queue local CPU-only text to speech using an explicit installed model or Auto. Requires approval. No voice cloning, arbitrary references or cloud service. Poll generation_status.',
      {'text':{'type':'string','minLength':1,'maxLength':4000},'model':STRING,'approved':{'type':'boolean'},'preset':{'enum':['speed','balanced','quality']},'language':STRING},['text','model','approved']),
+    ('list_engine_models','Show installed native candidates and permitted job types for this private session. No installation or model changes.',{},[]),
+    ('run_engine_model','Submit one approved native task. Use the exact model and action from list_engine_models. Chain this session’s completed outputs by ID only. Also accepts birefnet/remove_background or whisper-tiny-en/transcribe when provisioned. BLIP requires explicit noncommercial confirmation. Poll generation_status.',
+     {'model':STRING,'action':STRING,'approved':{'type':'boolean'},'input_job':STRING,'prompt':{'type':'string','maxLength':20000},
+      'views':{'type':'array','maxItems':3,'items':STRING},'geometry_only':{'type':'boolean'},'seed':{'type':'integer','minimum':0,'maximum':4294967295},
+      'preset':{'enum':['Fast','Balanced','Quality']},'noncommercial_confirmed':{'type':'boolean'}},['model','action','approved']),
     ('generation_status', 'Get progress and the output path for this session’s most recent job.', {}, []),
     ('cancel_generation', 'Cancel this session’s current job.', {}, []),
 ]
@@ -54,6 +59,7 @@ def installed_version(app):
 
 def serve(templates,voice_api=None):
     app_version=installed_version(templates.app)
+    from engine_registry import mode_for,require_route
     base = templates.root / 'ComfyUI_windows_portable/ComfyUI/models'
     entries = {entry['id']: entry for entry in templates.entries
                if entry.get('source_verified') and not entry.get('pixel_runtime')}
@@ -62,6 +68,10 @@ def serve(templates,voice_api=None):
     world = None
     world_worker = None
     world_cancel = None
+    engine=None
+    if callable(getattr(voice_api,'_catalog',None)):
+        from engine_client import Client
+        engine=Client(voice_api)
     latest = None
     voice = None
     voice_worker = None
@@ -153,7 +163,7 @@ def serve(templates,voice_api=None):
 
     def voice_models():
         if voice_api is None:return []
-        return [{k:r[k] for k in ('id','name','languages','license','native_rate','benchmark_rtf','commercial_allowed') if k in r}
+        return [dict({k:r[k] for k in ('id','name','languages','license','native_rate','benchmark_rtf','commercial_allowed') if k in r},engine_api=1,route='native')
                 for r in voice_api.voice_studio_models() if r.get('installed') and r.get('cpu') and 'tts' in r.get('capabilities',[])]
 
     def start_voice(args):
@@ -195,24 +205,42 @@ def serve(templates,voice_api=None):
         nonlocal latest
         if not isinstance(args,dict):
             raise ValueError('Tool arguments must be an object.')
-        if name in {'generate','generate_procedural_world','generate_speech'} and (
+        if name in {'generate','generate_procedural_world','generate_speech','run_engine_model'} and (
+                latest=='engine' and engine.status()['running'] or
                 templates.state['running'] or world is not None and world['running'] or voice is not None and voice['running']):
             raise ValueError('This MCP session already has a job running.')
+        if name in ('list_engine_models','run_engine_model'):
+            if engine is None:raise ValueError('This MCP session has no local engine.')
+            if name=='list_engine_models':
+                if args:raise ValueError('No options expected.')
+                return engine.catalog()
+            ticket=engine.submit(args)
+            latest='engine'
+            return ticket
+        if latest=='engine' and name in ('generation_status','cancel_generation'):
+            return engine.status(name=='cancel_generation')
+        if name in ('generate','generate_speech'):
+            require_route(mode_for(templates.app),'external' if name=='generate' else 'native')
         if name == 'generate_procedural_world':
             return start_world(args)
         if name == 'list_voice_models':return voice_models()
         if name == 'generate_speech':return start_voice(args)
         if name == 'list_workflows':
             return [{'id': key, 'name': entry['name'], 'category': entry['category'],
+                     'engine_api':1, 'route':'external',
                      'missing_files': [f['destination_name'] for f in entry['template_files']
                                        if not (base / f['directory'] / f['destination_name']).is_file()]}
                     for key, entry in entries.items()]
         if name == 'generation_status':
-            if latest == 'voice':return voice.copy()
+            if latest == 'voice':return dict(voice,engine_api=1,route='native')
             if latest == 'world':
                 return world.copy()
-            return {k: templates.state.get(k) for k in
+            current={k: templates.state.get(k) for k in
                     ('running', 'message', 'model_id', 'overall_percent', 'generation_detail', 'total_eta', 'result')}
+            if latest=='template':
+                from creative_engine import metrics
+                current.update(engine_api=1,route='external',metrics=metrics(templates.state))
+            return current
         if name == 'cancel_generation':
             if latest == 'voice':return {'message':voice_api.voice_studio_cancel() if voice['running'] else 'No job is running.'}
             if latest == 'world':
@@ -224,12 +252,14 @@ def serve(templates,voice_api=None):
                 # A global engine interrupt can hit a different client's prompt.
                 # Cancel local work, and remove only our own queued prompt by ID.
                 templates.event.set()
-                templates.queue.cancel_queued('templates')
+                templates.queue.cancel_queued('templates',templates.event)
                 ident = templates.state.get('prompt_id')
                 if ident:
                     try:
                         import requests
-                        requests.post('http://127.0.0.1:8188/queue',json={'delete':[ident]},timeout=3)
+                        entry=entries.get(templates.state.get('model_id'))
+                        port=templates.port(entry) if entry and callable(getattr(templates,'port',None)) else 8188
+                        if port in (8188,8190):requests.post(f'http://127.0.0.1:{port}/queue',json={'delete':[ident]},timeout=3)
                     except requests.RequestException:
                         pass
                     return {'message': 'Canceled local waiting and requested removal of this queued prompt. An already-running engine prompt may finish.'}
@@ -322,7 +352,7 @@ def serve(templates,voice_api=None):
             return {'result': {'tools': [
                 {'name': name, 'description': description,
                  'inputSchema': {'type': 'object', 'properties': props, 'required': required, 'additionalProperties': False}}
-                for name, description, props, required in TOOLS if voice_api is not None or name not in {'list_voice_models','generate_speech'}]}}
+                for name, description, props, required in TOOLS if (voice_api is not None or name not in {'list_voice_models','generate_speech'}) and (engine or name not in {'run_engine_model','list_engine_models'})]}}
         if method == 'tools/call':
             try:
                 result = call(params.get('name'), params.get('arguments') or {})
@@ -347,6 +377,10 @@ def serve(templates,voice_api=None):
                 response['error'] = {'code': -32602, 'message': 'Invalid params'}
         sys.stdout.write(json.dumps(response, ensure_ascii=True) + '\n')
         sys.stdout.flush()
+    if engine is not None and latest=='engine':
+        try:
+            if engine.status()['running']:engine.status(True)
+        except (ValueError,OSError):pass
     if world is not None and world['running']:
         world_cancel.set()
         world_worker.join(timeout=15)

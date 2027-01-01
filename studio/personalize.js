@@ -1518,6 +1518,7 @@
 
    const {values,defaults,fan_status,administrator,phone_startup_status}=await pywebview.api.app_settings();
    window.mountStudioExperienceSettings?.(groups.general,values);
+   window.mountCreativeEngine?.(groups.general);
    const liveTaskCard=e('div',null,'card'),liveTaskRow=e('label',null,'preference-row'),liveTaskBox=e('input'),liveTaskStatus=e('p','','note');
    liveTaskCard.id='studio-general-live-task-panel';
    liveTaskBox.type='checkbox';liveTaskBox.setAttribute('role','switch');liveTaskBox.setAttribute('aria-label','Show live task progress panel');
@@ -1905,10 +1906,98 @@
    const sourceActions=e('div',null,'actions');sourceActions.append(sourceType,addSource);
    addSource.onclick=async()=>{addSource.disabled=true;try{const row=await pywebview.api.external_model_source_add(sourceType.value);await refreshSources();if(row){matches.replaceChildren();externalStatus.textContent='Source connected. No downloads or file changes.'}}catch(err){externalStatus.textContent=String(err)}finally{addSource.disabled=false}};
    scan.onclick=async()=>{scan.disabled=true;externalStatus.textContent='Checking exact file sizes and SHA-256 checksums. Large weights may take a while.';matches.replaceChildren();try{const result=await pywebview.api.external_model_source_scan();externalStatus.textContent=result.exact_files+' unique matching files. This is not a runtime or model inference test.';for(const m of result.matches){matches.append(e('p',m.name+' — '+m.matching+'/'+m.reviewed+' reviewed weight files ('+(m.bytes/1e9).toFixed(2)+' GB)','note'))}}catch(err){externalStatus.textContent=String(err)}finally{scan.disabled=false}};
+   if(typeof pywebview.api.connected_model_inventory_status==='function'){
+    const inventory=e('div',null,'card'),summary=e('p','Checking connected model libraries…','note'),details=e('details'),list=e('div'),refresh=e('button','Refresh model inventory'),verify=e('button','Verify matching files'),cancel=e('button','Cancel verification');
+    cancel.hidden=true;
+    const labels={'installed-verified':'Verified managed files','reusable-verified':'Verified reusable files','candidate':'Compatibility candidates (unverified)','incompatible':'Nonmatching catalog candidates','reference-only':'Reference only'};
+    details.append(e('summary','Detected files and connections'),list);
+    const updateInventory=async()=>{
+     if(!inventory.isConnected)return;
+     try{
+      const result=await pywebview.api.connected_model_inventory_status();
+      if(!inventory.isConnected)return;
+      refresh.disabled=verify.disabled=!!result.scanning;cancel.hidden=!result.scanning||typeof pywebview.api.connected_model_inventory_cancel!=='function';
+      summary.textContent=result.scanning?(result.progress?.phase==='hashing'&&result.progress.file_bytes>0?'Verifying '+result.progress.file+' · '+Math.min(100,Math.floor(100*result.progress.file_bytes_checked/result.progress.file_bytes))+'% of this file ('+(result.progress.file_bytes_checked/1073741824).toFixed(2)+' / '+(result.progress.file_bytes/1073741824).toFixed(2)+' GiB)':'Scanning configured libraries and connections.'):Object.entries(result.totals||{}).map(([key,count])=>(labels[key]||key)+': '+count).join(' · ')+(result.limited?' · Scan limit reached':'')+(result.large_deferred?' · '+result.large_deferred+' large '+(result.large_deferred===1?'file':'files')+' awaiting manual verification':'')+(result.large_unavailable?' · '+result.large_unavailable+' '+(result.large_unavailable===1?'file exceeds':'files exceed')+' the scan verification limit':'')+(result.message?' · '+result.message:'');
+      list.replaceChildren();
+      for(const item of (result.remote||[])){list.append(e('p',item.name+' · '+item.endpoint+' · '+(item.status==='advertised'?item.files.length+' advertised files (reference only)':'Not reachable'),'note'))}
+      for(const item of (result.files||[]).filter(item=>item.status!=='reference-only').slice(0,30)){const row=e('div');row.style.overflowWrap='anywhere';row.append(e('p',(labels[item.status]||item.status)+' · '+item.path,'note'));list.append(row)}
+     }catch(err){summary.textContent=String(err);refresh.disabled=verify.disabled=false}
+     if(inventory.isConnected)setTimeout(updateInventory,2000);
+    };
+    const requestInventory=async(manual)=>{
+      if(refresh.disabled||verify.disabled)return;
+      refresh.disabled=verify.disabled=true;
+      try{await pywebview.api.connected_model_inventory_refresh(manual);}
+      catch(err){summary.textContent=String(err);refresh.disabled=verify.disabled=false;}
+    };
+    refresh.onclick=()=>requestInventory(false);
+    verify.onclick=()=>requestInventory(true);
+    cancel.onclick=async()=>{if(typeof pywebview.api.connected_model_inventory_cancel==='function')await pywebview.api.connected_model_inventory_cancel()};
+    inventory.append(e('h2','Automatic model inventory'),e('p','Scans only managed model folders and connections you have saved. Cached file identity is checked before reuse; unknown or advertised files are not marked ready. Verification does not copy, install or download anything. Automatic scans read at most 128 MiB of uncached weights. Explicit Verify reads up to 12 GiB plus one exact-name and size reviewed checkpoint up to 48 GiB; repeat to verify additional large files.','note'),refresh,verify,cancel,summary,details);
+    detection.append(inventory);setTimeout(updateInventory,0);
+   }
    existing.append(e('h2','Existing model libraries'),e('p','Choose a ComfyUI, Forge, or Ollama models folder already on your PC. CreativeStudio checks approved folders for exact weights during installations instead of downloading the same bytes. Verified matches are copied into managed storage to keep other apps safe; sufficient extra disk space is required. Original folders are never modified.'),sourceActions,sourceList,scan,externalStatus,matches,e('p','ComfyUI and Forge: only exact reviewed catalog weights are reused; unknown files are not installed or run. Ollama: exact verified local blobs are reused during a normal catalog installation and the official model tag is still checked. To use a live Ollama model store without a disk copy, connect the running local server as an OpenAI-compatible API below in Local backend builder.','note'));
    detection.append(existing);refreshSources().catch(err=>externalStatus.textContent=String(err));
   }
 
+  if(typeof pywebview.api.pixal_wangp_status==='function'){
+   const standalone=e('div',null,'card'),note=e('p','','note'),files=e('div'),choose=e('button','Locate WanGP Pixal3D checkpoints'),forget=e('button','Forget folder'),refresh=e('button','Refresh'),validate=e('button','Verify exact files'),cancel=e('button','Cancel verification');
+   const supportsAsync=['pixal_wangp_verify_start','pixal_wangp_verify_status','pixal_wangp_verify_cancel'].every(key=>typeof pywebview.api[key]==='function');
+   let hasFolder=false,active=null,timer=null,epoch=0;
+   cancel.hidden=true;
+   const reasons={'not-found':'Not found','size-mismatch':'Wrong file size','checksum-or-format-mismatch':'Checksum or compatible decoder format did not match','unreadable':'Cannot read file','redirected-or-invalid':'Redirected or invalid file'};
+   function requirements(items){
+    files.replaceChildren();
+    for(const f of items||[]){
+     const size=f.bytes>=1e9?(f.bytes/1e9).toFixed(3)+' GB':f.bytes.toLocaleString()+' bytes';
+     const actual=f.observed_bytes?.length?' (found '+f.observed_bytes.map(v=>v.toLocaleString()).join(', ')+' bytes)':'';
+     files.append(e('p',f.name+' · '+size+' · '+(reasons[f.reason]||'Not verified')+actual,'note'));
+    }
+   }
+   function lock(activeState){
+    choose.disabled=refresh.disabled=validate.disabled=activeState;forget.disabled=activeState||!hasFolder;cancel.hidden=!activeState||!supportsAsync;
+   }
+   async function showPixal(){
+    const token=++epoch;const result=await pywebview.api.pixal_wangp_status();if(!standalone.isConnected||active||token!==epoch)return;
+    note.textContent=result.message+(result.folder?' · '+result.folder:'');hasFolder=!!result.folder;requirements(result.missing);lock(false);
+   }
+   function verified(r){
+    note.textContent=r.message+' '+r.verified+' verified file(s). Unmet '+r.missing.length+' requirement(s).';requirements(r.missing);
+   }
+   function renderJob(job){
+    if(!standalone.isConnected)return;
+    clearTimeout(timer);
+    if(['running','canceling'].includes(job.status)){
+     active=job.job_id;lock(true);cancel.disabled=job.status==='canceling';
+     const p=job.progress;
+     note.textContent=job.status==='canceling'?'Canceling exact file verification…':p?.phase==='assets'&&p.file?'Checking checkpoint '+(p.completed+1)+' of '+p.total+': '+p.file:'Checking reviewed WanGP runtime and exact files…';
+     timer=setTimeout(()=>pollJob(active),500);
+    }else{
+     active=null;lock(false);cancel.disabled=false;
+     if(job.status==='completed')verified(job.result);
+     else if(job.status!=='idle')note.textContent=job.message||'Unable to finish verification.';
+    }
+   }
+   async function pollJob(expected){
+    if(!standalone.isConnected)return;const token=epoch;
+    try{const job=await pywebview.api.pixal_wangp_verify_status();if(!standalone.isConnected||token!==epoch||(expected&&active!==expected))return;renderJob(job);}
+    catch(err){if(standalone.isConnected&&token===epoch&&(!expected||active===expected)){note.textContent=String(err);if(active)timer=setTimeout(()=>pollJob(active),1000);else lock(false);}}
+   }
+   choose.onclick=async()=>{if(active)return;try{await pywebview.api.pixal_wangp_choose_folder();await showPixal()}catch(err){note.textContent=String(err)}};
+   forget.onclick=async()=>{if(!active&&window.confirm('Forget this folder? All original model files remain.')){await pywebview.api.pixal_wangp_disconnect(true);await showPixal()}};
+   refresh.onclick=()=>showPixal().catch(err=>note.textContent=String(err));
+   cancel.onclick=async()=>{if(active&&supportsAsync){const token=++epoch,id=active;clearTimeout(timer);try{const job=await pywebview.api.pixal_wangp_verify_cancel(id);if(token===epoch)renderJob(job)}catch(err){if(token===epoch){note.textContent=String(err);timer=setTimeout(()=>pollJob(id),1000)}}}};
+   validate.onclick=async()=>{
+    if(active||validate.disabled)return;const token=++epoch;clearTimeout(timer);lock(true);note.textContent='Verifying exact existing assets (no downloads).';
+    try{
+     if(supportsAsync){const job=await pywebview.api.pixal_wangp_verify_start();if(token===epoch)renderJob(job);}
+     else{verified(await pywebview.api.pixal_wangp_verify());lock(false);}
+    }catch(err){note.textContent=String(err);lock(false);}
+   };
+   standalone.append(e('h2','Pixal3D via WanGP (standalone provider)'),e('p','WanGP by DeepBeepMeep. Fixed single-reference 1536 geometry, 12 steps, seed 42. Choose Native explicitly; does not use ComfyUI. Existing compatible weights are read in place after exact verification. No automatic downloads. Retain WanGP and component licenses.','note'),choose,forget,refresh,validate,cancel,note,files);
+   detection.append(standalone);showPixal().catch(err=>note.textContent=String(err)).finally(()=>{if(supportsAsync&&!active&&!validate.disabled)pollJob(null)});
+  }
+ 
   detection.append(backendHost);
   let backendMounted=false;
   function mountConnections(){
@@ -2204,4 +2293,5 @@
  });observer.observe(page,{childList:true,subtree:true});
 
 })();
+
 

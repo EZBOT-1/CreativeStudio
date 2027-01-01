@@ -59,42 +59,24 @@ def candidates(app,files,*,external_only=False):
 
 
 def reuse(path,file,index,event,*,app=None,external=()):
-    if path.exists() or not file.get('sha256') or path.suffix.lower() not in WEIGHTS:return False
-    from model_downloads import verified
+    if path.exists() or path.is_symlink() or not file.get('sha256') or path.suffix.lower() not in WEIGHTS:return False
+    from shared_weight_integrity import reuse_exact
     for candidate in index.get(file['size'],()):
         if event.is_set():raise Cancelled()
         if candidate==path or candidate.suffix.lower()!=path.suffix.lower():continue
         source_is_external=candidate in external
+        check=None
         if source_is_external:
             from external_model_sources import is_external_file
             if not app or not is_external_file(app,candidate):continue
-        temporary=path.with_name('.studio-share-'+uuid.uuid4().hex)
+            check=lambda p=candidate:is_external_file(app,p)
         try:
-            if not verified(candidate,file):continue
-            if event.is_set():raise Cancelled()
-            if source_is_external:
-                # Never share an inode with an independently maintained library.
-                # An app-owned verified copy protects the user's original file.
-                if shutil.disk_usage(path.parent).free < file['size']+64*1024**2:continue
-                with candidate.open('rb') as source,temporary.open('xb') as dest:
-                    for block in iter(lambda:source.read(8*1024**2),b''):
-                        if event.is_set():raise Cancelled()
-                        dest.write(block)
-                if not is_external_file(app,candidate) or not verified(temporary,file):continue
-            else:
-                try:
-                    temporary.hardlink_to(candidate)
-                except OSError:
-                    shutil.copyfile(candidate,temporary)
-                    if not verified(temporary,file):continue
-            if event.is_set():raise Cancelled()
-            if path.exists():return False
-            temporary.rename(path)
-            return True
-        except OSError:
+            if reuse_exact(candidate,path,file,event,check):return True
+        except PermissionError:
+            # A disconnected library during transfer is not permission to download.
+            if source_is_external:raise
+        except (OSError,ValueError):
             continue
-        finally:
-            temporary.unlink(missing_ok=True)
     return False
 
 
@@ -177,7 +159,7 @@ def connect_local(app):
                 if missing:bundles.append(missing)
     if not bundles:return links
     index=candidates(app,[f for group in bundles for f in group])
-    from model_downloads import verified
+    from shared_weight_integrity import verify_stamp,publish_scanned_managed
     verified_sources={}
     for bundle in bundles:
         if any(item['size'] not in index for item in bundle):continue
@@ -190,23 +172,23 @@ def connect_local(app):
                 verified_sources[key]=None
                 for source in index[item['size']]:
                     try:
-                        if source.suffix.lower()==key[1] and source.drive.lower()==dest.drive.lower() and verified(source,item):
-                            verified_sources[key]=source
-                            break
-                    except OSError:continue
-            source=verified_sources[key]
-            if source is None:break
-            planned.append((item,dest,source))
+                        if source.suffix.lower()==key[1] and source.drive.lower()==dest.drive.lower():
+                            stamp=verify_stamp(source,item)
+                            if stamp is not None:
+                                verified_sources[key]=(source,stamp)
+                                break
+                    except (OSError,ValueError):continue
+            matched=verified_sources[key]
+            if matched is None:break
+            planned.append((item,dest,*matched))
         else:
-            for item,dest,source in planned:
+            for item,dest,source,stamp in planned:
                 try:
                     dest.parent.mkdir(parents=True,exist_ok=True)
                     if not dest.resolve().is_relative_to(root):continue
-                    # os.link fails atomically if another job created the target.
-                    if not dest.exists() and source.is_file() and not source.is_symlink():
-                        dest.hardlink_to(source)
-                        links+=1
-                except OSError:continue
+                    # Current source and staged inode must match the scanned exact identity.
+                    if publish_scanned_managed(source,dest,stamp):links+=1
+                except (OSError,ValueError):continue
     return links
 
 

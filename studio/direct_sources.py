@@ -29,5 +29,10 @@ def choices(native,installed,catalog,engines,shapes):
     for key,name in [('trellis-v1','TRELLIS v1'),('step1x-3d','Step1X-3D')]:
         add('studio/'+key,name,'' if engines(key) else key)
     for key,entry in shapes.items():
-        add('studio/'+key,entry['name'],'' if entry['weights'] and entry.get('mesh_verified') else 'shape')
+        if entry.get('hardware_ready') is False:
+            add('studio/'+key,entry['name'],'unavailable')
+            result['studio/'+key]['reason']=entry.get('hardware_message') or 'Unsupported hardware'
+        else:
+            installed=entry['weights'] and entry.get('mesh_verified') and entry.get('runtime_ready',True) and entry.get('sandbox_ready',True)
+            add('studio/'+key,entry['name'],'' if installed else 'shape')
     return sorted(result.values(),key=lambda row:(bool(row['action']),row['name'].casefold()))

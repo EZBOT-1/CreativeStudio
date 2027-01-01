@@ -1,0 +1,10 @@
+{
+  "format": "Original first-party procedural geometric benchmark fixture, no externally sourced image",
+  "dimensions": [
+    512,
+    512
+  ],
+  "sha256": "6bcb3e93d30561cf37ea86b19f58198dd337b692845500d6fc60550ceb8d174a",
+  "previous_fixture_sha256": "91133b07a977a43066dabe04fdcf348d14fa632d1e392a66bc5adc20f32671b4",
+  "comparison": "Only compare benchmark times when fixture SHA and configuration match."
+}

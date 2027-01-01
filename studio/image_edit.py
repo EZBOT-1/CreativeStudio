@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 import uuid
 
-from PIL import Image, ImageOps, ImageStat
+from PIL import Image, ImageOps, ImageStat, ImageChops
 
 
 def open_edit_image(data):
@@ -84,16 +84,28 @@ def composite_selected(original, edited, selection, box, size, preserve=False):
     return Image.composite(changed, original, selection.resize(original.size, Image.Resampling.BILINEAR))
 
 
-def remove_background(base, original, state, event):
+def merge_background_result(original, output):
+    """Preserve the source colors and existing transparency on both backend paths."""
+    rgba=original.convert('RGBA')
+    if output.size!=rgba.size or output.mode!='RGBA':
+        raise ValueError('The background engine returned an invalid mask size or mode.')
+    alpha=ImageChops.darker(rgba.getchannel('A'),output.getchannel('A'))
+    if not alpha.getbbox():raise ValueError('The background engine returned an empty subject.')
+    rgba.putalpha(alpha)
+    return rgba
+
+
+def remove_background(base, original, state, event, *, port=8188):
     import requests
     from comfy_progress import Progress, comfy_failure
     from job_control import Cancelled
 
+    if type(port) is not int or not 1024<=port<=65535:raise ValueError('Invalid local image engine port.')
     token = 'studio-background-' + uuid.uuid4().hex
     prepared = base/'input'/(token+'.png')
     prepared.parent.mkdir(parents=True, exist_ok=True)
     original.save(prepared)
-    endpoint = 'http://127.0.0.1:8188'
+    endpoint = 'http://127.0.0.1:'+str(port)
     graph = {
         'source': {'class_type':'LoadImage','inputs':{'image':prepared.name}},
         'model': {'class_type':'LoadBackgroundRemovalModel','inputs':{'bg_removal_name':'birefnet.safetensors'}},
@@ -102,14 +114,14 @@ def remove_background(base, original, state, event):
         'alpha': {'class_type':'JoinImageWithAlpha','inputs':{'image':['source',0],'alpha':['mask',0]}},
         'save': {'class_type':'SaveImage','inputs':{'filename_prefix':token,'images':['alpha',0]}},
     }
-    progress = Progress(state,8188)
+    progress = Progress(state,port)
     try:
         progress.set_graph(graph)
         response = requests.post(endpoint+'/prompt',json={'prompt':graph,'client_id':progress.client},timeout=30)
         if not response.ok:
             raise ValueError('The local image engine could not start background removal. Check its setup. '+response.text[:250])
         prompt_id = response.json()['prompt_id']
-        state.update(port=8188,prompt_id=prompt_id,message='Removing the background…',generation_stage='Removing background')
+        state.update(port=port,prompt_id=prompt_id,message='Removing the background…',generation_stage='Removing background')
         deadline=time.monotonic()+240
         while time.monotonic()<deadline:
             if event.wait(.5):raise Cancelled()
@@ -126,7 +138,7 @@ def remove_background(base, original, state, event):
                     with Image.open(path) as image:
                         output=image.convert('RGBA')
                     path.unlink(missing_ok=True)
-                    return output
+                    return merge_background_result(original,output)
             raise ValueError('The background model returned no image.')
         raise TimeoutError('Background removal exceeded four minutes.')
     finally:

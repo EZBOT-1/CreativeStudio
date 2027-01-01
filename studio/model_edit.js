@@ -64,7 +64,7 @@ window.openModelEditor=async function(){
  const refine=section('Refine & texture','Choose a workflow and use a reference image to guide the result.');
  refine.className='model-refine';
  const fields=e('div',null,'model-refine-fields'),footer=e('div',null,'actions');
- const pipeline=select(fields,'pipeline','Workflow',[['direct11','Direct3D-V3 1.1 native geometry (512 INT8)'],['hi','Hi3D only'],['ultra','UltraTex only'],['hi-ultra','Hi3D then UltraTex'],['supra','SUPRA-Tex only'],['paint','Hunyuan3D Paint 2.1 only'],['hi-supra','Hi3D then SUPRA-Tex'],['direct','Direct3D V3 only'],['direct-ultra','Direct3D V3 then UltraTex'],['direct-supra','Direct3D V3 then SUPRA-Tex']]);
+ const pipeline=select(fields,'pipeline','Workflow',[['direct11','Direct3D-V3 1.1 native geometry (512 INT8)'],['hi','Hi3D only'],['ultra','UltraTex only'],['hi-ultra','Hi3D then UltraTex'],['supra','SUPRA-Tex only'],['gameasset','GameAsset-Tex 4B only'],['hi-gameasset','Hi3D then GameAsset-Tex 4B'],['paint','Hunyuan3D Paint 2.1 only'],['hi-supra','Hi3D then SUPRA-Tex'],['direct','Direct3D V3 only'],['direct-ultra','Direct3D V3 then UltraTex'],['direct-supra','Direct3D V3 then SUPRA-Tex']]);
  const profile=select(fields,'profile','Quality profile',[['detail','Recommended detail'],['maximum','Maximum detail'],['saved','Use saved settings']]);
  const appearance=studioTextureAppearance();
  const paint=studioPaintControl(()=>update());
@@ -106,7 +106,7 @@ window.openModelEditor=async function(){
    }
    if(name==='paint'&&!paint.read())throw Error('Enable Paint 2.1 and accept its model license.');
    status.textContent=await pywebview.api.model_edit_refine(name.includes('ultra'),name.startsWith('hi'),{
-    profile:profile.value,use_direct3d:name.startsWith('direct'),reuse_completed:reuse.checked,...appearance.read(),...studioSupraTexSettings(),use_supratex:name.includes('supra'),use_paint:name==='paint'&&paint.read(),paint_terms:name==='paint'&&paint.read()});
+    profile:profile.value,use_direct3d:name.startsWith('direct'),reuse_completed:reuse.checked,...appearance.read(),...studioSupraTexSettings(),use_supratex:name.includes('supra'),use_gameasset_tex:name.includes('gameasset'),use_paint:name==='paint'&&paint.read(),paint_terms:name==='paint'&&paint.read()});
    await poll();
   }catch(error){report(error)}finally{update()}
  };
@@ -252,7 +252,7 @@ window.openModelEditor=async function(){
   for(const button of actions)button.disabled=processing||loadingInputs||!current?.url;
   for(const input of inputs)input.disabled=processing;
   applyRefinement.disabled=processing||loadingInputs||!current?.url||!current?.reference||(pipeline.value==='paint'&&!paint.read())||(pipeline.value==='direct11'&&(!nativeReady||!nativeAligned.checked||nativeSetupRunning));
-  requirements.textContent=!current?.url?'Load a 3D model to continue.':!current?.reference?'Add a reference image to run this workflow.':'';
+  requirements.textContent=!current?.url?'Load a 3D model to continue.':!current?.reference?'Add a reference image to run this workflow.':pipeline.value.includes('gameasset')?'GameAsset-Tex uses the fixed 2K external workflow. Choose a transparent reference PNG. Set up GameAsset-Tex and start the verified idle image engine in Manage Models.':'';
   requirements.hidden=!requirements.textContent;
   splatConvert.disabled=processing;
   cameras.hidden=!current?.url;

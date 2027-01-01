@@ -2272,6 +2272,10 @@
           const args=[action,selection.text??referencePrompt.prompt,image?.id||null,kind,selection.mesh||null,null,selection.image||null,selection.media||null];
           if(action==='voice')args.push(selection.voiceReference,selection.voiceInstruction);
           const generationOptions=modelGenerationOptions(action,selection.mesh||selection.image||selection.media);
+          if(action==='image-to-3d'&&['blip512','blip1024'].includes(selection.mesh)){
+            if(!confirm('BLIP-3D is restricted to non-commercial use. Confirm non-commercial use for this generation?'))return;
+            generationOptions.noncommercial_confirmed=true;
+          }
           if(Object.keys(generationOptions).length){while(args.length<10)args.push(null);args[9]??='';args.push(generationOptions)}
           const message=await pywebview.api.chat_creative_start(...args);
           if(message!=='Added to Tasks.'){showGenerationMessage(message);return message}
@@ -2689,6 +2693,10 @@
                 const args=['Generate with the selected model.',selection.mesh||null,selection.image||null,selection.media||null];
                 if(action==='voice')args.push(selection.text,selection.voiceReference,selection.voiceInstruction);
                 const generationOptions=modelGenerationOptions(action,selection.mesh||selection.image||selection.media);
+                if(action==='image-to-3d'&&['blip512','blip1024'].includes(selection.mesh)){
+                  if(!confirm('Confirm non-commercial BLIP-3D use for this generation?'))return;
+                  generationOptions.noncommercial_confirmed=true;
+                }
                 if(Object.keys(generationOptions).length){while(args.length<7)args.push(null);args[6]??='';args.push(generationOptions)}
                 const result=await pywebview.api.chat_confirm_creation(...args);
                 if(result==='Chat replied.'||result==='Added to Tasks.')await pollChat();else showGenerationMessage(result);

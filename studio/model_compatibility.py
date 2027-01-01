@@ -7,6 +7,7 @@ from gpu_recommendations import PROFILES, SMALL
 # Other recipe families can retain their own offload controls without being
 # declared automatically eligible by this generic catalogue classifier.
 _WORKER_OFFLOAD = {
+    'diffusers-reference': 'Reference pipeline: model CPU offload',
     'diffusers': 'Universal image worker: model CPU offload',
     'diffusers-audio': 'Universal audio worker: model CPU offload',
     'transformers': 'Universal text worker: automatic CUDA/CPU placement',
@@ -14,7 +15,7 @@ _WORKER_OFFLOAD = {
 _CPU_BACKENDS = {
     'transformers', 'diffusers', 'diffusers-audio', 'qwen-tts', 'transformers-tts',
     'transformers-music', 'llamacpp', 'onnx', 'rife', 'bs-roformer', 'triposr',
-    'faster-whisper', 'zonos3-ggml',
+    'faster-whisper', 'zonos3-ggml', 'diffusers-reference', 'piper-tts','flow-tts','xtts','voxcpm1-tts','parler', 'chatterbox', 'kokoro-tts', 'voxcpm2-tts', 'moss-onnx-tts',
 }
 
 
@@ -49,13 +50,14 @@ def classify(entry, hardware, preferences=None):
     ram = hardware.get('ram_gb') or 0
     budget = entry.get('vram_requirement', {}).get('gb')
     adapter, legacy = entry.get('adapter'), entry.get('legacy_id')
-    if adapter=='zonos3-ggml':route_unavailable=False
+    cpu_only=adapter in ('piper-tts','zonos3-ggml','chatterbox','moss-onnx-tts','faster-whisper')
+    if cpu_only:route_unavailable=False
     profile = PROFILES.get(legacy) or SMALL.get(entry['name'])
     system = entry.get('ram_gb') or (profile[1] if profile else max(
         8, (entry.get('weight_memory_lower_bound_gb') or budget or 8) * 1.4 + 4))
     blocked = bool(entry.get('hardware_blocked') or route_unavailable)
-    gpu_fit = bool(not blocked and card and budget and budget <= capacity + .1 and ram >= system)
-    cpu_fit = bool(ram >= system and not blocked and (budget == 0 or
+    gpu_fit = bool(not cpu_only and not blocked and card and budget and budget <= capacity + .1 and ram >= system)
+    cpu_fit = bool(ram >= system and not blocked and (cpu_only or budget == 0 or
         (adapter in _CPU_BACKENDS and not entry.get('template') and not legacy
          and not hardware.get('cuda_driver_detected'))))
     fits = gpu_fit or cpu_fit

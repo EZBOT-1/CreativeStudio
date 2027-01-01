@@ -1,0 +1,9 @@
+CreativeStudio Engine 0.9.296 | Private development candidate
+
+BLIP-3D now supports text, single reference and multiple granted views through the Engine. Desktop Chat and the phone image-to-3D form require explicit noncommercial approval for BLIP. Workflow consent is run-specific. Code Any Shape can generate source for review without executing it.
+
+Native mode can use the reviewed Qwen2.5-Coder 14B GGUF in simple coding conversations. External remains available for Ollama, ComfyUI, tools and imported workflows.
+
+Local MCP can list supported engine models, run an explicitly approved job and chain compatible outputs from that process. No administrative or file-path interface is added.
+
+GLB checks run before new shape models are marked successful. See the accompanying validation record for tested paths and open migration work.

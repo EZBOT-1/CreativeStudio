@@ -204,7 +204,10 @@ class Pixel:
                 cleanup_folders(fresh,self.root);state['message']='Installation canceled. New model folders and incomplete files removed; existing shared data kept.'
             except Exception as e:state['message']='Installation failed: '+str(e)
             finally:state.update(running=False,finished_at=time.time())
-        threading.Thread(target=task,daemon=True).start();return 'Installation started.'
+        from trellis_persistent_service import start_model_change_thread
+        try:start_model_change_thread(self.app,task)
+        except BaseException:state.update(running=False,finished_at=time.time());raise
+        return 'Installation started.'
     def cancel_install(self):
         if self.install_state.get('running'):self.install_event.set();return 'Canceling installation and cleaning new files…'
         return 'No PixelArtistry installation is running.'
@@ -245,10 +248,8 @@ class Pixel:
         self.mesh_generator=generator
         return original_name
     def ready(self, conservative=False):
-        from auto_device import local_hardware
-        from gpu_distribution import cuda_device_token,pixel_device
-        selected=pixel_device(local_hardware(),self.app)
-        desired=cuda_device_token(selected) if selected else None
+        from gpu_distribution import pixel_cuda_selection
+        _,_,desired,_=pixel_cuda_selection(self.app)
         if self.process is not None and self.process.poll() is None and getattr(self,'cuda_mask',None)!=desired:
             queue=requests.get('http://127.0.0.1:8190/queue',timeout=4).json()
             if queue.get('queue_running') or queue.get('queue_pending'):
@@ -271,6 +272,8 @@ class Pixel:
             pass
         raise RuntimeError('Port 8190 is occupied by a service that does not provide the PixelArtistry API.')
     def launch(self, conservative=False):
+        from gpu_distribution import pixel_cuda_selection
+        _,_,device_token,_=pixel_cuda_selection(self.app)
         py=self.root/'Runtimes/pixel-comfy/Scripts/python.exe'
         if not py.is_file():raise RuntimeError('Install or repair the PixelArtistry Python runtime first.')
         if os.name=='nt':
@@ -309,11 +312,7 @@ class Pixel:
         from worker_environment import isolated_python_environment
         env=isolated_python_environment()
         env.update(CREATIVE_STUDIO_HOME=str(self.root),STUDIO_APP_DIR=str(self.app),PYTHONIOENCODING='utf-8')
-        from auto_device import local_hardware
-        from gpu_distribution import cuda_device_token, pixel_device
-        device = pixel_device(local_hardware(),self.app)
-        if device:
-            env['CUDA_VISIBLE_DEVICES'] = cuda_device_token(device)
+        env['CUDA_VISIBLE_DEVICES']=device_token
         self.cuda_mask=env.get('CUDA_VISIBLE_DEVICES')
         if conservative:
             env.update(STUDIO_PIXEL_CONSERVATIVE='1',UTX_TILED_LORA='0',UTX_QK_REUSE='0',
@@ -495,7 +494,7 @@ class Pixel:
                 return
         raise TextureValidationError('Neither GPU unwrap nor xatlas produced usable UVs: '+' '.join(report['errors']))
 
-    def texture_mesh(self,mesh,image,views,resolution,steps,backend,phase,*,front=0,matte=False,view_resolution=None):
+    def texture_mesh(self,mesh,image,views,resolution,steps,backend,phase,*,front=0,matte=False,view_resolution=None,strict_profile=False):
         if front not in (0,90,-90,180):raise ValueError('Choose a valid mesh reference side.')
         from mesh_output import rotate_glb_for_texture,save_matte_copy
         rotated=None
@@ -505,7 +504,7 @@ class Pixel:
                 staging='3d/align-'+uuid.uuid4().hex+'.glb'
                 rotated=rotate_glb_for_texture(input_root/mesh,input_root/staging,front)
                 mesh=staging
-            result=self._texture_mesh(mesh,image,views,resolution,steps,backend,phase,view_resolution)
+            result=self._texture_mesh(mesh,image,views,resolution,steps,backend,phase,view_resolution,strict_profile=True) if strict_profile else self._texture_mesh(mesh,image,views,resolution,steps,backend,phase,view_resolution)
             if front or matte:
                 target=Path(result).with_name('color-'+uuid.uuid4().hex+'.glb')
                 if front and matte:
@@ -519,7 +518,7 @@ class Pixel:
         finally:
             if rotated:rotated.unlink(missing_ok=True)
 
-    def _texture_backend(self,requested,gpu):
+    def _texture_backend(self,requested,gpu,*,strict_profile=False):
         if requested!='standard' or not gpu or not gpu.get('vram_gb'):
             return requested
         from app_settings import load
@@ -535,12 +534,13 @@ class Pixel:
         gguf=next((model for model in self.models() if model['id']=='ultratex-gguf'
                    and model['installed'] and model['runtime_ready']),None)
         if gguf and budget>=gguf['vram_gb']:
+            if strict_profile:raise RuntimeError('The selected UltraTex Standard profile exceeds the configured GPU memory budget. Choose UltraTex GGUF explicitly or enable compatible RAM offload.')
             reason='Using UltraTex GGUF to stay within the graphics memory budget.'
             self.state.update(message=reason,texture_backend_note=reason)
             return 'gguf'
         return requested
 
-    def _texture_mesh(self,mesh,image,views,resolution,steps,backend,phase,view_resolution=None):
+    def _texture_mesh(self,mesh,image,views,resolution,steps,backend,phase,view_resolution=None,*,strict_profile=False):
         from auto_device import local_hardware, select
         from gpu_distribution import pixel_device
         from PIL import Image
@@ -560,21 +560,23 @@ class Pixel:
         if not device['compatible']:raise RuntimeError(device['reason'])
         preferred = pixel_device(hardware,self.app)
         self.state.pop('texture_backend_note',None)
+        self.state.pop('texture_quality_note',None)
         requested=backend
-        backend=self._texture_backend(requested,preferred)
+        backend=self._texture_backend(requested,preferred,strict_profile=True) if strict_profile else self._texture_backend(requested,preferred)
         self.state['texture_backend']=backend
         from gpu_distribution import gpu_sample
         free = gpu_sample(preferred, hardware.get('live_vram',[])).get('free_gb')
         if view_resolution is not None and (type(view_resolution) is not int or view_resolution not in {384,512,768,1024}):
             raise ValueError('Choose Auto, 384, 512, 768 or 1024 for UltraTex view resolution.')
         sampling=view_resolution or min(resolution,1024)
-        if free is not None and free<8:sampling=min(sampling,512)
+        if not strict_profile and free is not None and free<8:sampling=min(sampling,512)
         from texture_validation import validate, TextureValidationError
         diagnostic=self.app/'logs'/'texture-diagnostics'/uuid.uuid4().hex
         diagnostic.mkdir(parents=True,exist_ok=True)
         (diagnostic/'backend.json').write_text(json.dumps({
             'requested':requested,'chosen':backend,'gpu':preferred,
-            'decision':self.state.get('texture_backend_note'),
+            'decision':self.state.get('texture_backend_note'),'strict_profile':bool(strict_profile),
+            'requested_views':views,'requested_atlas':resolution,'requested_steps':steps,'selected_sampling_resolution':sampling,
         },indent=2),encoding='utf-8')
         for retry in (False,True):
             if self.event.is_set():raise Cancelled()
@@ -587,6 +589,7 @@ class Pixel:
             attempt=diagnostic/str(int(retry))
             attempt.mkdir(exist_ok=True)
             (attempt/'graph.json').write_text(json.dumps(graph,indent=2),encoding='utf-8')
+            (attempt/'profile.json').write_text(json.dumps({'backend':backend,'strict_profile':bool(strict_profile),'views':6 if retry else views,'atlas':resolution,'steps':steps,'sampling_resolution':view_size},indent=2),encoding='utf-8')
             # Smaller MLP batches preserve the sampled result and reduce peak VRAM.
             if (preferred or {}).get('vram_gb',0)<=16:
                 for node in graph.values():
@@ -598,19 +601,38 @@ class Pixel:
                 result=self.execute(graph,8190,phase)
                 validate(result,attempt/'validation.json',engine='UltraTex '+backend,stage='GLB export')
                 coverage=self.base/'output'/'creative-studio'/'texture-diagnostics'/diagnostic.name/str(int(retry))
-                for path in coverage.glob('coverage_*.png'):
+                masks=list(coverage.glob('coverage_*.png'))
+                for path in masks:
                     with Image.open(path) as mask:
                         histogram=mask.convert('L').histogram()
                     ratio=1-histogram[0]/sum(histogram)
-                    (attempt/'coverage.json').write_text(json.dumps({
+                    report={
                         'mask':str(path.relative_to(self.base/'output')),
                         'fraction_of_atlas_with_observation':ratio,
-                    },indent=2),encoding='utf-8')
+                        'surface_observation_status':'Unavailable: ambiguous mask set' if len(masks)!=1 else 'Not measured',
+                    }
+                    if len(masks)==1 and ratio>0:
+                        try:
+                            from ultratex_surface_coverage import diagnose
+                            measurement=diagnose(result,path)
+                            report.update(surface_observation_status='Sampled',surface_observation=measurement)
+                            note=measurement.get('warning')
+                            if note:
+                                self.state['texture_quality_note']=note
+                                # Warning only: low observation is not the same as failed texture export.
+                                validation=json.loads((attempt/'validation.json').read_text(encoding='utf-8'))
+                                validation.setdefault('warnings',[]).append(note)
+                                (attempt/'validation.json').write_text(json.dumps(validation,indent=2),encoding='utf-8')
+                        except (ImportError,OSError,ValueError,TypeError,KeyError,IndexError,OverflowError,RuntimeError) as error:
+                            report['surface_observation_status']='Unavailable for this mesh/mask: '+type(error).__name__
+                    (attempt/'coverage.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
                     if ratio==0:
                         raise TextureValidationError('None of the calibrated views painted the mesh.')
                 return result
             except (TextureOutOfMemory,TextureNativeCrash,TextureValidationError) as error:
                 (attempt/'failure.txt').write_text(str(error),encoding='utf-8')
+                if strict_profile:
+                    raise RuntimeError(str(error)+' The selected UltraTex model and preset were preserved; no lower-quality retry or model substitution was performed. Choose another model or a lower preset explicitly. See logs/texture-diagnostics.') from error
                 if retry:
                     raise RuntimeError(str(error)+' The texture retry also failed. See logs/texture-diagnostics for details.') from error
                 fallback = backend=='standard' and any(
@@ -727,7 +749,7 @@ class Pixel:
                             graph=build(images['front'],model=model)
                     if model.endswith('-gguf') or len(images)==1:
                         from workflow_editor import updated_graph
-                        graph=updated_graph(self.app,model,graph)
+                        graph=updated_graph(self.app,model,graph,builtin_only=options.get('builtin_only') is True)
                     self.state['message']='Generating the 3D mesh…';result=self.execute(graph,port,phase);phase+=1
                     if model=='trellis-gguf' and len(images)>1:
                         from workspace_assets import is_box_mesh
@@ -823,22 +845,21 @@ class Pixel:
                     try:requests.post('http://127.0.0.1:8190/free',json={'unload_models':True,'free_memory':True},timeout=10)
                     except requests.RequestException:pass
         title={'generate':'Image to 3D','texture':'Texture existing model','repair':'Repair existing model'}[mode]
+        from engine_policy import declare
+        declare(self.state,'external',model)
         self.queue.submit(queue_key,title,task,self.state,self.event);return 'Added to Tasks.'
     def cancel(self):
         self.event.set()
-        if self.queue.cancel_queued('pixel'):return 'Queued task removed.'
+        if self.queue.cancel_queued('pixel',self.event):return 'Queued task removed.'
         port=self.state.get('port');ident=self.state.get('prompt_id')
         event=self.event
         if port and ident and self.process is None:
             def interrupt():
-                try:
-                    q=requests.get(f'http://127.0.0.1:{port}/queue',timeout=2).json()
-                    if self.event is event and self.state.get('prompt_id')==ident:
-                        if any(r[1]==ident for r in q.get('queue_running',[])):
-                            requests.post(f'http://127.0.0.1:{port}/interrupt',json={},timeout=2)
-                        elif any(r[1]==ident for r in q.get('queue_pending',[])):
-                            requests.post(f'http://127.0.0.1:{port}/queue',json={'delete':[ident]},timeout=2)
-                except (requests.RequestException,ValueError):
-                    pass
+                from comfy_cancel import cancel_prompt
+                owned=lambda:self.event is event and event.is_set() and self.state.get('prompt_id')==ident
+                outcome=cancel_prompt(self.app,port,ident,owned=owned)
+                if outcome=='active-unverified' and owned():self.state['message']='Stopped waiting for this task. The unverified backend prompt may finish.'
             threading.Thread(target=interrupt,daemon=True).start()
         return 'Cancel requested.'
+
+

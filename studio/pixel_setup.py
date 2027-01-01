@@ -10,13 +10,16 @@ class PixelSetup:
         self.setup=Setup(app,state,event,approved=approved);self.app=Path(app);self.root=self.app.parent;self.state=state;self.event=event;self.assets=Path(assets or self.app/'assets');self.manifest=json.loads((self.assets/'pixel-backends.json').read_text(encoding='utf-8'));self.base=self.root/'PixelBackends';self.runtime=self.root/'Runtimes/pixel-comfy'
     def ensure(self):
         if not self.setup.approved:raise PermissionError('Approve the pinned PixelArtistry setup plan first.')
+        from gpu_distribution import pixel_cuda_selection,pixel_runtime_family
+        _,choice,token,blackwell=pixel_cuda_selection(self.app,check_runtime=False)
+        self.setup.env['CUDA_VISIBLE_DEVICES']=token
         from backend_registry import connect
         connect(self.app,self.base,created=not self.base.exists())
         connect(self.app,self.runtime,created=not self.runtime.exists())
         marker=self.base/'runtime-ready.json';signature=hashlib.sha256((self.assets/'pixel-backends.json').read_bytes()).hexdigest()
         try:ready=json.loads(marker.read_text(encoding='utf-8'))
         except (OSError,ValueError):ready={}
-        if ready.get('manifest_sha256')==signature and (self.runtime/'Scripts/python.exe').is_file():
+        if ready.get('manifest_sha256')==signature and pixel_runtime_family(self.app) in (None,blackwell) and (self.runtime/'Scripts/python.exe').is_file():
             self.setup.plan_steps(1);self.setup.step('Checking the shared PixelArtistry runtime…')
             try:
                 self.setup.command([self.runtime/'Scripts/python.exe','-c','import torch,natten,cumesh,gguf,o_voxel; from gguf.quants import dequantize; assert torch.cuda.is_available(); assert float(torch.ones(4,device="cuda").sum())==4'])
@@ -30,14 +33,12 @@ class PixelSetup:
         py=self.setup.ensure_python_venv(self.runtime,'3.12');uv=self.setup.uv()
         self.setup.complete_step()
         self.setup.message('Preparing the compatible CUDA runtime…')
-        self.setup.torch(py,version='2.8.0',strict_cuda='cu128')
+        self.setup.torch(py,version='2.8.0',strict_cuda='cu128',selection=choice)
         files=[]
         for source in self.manifest['sources']:
             for f in source['files']:files.append({**f,'repo':source['repository'],'revision':source['revision'],'destination':str(self.base/'nodes'/source['directory']/f['name'])})
         wheelmeta=self.manifest['wheels']
         for f in wheelmeta['files']:files.append({**f,'repo':wheelmeta['repository'],'revision':wheelmeta['revision'],'destination':str(self.base/'wheels'/Path(f['name']).name)})
-        from auto_device import local_hardware
-        blackwell=max((d.get('compute_capability',0) for d in local_hardware().get('cuda_driver_api',{}).get('devices',[])),default=0)>=12
         natten=self.manifest['natten'];f=next(f for f in natten['files'] if f['blackwell']==blackwell);natten_path=self.base/'natten'/Path(f['name']).name
         files.append({**f,'repo':natten['repository'],'revision':natten['revision'],'destination':str(natten_path)})
         count=0;lock=threading.Lock()
@@ -78,4 +79,4 @@ class PixelSetup:
         self.setup.complete_step()
         self.setup.command([py,'-c','import torch,triton,gguf,nvdiffrast,cumesh,o_voxel,moderngl; from gguf.quants import dequantize; assert torch.cuda.is_available(); x=torch.ones(4,device="cuda"); assert float((x+x).sum())==8; print(torch.__version__,torch.cuda.get_device_name(0))'])
         self.setup.complete_step()
-        (self.base/'runtime-ready.json').write_text(json.dumps({'manifest_sha256':signature,'runtime':'Python 3.12 / PyTorch 2.8 CUDA 12.8','dependencies':'import and CUDA checks passed','workflow_inference':'recorded separately per workflow'},indent=2));return str(py)
+        (self.base/'runtime-ready.json').write_text(json.dumps({'manifest_sha256':signature,'runtime':'Python 3.12 / PyTorch 2.8 CUDA 12.8','dependencies':'import and CUDA checks passed','workflow_inference':'recorded separately per workflow','natten_blackwell':blackwell},indent=2));return str(py)

@@ -1,0 +1,9 @@
+Creative Studio 0.9.298 - Private engine development preview
+
+- Added explicit Native single-image 3D geometry options: TRELLIS.2 Q6 (512) and VecShape INT8 (256). Use a compatible local NVIDIA setup and the verified model/runtime files. These mesh-generation profiles do not generate materials or textures; apply a supported refinement or texture workflow separately.
+- Added explicit Native Hi3D 512 geometry refinement for an existing GLB and its front reference image. The reviewed local compute libraries execute fixed calls without a ComfyUI HTTP server. Existing color restoration remains available, and higher Hi3D resolutions require the established External workflow.
+- Added GameAsset-Tex 4B to the loaded-model refinement and texturing workflow, preserving its existing fixed external 2K texture route. Improved reference-image checks, task phase progress and cancellation-safe output publication.
+- Automatic and External retain established workflows, including existing ComfyUI integration and imported workflows. Native options are not automatically substituted for external workflows without matched performance and quality evidence.
+- Native geometry and refinement profiles were verified on the tested local NVIDIA Windows development machine. Other GPU families, model profiles and fresh installations are not yet verified. No universal speed or compatibility advantage is claimed.
+
+Private preview only. This does not complete the entire engine migration.

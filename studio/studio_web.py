@@ -762,7 +762,9 @@ class PhoneServer:
             progress=round(value) if type(value) in (float,int) and 0<=value<=100 else None
             when=row.get('started_at')
             started=when if type(when) in (float,int) and 0<when<=time.time()+3600 else 0
-            result.append({'category':title,'status':status,'percent':progress,'started_at':started,'phone_clearable':clearable,**task_eta(self.phone_eta,row,section,progress,started)})
+            from engine_policy import public_route
+            backend=public_route(row)
+            result.append({'category':title,**({'backend':backend} if backend in ('external','native','mixed') else {}),'status':status,'percent':progress,'started_at':started,'phone_clearable':clearable,**task_eta(self.phone_eta,row,section,progress,started)})
         result.sort(key=lambda r:(r['status'] in ('running','queued'),r['started_at']),reverse=True)
         return result[:TASK_LIMIT]
 
@@ -1611,6 +1613,14 @@ class PhoneServer:
                 raise ValueError('Choose an installed compatible model for this phone action.')
             picked[key]=model
         mesh_options={}
+        if picked.get('mesh') in ('blip512','blip1024'):
+            if action!='image-to-3d' or picked['mesh']!=data.get('mesh') or preparation_only or data.get('blip_permission') is not True:
+                raise ValueError('Select BLIP-3D and confirm non-commercial use for this generation.')
+            mesh_options['noncommercial_confirmed']=True
+            if data.get('blip_output','pbr') not in ('pbr','geometry'):raise ValueError('Unknown BLIP output.')
+            mesh_options['shape_geometry']=data.get('blip_output')=='geometry'
+        elif 'blip_permission' in data or 'blip_output' in data:
+            raise ValueError('BLIP options require an installed BLIP model.')
         if mesh_fields & data.keys():
             # Fresh choices above are derived from actual installed models
             # and the same read-only texture status used by desktop. Do not

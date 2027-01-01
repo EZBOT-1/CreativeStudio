@@ -1,0 +1,9 @@
+Creative Studio 0.9.292 | Private engine preview
+
+Built from the verified 0.9.289 release. The existing workspace and studio-specific runtimes remain available.
+
+General settings now include CreativeStudio Engine. Automatic uses the selected model's existing route. Native uses local workers for supported catalog jobs. External offers installed local Ollama text models in the diagnostic runner. Studio-specific workflows still use their original backend selections. No new public service is started.
+
+Expand Local diagnostics and test run to inspect installed models, verify files against available manifests and run eligible prompt models. Manage Models continues to handle model setup and removal. Native mode can keep the local Bark CUDA model warm for 45 seconds. Free VRAM releases the idle worker. Transcribe a generated speech result with installed Whisper Tiny English.
+
+This is a partial migration. The desktop API covers managed model operations, approved prompt jobs and bundled workflows. Phone and MCP keep existing authentication and permissions. Full-duplex speech and new training runtimes are not included. Model availability is separate from inference verification.

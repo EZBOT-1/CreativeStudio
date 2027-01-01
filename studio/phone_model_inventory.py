@@ -7,16 +7,18 @@ NATIVE={
     ('image','image'):{'image','dreamxl','dream8','sdxlturbo','sdturbo'},
     ('text-to-3d','image'):{'image','dreamxl','dream8','sdxlturbo','sdturbo'},
     ('text-to-3d','mesh'):{'pixal','trellis','pixal-gguf','trellis-gguf','hy3d21','hy3d20'},
-    ('image-to-3d','mesh'):{'pixal','trellis','pixal-gguf','trellis-gguf','hy3d21','hy3d20','flat-cutout'},
+    ('image-to-3d','mesh'):{'pixal','trellis','pixal-gguf','trellis-gguf','hy3d21','hy3d20','flat-cutout','blip512','blip1024','vecshape-native','trellis-native-512','pixal-wangp-1536'},
     ('music','media'):{'music'},('voice','media'):{'voice_qwen','voice_breeze'},
     ('video','media'):set(),
 }
+FIXED_GEOMETRY={'vecshape-native','trellis-native-512','pixal-wangp-1536'}
 # Reviewed actual adapter/recipe pairs only; never trust imported runtime claims.
 CATALOG={
   ('image-to-3d','mesh','triposr'):('3D','triposr','stabilityai/TripoSR','5b521936b01fbe1890f6f9baed0254ab6351c04a'),
   ('music','media','audioldm-2'):('Music','diffusers-audio','cvssp/audioldm2','c8e7e189d324425c05c4c2f81214041ef4107983'),
   # Both native adapters passed isolated real CPU speech generation. The
   # paired-phone path allows these exact pinned TTS recipes only.
+  ('voice','media','piper-tts'):('TTS','piper-tts','rhasspy/piper-voices','e7229f7d33a10e145e109b886d661984201ac3c4'),
   ('voice','media','kokoro-82m'):('TTS','kokoro-tts','hexgrad/Kokoro-82M','f3ff3571791e39611d31c381e3a41a3af07b4987'),
   ('voice','media','moss-tts-nano'):('TTS','moss-onnx-tts','OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX','1a901c370ea95b087bb36ed0b6e227c51c9801ef'),
   ('voice','media','zonos3-mini'):('TTS','zonos3-ggml','Zyphra/ZONOS3-Mini','8843977b1f3340c2bd8d7082692809ad5189e33c'),
@@ -132,6 +134,12 @@ def select_options(action,choices,templates,catalog_rows):
                 matches=[r for r in catalog_rows if isinstance(r,dict) and r.get('id')==wanted]
                 eligible=len(matches)==1 and approved_catalog(matches[0],action,key)
             else:eligible=ident in NATIVE[(action,key)]
+            if ident in FIXED_GEOMETRY:
+                # These fixed profiles are explicitly enabled only by current desktop Native admission.
+                eligible=eligible and action=='image-to-3d' and key=='mesh' and row.get('image_to_3d_only') is True
+                if eligible:
+                    item['geometry_only']=True
+                    item['requires_transparent_reference']=ident=='trellis-native-512'
             if not eligible:continue
             ids.add(ident)
             out[key].append(item)
@@ -170,6 +178,9 @@ def inventory(catalog_rows,ready):
         if category=='3D' and row.get('reference_only'):slots=set()
         represented.update(matches)
         append(ident,label(row.get('name')),category,status,checked,slots,{action for action,_ in active})
+        if row.get('adapter') and row.get('name') and row.get('category'):
+            from engine_registry import summarize
+            output[-1].update(engine_api=1,route=summarize(row)['route'])
     for ident,active in ready.items():
         if ident in represented or ident=='flat-cutout':continue
         name=ready.names[ident]

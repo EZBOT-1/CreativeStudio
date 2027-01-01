@@ -18,6 +18,8 @@
   const card=el('div',null,'card'),input=el('textarea');input.rows=4;input.placeholder=s.example;input.id='simple-prompt';input.value='';localStorage.removeItem('prompt-'+kind);const draftScope='workspace:'+kind+(multiview?':multiview':'');const remember=(key,control)=>window.studioDraft.bind(draftScope,key,control);if(kind!=='three')remember('prompt',input);let lastRequest='';
   const modelRow=el('div',null,'model-chooser');card.append(modelRow,input);const selectedModels={};
   const modelEntries={};
+  const fixedGeometry=()=>['trellis-native-512','vecshape-native','pixal-wangp-1536'].includes(selectedModels.mesh);
+  let meshWorkflow;
   const adapter=role=>modelEntries[selectedModels[role]]?.adapter;
   const aceControls=()=>!['transformers-music','diffusers-audio'].includes(adapter('music'));
   const voiceReference=()=>adapter('voice')!=='transformers-tts';
@@ -65,7 +67,9 @@
     const picked=directSelection(),action=picked?.dataset.action;
     const installing=!!(models.length||addons.length||action);
     if(meshExportRow)meshExportRow.hidden=!selectedModels.mesh?.includes('image-to-gaussian-splat');
-    const editor=prepareReference?.toggle.checked&&prepareReference.models.find(model=>model.id===prepareReference.select.value);
+    if(prepareReference)prepareReference.row.hidden=fixedGeometry();
+    if(meshWorkflow)meshWorkflow.disabled=fixedGeometry();
+    const editor=!fixedGeometry()&&prepareReference?.toggle.checked&&prepareReference.models.find(model=>model.id===prepareReference.select.value);
     run.textContent=installing?'Install':editor&&!editor.installed?'Install image editor':s.button;
     installInfo.hidden=!installing;
     if(installing)installInfo.textContent='Installs the selected model and checked add-ons together.';
@@ -109,10 +113,20 @@
     const category={voice:'TTS',music:'Music',image:'Images',mesh:'3D',assistant:'LLMs'}[key];
     const rows=key==='assistant'?await pywebview.api.creative_languages():await pywebview.api.installed_models(category,multiview,key==='mesh'&&!multiview);
     if(kind==='assistant'&&key==='mesh'){
+     // These fixed geometry-only adapters belong to the dedicated 3D reference workspace.
+     for(let i=rows.length-1;i>=0;i--)if(['trellis-native-512','vecshape-native','pixal-wangp-1536'].includes(rows[i].id))rows.splice(i,1);
      const shapes=await pywebview.api.shape_info().catch(()=>({}));
-     for(const [id,m] of Object.entries(shapes))rows.push({id,name:m.name+(m.weights?'':' · setup required'),shapeSetup:!m.weights});
+     for(const [id,m] of Object.entries(shapes)){
+      const admission=window.shapeModelAdmission(m);rows.push({id,name:m.name,shapeSetup:admission.setup,shapeBlocked:admission.blocked,shapeReason:admission.reason});
+     }
     }if(!card.isConnected)return;
-    if(rows.some(row=>!row.setup_required&&!row.shapeSetup))installedPickers.add(key);
+    if(kind==='three'&&key==='mesh'&&!multiview&&pywebview.api.native_3d_profiles){
+     try{const admission=await pywebview.api.native_3d_profiles();if(!card.isConnected)return;
+      const unavailable=(admission.models||[]).filter(row=>!row.ready);
+      if(admission.mode==='native'&&unavailable.length){const note=el('p',unavailable.map(row=>row.name+': '+row.message).join(' '));note.className='note';wrap.append(note)}
+     }catch(error){console.warn('Could not check Native 3D profiles',error)}
+    }
+    if(rows.some(row=>!row.setup_required&&!row.shapeSetup&&!row.shapeBlocked))installedPickers.add(key);
     if(key!=='assistant'){
      const catalog=await (catalogRequest??=pywebview.api.catalog_models().catch(error=>{
       console.warn('Could not load installable models',error);return [];
@@ -133,18 +147,13 @@
      }
     }
     if(kind==='three'&&shapePanel){
-     if(multiview){
-      for(const [id,name] of Object.entries(shapePanel.engines))rows.push({id,name});
-      installedPickers.add(key);
-     }else{
-      const shapes=await pywebview.api.shape_info().catch(()=>({}));
-      if(!card.isConnected)return;
-      for(const [id,name] of Object.entries(shapePanel.engines)){
-       if(rows.some(row=>row.id===id))continue;
-       const installed=shapes[id]?.weights===true;
-       rows.push({id,name,shapeSetup:!installed});
-       if(installed)installedPickers.add(key);
-      }
+     const shapes=await pywebview.api.shape_info().catch(()=>({}));
+     if(!card.isConnected)return;
+     for(const [id,name] of Object.entries(shapePanel.engines)){
+      if(rows.some(row=>row.id===id))continue;
+      const admission=window.shapeModelAdmission(shapes[id]);
+      rows.push({id,name,shapeSetup:admission.setup,shapeBlocked:admission.blocked,shapeReason:admission.reason});
+      if(admission.ready)installedPickers.add(key);
      }
     }
     for(const model of rows){
@@ -153,7 +162,7 @@
      if(key!=='assistant'&&!ids.includes(model.id)&&key!=='mesh'&&!(key==='image'&&model.id.startsWith('template-'))&&!((key==='image'||['voice','music'].includes(kind))&&model.id.startsWith('catalog:')))continue;
      const name=model.id===qwenImageId&&!missingModels.has(model.id)?'Qwen-Image 2.1':model.name;
      if([...select.options].some(option=>option.value===model.id))continue;
-     const option=el('option',kind==='three'&&!multiview&&nativeSetups.has(model.id)?name+' - setup required':name);option.value=model.id;select.append(option);
+     const option=el('option',model.shapeBlocked?name+' - unsupported GPU':nativeSetups.has(model.id)&&(kind==='three'||kind==='assistant')?name+' - setup required':name);option.value=model.id;if(model.shapeBlocked){option.disabled=true;option.title=model.shapeReason;}select.append(option);
      if(model.entry)modelEntries[model.id]=model.entry;
      if(model.direct3d_options&&directSettings){
       const choices=model.direct3d_options;
@@ -214,8 +223,8 @@
     const preferred=defaultId;
     const ready=[...select.options].filter(o=>!o.disabled&&!missingModels.has(o.value)&&!nativeSetups.has(o.value));
     const prior=localStorage[storageKey];
-    const saved=(prior&&prior!=='auto'&&[...select.options].some(o=>o.value===prior)&&(!window.studioSimpleActive?.()||ready.some(o=>o.value===prior))?prior:null)||(ready.some(o=>o.value===preferred)?preferred:ready[0]?.value||preferred);
-    select.value=[...select.options].some(option=>option.value===saved)?saved:(select.options[0]?.value||'');
+    const saved=(prior&&prior!=='auto'&&[...select.options].some(o=>!o.disabled&&o.value===prior)&&(!window.studioSimpleActive?.()||ready.some(o=>o.value===prior))?prior:null)||(ready.some(o=>o.value===preferred)?preferred:ready[0]?.value||preferred);
+    select.value=[...select.options].some(option=>!option.disabled&&option.value===saved)?saved:([...select.options].find(option=>!option.disabled)?.value||'');
     if(kind==='three'&&!multiview&&prior==='auto')localStorage[storageKey]=select.value;
     if(!select.options.length){
      const option=el('option','No compatible model installed');option.value='';select.append(option);select.disabled=true;
@@ -243,7 +252,7 @@
   }
   const ready=async()=>{const pending=[];if(kind==='voice')pending.push(chooser('Model',['voice_qwen','voice_breeze'],'voice','voice_qwen'));else if(kind==='music')pending.push(chooser('Model',['music'],'music','music'));else{if(kind==='assistant')pending.push(chooser('Assistant model',['llm'],'assistant','llm'));if(kind!=='three')pending.push(chooser('Image model',['image','dream8','dreamxl','sdxlturbo','sdturbo'],'image','image'));if(kind==='three'||kind==='assistant')pending.push(chooser('3D model',['pixal','trellis'],'mesh','pixal'))}await Promise.all(pending);syncModelActions();try{const refs=await pywebview.api.selected_references();for(const key of ['voice','music']){const label=document.querySelector('#'+key+'-reference-name');if(label&&refs[key])label.textContent=refs[key]}}catch(err){}};if(window.pywebview)ready();else window.addEventListener('pywebviewready',ready,{once:true});
   function syncModelActions(){const needed=kind==='assistant'?['assistant','image','mesh']:kind==='three'?['mesh']:kind==='image'?['image']:[kind];missingSections=needed.filter(key=>!installedPickers.has(key)).map(key=>({mesh:multiview?'multiview':'three',assistant:'chat'}[key]||key));run.disabled=!missingSections.length&&!needed.every(key=>selectedModels[key]);if(kind==='three'){run.dataset.modelReady=String(!run.disabled);syncMeshAction()}if(kind==='image')imageController?.enable();modelRow.querySelector('[data-model-help]')?.remove();if(!needed.every(key=>selectedModels[key])){const get=el('button','Get models for this section','primary');get.onclick=()=>window.openRecommendedModels(missingSections);get.dataset.modelPicker='true';get.dataset.modelHelp='true';modelRow.append(get)}}
-  const refreshInstalled=event=>{if(!card.isConnected){document.removeEventListener('taskfinished',refreshInstalled);return}if(['models','recommended-models','direct3d-install','trellis-v1'].includes(event.detail.section)){catalogRequest=null;missingModels.clear();nativeSetups.clear();installedPickers.clear();modelRow.querySelectorAll('[data-model-picker]').forEach(node=>node.remove());for(const key of Object.keys(selectedModels))delete selectedModels[key];ready()}};document.addEventListener('taskfinished',refreshInstalled);
+  const refreshInstalled=event=>{if(!card.isConnected){document.removeEventListener('taskfinished',refreshInstalled);return}if(['models','recommended-models','direct3d-install','trellis-v1'].includes(event.detail.section)||(event.detail.section==='three'&&/ (?:install|sandbox)$/.test(event.detail.title||''))){catalogRequest=null;missingModels.clear();nativeSetups.clear();installedPickers.clear();modelRow.querySelectorAll('[data-model-picker]').forEach(node=>node.remove());for(const key of Object.keys(selectedModels))delete selectedModels[key];ready()}};document.addEventListener('taskfinished',refreshInstalled);
   let duration,lyrics,printToggle,simplifyToggle,transcript,instruction,resolution,seed,variantCount,referenceStrength,uploaded=false;
   let songReferenceRow,songLengthHint,lyricsRow,referenceInfluenceRow,voiceReferenceRow,voiceDetailRow,songSeedRow;
   if(kind==='assistant'){const row=el('label',null,'variant-count');variantCount=el('select');variantCount.setAttribute('aria-label','Number of image options');for(let n=1;n<=8;n++){const o=el('option',n+' image'+(n===1?'':'s'));o.value=n;variantCount.append(o)}variantCount.value=localStorage.assistantVariants||'3';variantCount.onchange=()=>localStorage.assistantVariants=variantCount.value;row.append(el('span','Image options to choose from'),variantCount);card.insertBefore(row,input)}
@@ -360,7 +369,7 @@
    ultra.output.after(directSettings);
   }
   if(['three','image'].includes(kind)){
-   const workflow=el('button','Workflow');
+   const workflow=el('button','Workflow');if(kind==='three')meshWorkflow=workflow;
    workflow.type='button';
    workflow.onclick=async()=>{
     let id=selectedModels[kind==='three'?'mesh':'image'];
@@ -387,7 +396,7 @@
   }
 
   let confirmedSource='';
-  const getSettings=()=>({...readSettings(),
+  const getSettings=()=>selectedModels.mesh==='pixal-wangp-1536'?{single_view:true,multiview:false,mesh_resolution:1536,mesh_sampling_steps:12}:({...readSettings(),
    ...(recipeCard&&!recipeCard.hidden&&adaptive.checked&&!ultra?.paintSelected?.()?{adaptive_workflow:true,production_profile:profile.value}:{}),...(kind==='music'&&aceControls()&&!window.studioSimpleActive?.()&&musicSeed.value!==''?{seed:Number(musicSeed.value)}:{}),...ultra?.read(),...(kind==='three'?{multiview,single_view:!multiview}:{}),...(meshExportRow&&!meshExportRow.hidden?{triposplat:{extract_mesh:extractMesh.checked}}:{}),...(selectedModels.mesh==='direct3d-v3'&&directSettings?{direct3d_coarse:directCoarse.value,noncommercial_confirmed:confirmedSource===directCoarse.value&&!!confirmedSource,direct3d_texture:directFinish.value,direct3d_clay:directClay.checked}:{}),print_mode:!!printToggle?.checked,simplify_print_mesh:!!printToggle?.checked&&!!simplifyToggle?.checked});
   if(kind==='three'){
    const tools=el('div',null,'actions');
@@ -493,7 +502,7 @@
    const row=studioOptionRow(label,select);
    row.classList.add('studio-reference-prep');
    ultra.output.children[1].after(row);
-   prepareReference={toggle,select,models:[]};
+   prepareReference={toggle,select,row,models:[]};row.hidden=fixedGeometry();
    remember('prepare-reference',toggle);select.hidden=!toggle.checked;
    toggle.onchange=()=>{select.hidden=!toggle.checked;updateImageAction()};
    select.onchange=()=>{localStorage.studio3dReferenceEditor=select.value;updateImageAction()};
@@ -586,7 +595,7 @@
     });
     return;
    }
-   if(prepareReference?.toggle.checked){
+   if(!fixedGeometry()&&prepareReference?.toggle.checked){
     const editor=prepareReference.models.find(model=>model.id===prepareReference.select.value);
     if(!editor){feedback.textContent='Choose a compatible image editor, or uncheck Edit image for best models.';return}
     if(!editor.installed){

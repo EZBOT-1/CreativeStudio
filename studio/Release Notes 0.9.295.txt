@@ -1,0 +1,7 @@
+Creative Studio Engine 0.9.295 | Private preview
+
+Choose Fast, Balanced or Quality for supported Engine operations. Model default keeps the original behavior. Each choice describes its sampling, extraction or texture budget. More work can take longer and does not guarantee a better result.
+
+Adds native speech routes for Piper, F5-TTS, E2-TTS, XTTS v2 and VoxCPM 0.5. Only the new Piper route has passed local speech inference here. Check model licenses before use. Reference voices require permission.
+
+Improves same-session output reuse and Code Any Shape checkpoint loading. Code Any Shape returns editable source only. No generated programs are run. Existing external backends remain available. Full migration and clean-PC validation are still in progress.

@@ -1,0 +1,130 @@
+{
+  "source_revision": "77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74",
+  "ggml_revision": "a05c9922613c6a2230dbb1d0de679519ecafb4f0",
+  "textnorm_revision": "bc3157c0e213bed7ee608c36c4e102f76994383b",
+  "previous_runtime_sha256": "34a6f991928648a13282261288c8055009cd41ce0d86a196f34c9a8da4f354c7",
+  "remapped_runtime_sha256": "bd00be7f6e27d48f9ca1fb0d65e630b14fb20a211c6fbcfc5212701bc8b9f394",
+  "model_revision": "8843977b1f3340c2bd8d7082692809ad5189e33c",
+  "toolchain_artifacts": [
+    {
+      "name": "cmake.zip",
+      "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-windows-x86_64.zip",
+      "sha256": "146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d",
+      "size": 56586402
+    },
+    {
+      "name": "ninja.zip",
+      "url": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
+      "sha256": "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65",
+      "size": 291570
+    },
+    {
+      "name": "llvm.zip",
+      "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip",
+      "sha256": "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797",
+      "size": 190743735
+    },
+    {
+      "name": "rustc.tar.xz",
+      "url": "https://static.rust-lang.org/dist/2026-11-27/rustc-1.100.1-x86_64-pc-windows-gnullvm.tar.xz",
+      "sha256": "e50918a280ca25e47a72db6c696b9f84af2c70343b764d59deca9d5847d051ac",
+      "size": 89873840
+    },
+    {
+      "name": "cargo.tar.xz",
+      "url": "https://static.rust-lang.org/dist/2026-11-27/cargo-1.100.1-x86_64-pc-windows-gnullvm.tar.xz",
+      "sha256": "69416f0b99f31caab3b0456a220bb53b1375aef2cfb98f4f21c8bda5260e70cf",
+      "size": 9736368
+    },
+    {
+      "name": "rust-std.tar.xz",
+      "url": "https://static.rust-lang.org/dist/2026-11-27/rust-std-1.100.1-x86_64-pc-windows-gnullvm.tar.xz",
+      "sha256": "3bb7db0c0ccd10dd6f4c4f15929d0a0f7552e6972a3957121c3252d69369d3d7",
+      "size": 28786312
+    }
+  ],
+  "toolchain_executable_sha256": {
+    "cmake/cmake-4.5.2-windows-x86_64/bin/cmake.exe": "b361b6cd4a59fbc81066214c286e22bdef04baafb29d942aa66620d3a17c11ae",
+    "ninja/ninja.exe": "e52a7ad9538d9618c67a0bd777964e2eec8a30f68b810a2f6adce1f2daf847b8",
+    "llvm/llvm-mingw-20261215-ucrt-x86_64/bin/x86_64-w64-mingw32-clang.exe": "40c541726fcbe8ebb78f54f13c0a5303b82ce20d0b192ab18a6034444ef852ed",
+    "llvm/llvm-mingw-20261215-ucrt-x86_64/bin/x86_64-w64-mingw32-clang++.exe": "40c541726fcbe8ebb78f54f13c0a5303b82ce20d0b192ab18a6034444ef852ed",
+    "llvm/llvm-mingw-20261215-ucrt-x86_64/bin/llvm-readobj.exe": "9f6daedb71e12c3d7f460ec2f6de537dfa4eba4f788866ed9c472a815c94733e",
+    "rust/bin/rustc.exe": "c7967a10a61b74ac08641a9cada2588551fa75833f7b5ff895241ea40737044e",
+    "rust/bin/cargo.exe": "aa318a4588e2a70d455e86955ecda49bcd521f5eea946fa537fef46295f32f35"
+  },
+  "crate_cache_sha256": {
+    "aho-corasick-1.1.5.crate": "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba",
+    "bit-set-0.8.0.crate": "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3",
+    "bit-vec-0.8.0.crate": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
+    "fancy-regex-0.20.2.crate": "0a2e16b9a584b602f1e0e5e22c30ca0906786088c27500653e432d086def8b53",
+    "memchr-2.8.3.crate": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+    "regex-1.13.1.crate": "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d",
+    "regex-automata-0.4.18.crate": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2",
+    "regex-syntax-0.8.11.crate": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+  },
+  "ggml_patch_sha256": {
+    "cuda-accurate-math.patch": "63974dc0233437dd470afdce261f4e5604cfab0b55a2328a946539d21ee65a6b",
+    "cuda-bf16-matmul-precision.patch": "ad2305d0c7c8faff909d405e6921d831a532754661717b17205fcfdc578e80a3",
+    "cuda-f32-matmul-precision.patch": "4f932b3dd9b8b7f40796b4c560f8f416a5d933a34667e71328e7f63390af2770",
+    "cuda-layernorm-welford-affine.patch": "435f1d6279e1c05c551aeb7564a87883b90f827b209d21f4945da7a369099473",
+    "cuda-matmul-id-f32-input.patch": "ca437ec9ec4f81f4ddb514605724d0b51d849a074ddc83f3823f20ef726cabbb",
+    "cuda-softmax-source-order.patch": "b9ac804b8b9ac5a92865f6086f496ecdf65f9683de233129a395049c54870e7f",
+    "metal-conv1d-implicit.patch": "e256696e3e7e7f08c33a578a6e6fb38a1661a50ef18789a4a6ea3b602e5ff2d6",
+    "metal-encoder-throughput.patch": "6ffe3e5939376197c36269e337133e990c490ed3c979a61c39ecb16cf07c1bf1",
+    "metal-fusion-exact.patch": "144757dbb9f381fe9c33c96283df554287d44c3110b2bb8528c63b03d09dac28",
+    "metal-ncb-env.patch": "ed8f3964c6958c098b7afe8b67bd9014b70c1a7095016e662d95b690c220a05d",
+    "metal-rope-back-template.patch": "fd1abe97b9af6853801f9754f725411cd285f35ea806fbfa63b839a7ea88fac5",
+    "sycl-onednn-fa-memoize-fast-fail.patch": "bd23342d050c495362cfc3b92819d02845e18b5773d00b1812687ab091a0e332"
+  },
+  "gnu_compatibility_patch_sha256": "99c2de9d60e9529b8551b0747cd5bb4e7299b2b2cd8113c4c6f7f502371b110b",
+  "cargo_lock_sha256": "fa3bcf97582bcc4c05ee484d12553486ee4e9c63153b6010aa7030aa3a141e57",
+  "compiler_flags": "Clang -ffile-prefix-map for source, build, Cargo cache and toolchain roots (both slash forms); Rust --remap-path-prefix for the same roots; preserve +crt-static and original fat-LTO release profile; static PE link with deterministic timestamp suppression. Canonical labels /zonos-source, /zonos-build, /zonos-cargo, /zonos-toolchain. Offline locked Cargo, verified cached artifacts only.",
+  "source_date_epoch": "1798060000",
+  "explicit_cpu_features": [
+    "GGML_SSE42",
+    "GGML_AVX",
+    "GGML_AVX2",
+    "GGML_BMI2",
+    "GGML_FMA",
+    "GGML_F16C"
+  ],
+  "build_profile_note": "SOURCE_DATE_EPOCH changes ggml defaults; explicitly enable the six original ISA features. Rust source mapping resolves under /zonos-build/cargo-home.",
+  "cpu_architecture": "Windows x86_64 AVX2/BMI2, CPU only, existing runtime profile preserved",
+  "remap_object_repeat": {
+    "cpp": true,
+    "rust": true
+  },
+  "cpu_acceptance": {
+    "checks": {
+      "dummy_prompt": true,
+      "dummy_wav": true,
+      "tts_pcm": true,
+      "clone_pcm": true,
+      "imports": true
+    },
+    "tts_pcm_sha256": "f9842ac8e5995115888d9a07214c2b11734ff725ad5f25a9ebcfb2ab600d8f06",
+    "synthetic_clone_pcm_sha256": "f8ce8cae2203c4fdacceaf8a2a5f8f354060efa62aaeaec7055c865b4fb2e6d3",
+    "dll_imports": [
+      "advapi32.dll",
+      "api-ms-win-core-synch-l1-2-0.dll",
+      "api-ms-win-crt-convert-l1-1-0.dll",
+      "api-ms-win-crt-environment-l1-1-0.dll",
+      "api-ms-win-crt-filesystem-l1-1-0.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll",
+      "api-ms-win-crt-locale-l1-1-0.dll",
+      "api-ms-win-crt-math-l1-1-0.dll",
+      "api-ms-win-crt-multibyte-l1-1-0.dll",
+      "api-ms-win-crt-private-l1-1-0.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-time-l1-1-0.dll",
+      "api-ms-win-crt-utility-l1-1-0.dll",
+      "bcryptprimitives.dll",
+      "kernel32.dll",
+      "ntdll.dll",
+      "ws2_32.dll"
+    ]
+  },
+  "scope": "Verified one remapped full CLI build. Two-root synthetic compiler objects identical; full two-root CLI reproducibility not measured. No private build paths retained."
+}

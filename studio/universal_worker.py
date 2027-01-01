@@ -2,11 +2,49 @@
 import json,sys,time,threading
 from pathlib import Path
 
-def run(request):
+_warm={}
+
+def run(request,cache=False):
+    def stage(value):
+        if request.get('engine_status'):
+            Path(request['engine_status']).write_text(value,encoding='ascii')
+    stage('loading')
+    def load(factory):
+        started=time.perf_counter()
+        key=(kind,str(path),device,str(dtype),bool(request.get('offload')))
+        hit=cache and key in _warm
+        if not hit:
+            _warm.clear()
+            obj=factory()
+            if cache:_warm[key]=obj
+        else:obj=_warm[key]
+        if device=='cuda':torch.cuda.synchronize()
+        metrics.update(cache_hit=hit,model_load_seconds=0 if hit else time.perf_counter()-started)
+        stage('running')
+        return obj
     settings=request.get('settings',{})
     kind=request['adapter'];path=Path(request['model_path']).resolve();out=Path(request['output']);out.parent.mkdir(parents=True,exist_ok=True)
     metrics={'configuration':request.get('settings',{}),'model_path':str(path),'adapter':kind}
-    if kind=='llamacpp':
+    if kind=='piper-tts':
+        import wave,array
+        from piper import PiperVoice
+        checkpoint=path/'en/en_US/lessac/medium/en_US-lessac-medium.onnx'
+        device,dtype='cpu','ONNX'
+        voice=load(lambda:PiperVoice.load(str(checkpoint),use_cuda=False))
+        metrics.update(device=device,dtype=dtype)
+        if request.get('mode')=='load':metrics['validation']='Piper voice loaded'
+        else:
+            stage('running')
+            started=time.perf_counter()
+            with wave.open(str(out),'wb') as wav:voice.synthesize_wav(request['prompt'],wav)
+            with wave.open(str(out),'rb') as wav:
+                rate=wav.getframerate()
+                if rate!=22050 or wav.getnchannels()!=1 or wav.getsampwidth()!=2 or wav.getnframes()<1:raise ValueError('Invalid Piper waveform.')
+                seconds=wav.getnframes()/rate
+                if not any(array.array('h',wav.readframes(wav.getnframes()))):raise ValueError('The Piper waveform was silent.')
+            elapsed=time.perf_counter()-started
+            metrics.update(generation_seconds=elapsed,audio_duration_s=seconds,real_time_factor=elapsed/seconds,sample_rate=rate,channels=1)
+    elif kind=='llamacpp':
         import requests
         base=request.get('server','http://127.0.0.1:11436')
         from urllib.parse import urlparse
@@ -33,11 +71,17 @@ def run(request):
             started=time.perf_counter();values=session.run(None,tensors);metrics.update(generation_seconds=time.perf_counter()-started,providers=session.get_providers());np.savez(out,*values)
     else:
         import torch
-        if kind in {'qwen-tts','kokoro-tts','voxcpm2-tts'} and settings.get('device')=='cuda' and not torch.cuda.is_available():raise RuntimeError('CUDA was explicitly selected, but the isolated voice runtime cannot access CUDA. Repair its GPU dependencies or select CPU.')
+        if kind in {'flow-tts','xtts','voxcpm1-tts','chatterbox','parler','qwen-tts','kokoro-tts','voxcpm2-tts'} and settings.get('device')=='cuda' and not torch.cuda.is_available():raise RuntimeError('CUDA was explicitly selected, but the isolated voice runtime cannot access CUDA. Repair its GPU dependencies or select CPU.')
         device='cuda' if request.get('device','auto')!='cpu' and torch.cuda.is_available() else 'cpu'
         dtype=torch.bfloat16 if device=='cuda' and torch.cuda.is_bf16_supported() else torch.float16 if device=='cuda' else torch.float32
         metrics.update(device=device,dtype=str(dtype))
         if device=='cuda':torch.cuda.reset_peak_memory_stats()
+        if request.get('device')=='cuda' and request.get('strict_device') and device!='cuda':
+            raise RuntimeError('The selected CUDA runtime is unavailable. Choose CPU explicitly or repair the runtime.')
+        if settings.get('seed') is not None and kind=='transformers-tts':
+            import random,numpy as np
+            seed=int(settings['seed'])%2**32
+            random.seed(seed);np.random.seed(seed);torch.manual_seed(seed)
         if kind in {'transformers-tts','transformers-music','diffusers-audio'}:
             import soundfile as sf
             options={'local_files_only':True,'torch_dtype':dtype};load_only=request.get('mode')=='load'
@@ -46,11 +90,11 @@ def run(request):
                 config=AutoConfig.from_pretrained(path,local_files_only=True,trust_remote_code=False)
                 if config.model_type=='bark':
                     from transformers import BarkModel
-                    model=BarkModel.from_pretrained(path,**options).to(device);processor=AutoProcessor.from_pretrained(path,local_files_only=True,trust_remote_code=False)
+                    model,processor=load(lambda:(BarkModel.from_pretrained(path,**options).to(device),AutoProcessor.from_pretrained(path,local_files_only=True,trust_remote_code=False)))
                     if not load_only:
                         tick=time.perf_counter();audio=model.generate(**processor(request['prompt'],return_tensors='pt').to(device));rate=model.generation_config.sample_rate
                 else:
-                    model=AutoModelForTextToWaveform.from_pretrained(path,local_files_only=True,trust_remote_code=False).to(device);tokenizer=AutoTokenizer.from_pretrained(path,local_files_only=True,trust_remote_code=False)
+                    model,tokenizer=load(lambda:(AutoModelForTextToWaveform.from_pretrained(path,local_files_only=True,trust_remote_code=False).to(device),AutoTokenizer.from_pretrained(path,local_files_only=True,trust_remote_code=False)))
                     metrics['dtype']=str(next(model.parameters()).dtype)
                     if not load_only:
                         tick=time.perf_counter()
@@ -58,7 +102,7 @@ def run(request):
                         rate=model.config.sampling_rate
             elif kind=='transformers-music':
                 from transformers import AutoProcessor,MusicgenForConditionalGeneration
-                processor=AutoProcessor.from_pretrained(path,local_files_only=True);model=MusicgenForConditionalGeneration.from_pretrained(path,**options).to(device)
+                processor,model=load(lambda:(AutoProcessor.from_pretrained(path,local_files_only=True,trust_remote_code=False),MusicgenForConditionalGeneration.from_pretrained(path,**options).to(device)))
                 if not load_only:
                     if request.get('reference'):raise ValueError('This MusicGen adapter supports text-to-music. Remove the reference song, or select ACE-Step for reference audio.')
                     duration=float(request.get('settings',{}).get('duration',10))
@@ -84,9 +128,12 @@ def run(request):
                     options=dict(options,use_safetensors=True,trust_remote_code=False)
                 else:
                     raise ValueError('Unknown local Diffusers sound model.')
-                pipeline=pipeline_class.from_pretrained(path,**options)
-                if request.get('offload') and device=='cuda':pipeline.enable_model_cpu_offload()
-                else:pipeline.to(device)
+                def audio_pipeline():
+                    pipeline=pipeline_class.from_pretrained(path,**options)
+                    if request.get('offload') and device=='cuda':pipeline.enable_model_cpu_offload()
+                    else:pipeline.to(device)
+                    return pipeline
+                pipeline=load(audio_pipeline)
                 if not load_only:
                     if request.get('reference'):raise ValueError('This audio adapter supports text-to-audio. Select ACE-Step to use a reference song.')
                     settings=request.get('settings',{});duration=float(settings.get('duration',10));tick=time.perf_counter();args={'prompt':request['prompt'],'num_inference_steps':int(settings.get('steps',30))}
@@ -107,13 +154,14 @@ def run(request):
                 import numpy as np
                 audio=np.asarray(audio).squeeze()
                 if audio.ndim==2 and audio.shape[0]<=2:audio=audio.T
+                if not audio.size or not np.isfinite(audio).all():raise ValueError('Invalid waveform. No audio was exported.')
                 sf.write(out,audio,rate);seconds=len(audio)/rate;metrics.update(generation_seconds=elapsed,audio_duration_s=seconds,real_time_factor=elapsed/seconds,first_audio_seconds=elapsed,first_audio_note='Non-streaming waveform completion, excluding model loading.')
-        elif kind in {'qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts'}:
+        elif kind in {'flow-tts','xtts','voxcpm1-tts','chatterbox','parler','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts'}:
             from voice_adapters import run as run_voice
             run_voice(request,device,dtype,metrics)
+            if 'load_seconds' in metrics:metrics['model_load_seconds']=metrics['load_seconds']
         elif kind=='transformers':
             from transformers import AutoTokenizer,AutoModelForCausalLM,AutoConfig,AutoModelForImageTextToText
-            tokenizer=AutoTokenizer.from_pretrained(path,local_files_only=True,trust_remote_code=False)
             options={'torch_dtype':dtype,'local_files_only':True,'trust_remote_code':False}
             if request.get('offload') and device=='cuda':
                 available=torch.cuda.mem_get_info()[0];reserve=float(settings.get('gpu_reserve_gb',1))*1024**3
@@ -122,8 +170,12 @@ def run(request):
                 options.update(device_map='auto',max_memory={0:max(256*1024**2,int(available-reserve)),'cpu':max(256*1024**2,int(ram_budget))},offload_folder=str(out.parent/'offload'))
             config=AutoConfig.from_pretrained(path,local_files_only=True,trust_remote_code=False)
             model_class=AutoModelForImageTextToText if config.model_type=='gemma3' else AutoModelForCausalLM
-            model=model_class.from_pretrained(path,**options)
-            if 'device_map' not in options:model.to(device)
+            def text_pipeline():
+                tokenizer=AutoTokenizer.from_pretrained(path,local_files_only=True,trust_remote_code=False)
+                model=model_class.from_pretrained(path,**options)
+                if 'device_map' not in options:model.to(device)
+                return model,tokenizer
+            model,tokenizer=load(text_pipeline)
             if request.get('mode')=='load':metrics['validation']='model weights loaded'
             else:
                 inputs=tokenizer(request['prompt'],return_tensors='pt')
@@ -134,9 +186,8 @@ def run(request):
                 inputs=inputs.to(next(model.parameters()).device)
                 def sync():
                     if device=='cuda':torch.cuda.synchronize()
-                sync();start=time.perf_counter()
-                with torch.inference_mode():model(**inputs,use_cache=False)
-                sync();prefill=time.perf_counter()-start
+                # The streamer already measures first token latency. Avoid a second
+                # prompt evaluation and the full uncached vocabulary tensor.
                 class Stream:
                     def __init__(self):self.prompt=True;self.first=None
                     def put(self,tokens):
@@ -147,23 +198,85 @@ def run(request):
                 with torch.inference_mode():result=model.generate(**inputs,max_new_tokens=request.get('max_tokens',64),do_sample=False,streamer=stream)
                 sync();elapsed=time.perf_counter()-started;count=result.shape[1]-prompt_count
                 out.write_text(tokenizer.decode(result[0,prompt_count:],skip_special_tokens=True),encoding='utf-8')
-                metrics.update(generation_seconds=elapsed,generated_tokens=count,tokens_per_second=count/elapsed,time_to_first_token_s=stream.first-started if stream.first else None,prompt_tokens_per_second=prompt_count/prefill)
+                metrics.update(generation_seconds=elapsed,generated_tokens=count,tokens_per_second=count/elapsed,time_to_first_token_s=stream.first-started if stream.first else None,prompt_tokens=prompt_count)
         elif kind=='diffusers':
             from diffusers import AutoPipelineForText2Image
-            pipeline=AutoPipelineForText2Image.from_pretrained(path,torch_dtype=dtype,local_files_only=True,trust_remote_code=False)
-            if request.get('offload') and device=='cuda':pipeline.enable_model_cpu_offload()
-            else:pipeline.to(device)
-            if request.get('mode')=='load':metrics['validation']='pipeline weights loaded'
+            model=request.get('model_id')
+            control=model in {'controlnet-sd15-canny','controlnet-sd15-depth'}
+            direct=model in {'flux-1-kontext-dev','qwen-image-edit'}
+            edit=control or direct or settings.get('engine_edit') is True
+            load_only=request.get('mode')=='load'
+            if edit and not load_only and not request.get('reference'):
+                raise ValueError('Choose a source image for the selected editor.')
+            if edit and cache:raise ValueError('Reference jobs require an isolated inference process.')
+            def image_pipeline():
+                cls=AutoPipelineForText2Image
+                opts=dict(torch_dtype=dtype,local_files_only=True,use_safetensors=True)
+                folder=path
+                if control:
+                    from diffusers import ControlNetModel,StableDiffusionControlNetPipeline
+                    net=ControlNetModel.from_pretrained(path,**opts)
+                    if load_only:return net
+                    folder=Path(request['control_base'])
+                    cls=StableDiffusionControlNetPipeline
+                    opts.update(controlnet=net)
+                elif model=='flux-1-kontext-dev':
+                    from diffusers import FluxKontextPipeline as cls
+                elif model=='qwen-image-edit':
+                    from diffusers import QwenImageEditPipeline as cls
+                elif edit:
+                    from diffusers import AutoPipelineForImage2Image as cls
+                if not edit:opts.pop('use_safetensors',None)
+                pipeline=cls.from_pretrained(folder,trust_remote_code=False,**opts)
+                if request.get('offload') and device=='cuda':pipeline.enable_model_cpu_offload()
+                else:pipeline.to(device)
+                return pipeline
+            pipeline=load(image_pipeline)
+            if load_only:metrics['validation']='control weights loaded' if control else 'pipeline weights loaded'
             else:
-                settings=request.get('settings',{});width=int(settings.get('width',512));height=int(settings.get('height',512));name=str(request.get('model_name','')).lower();fast='turbo' in name or 'schnell' in name;steps=int(settings.get('steps',4 if fast else 20));started=time.perf_counter()
-                args={'prompt':request['prompt'],'width':width,'height':height,'num_inference_steps':steps,'generator':torch.Generator(device).manual_seed(int(settings.get('seed',42)))}
+                width=int(settings.get('width',512));height=int(settings.get('height',512))
+                name=str(request.get('model_name','')).lower()
+                fast='turbo' in name or 'schnell' in name
+                steps=int(settings.get('steps',4 if fast else 20))
+                args={'prompt':request['prompt'],'num_inference_steps':steps,'generator':torch.Generator(device).manual_seed(int(settings.get('seed',42)))}
                 if fast:args['guidance_scale']=0
-                image=pipeline(**args).images[0]
+                if edit:
+                    from PIL import Image,ImageOps
+                    with Image.open(request['reference'],formats=('PNG','JPEG','WEBP')) as source:
+                        if source.width*source.height>32_000_000:raise ValueError('Image exceeds the pixel limit.')
+                        rgba=ImageOps.exif_transpose(source).convert('RGBA')
+                    # Fit to multiples of 16 without cropping, stretching or turning alpha black.
+                    limit=512 if control else 1024
+                    scale=min(limit/max(rgba.size),max(1,256/max(rgba.size)))
+                    size=tuple(max(1,round(x*scale)) for x in rgba.size)
+                    width,height=[max(64,(x+15)//16*16) for x in size]
+                    photo=Image.new('RGB',(width,height),'black' if control else '#e6e6e6')
+                    rgba=rgba.resize(size,Image.Resampling.LANCZOS)
+                    photo.paste(rgba,((width-size[0])//2,(height-size[1])//2),rgba)
+                    if control:
+                        # Already prepared edge or depth map, never infer depth by grayscaling a photograph.
+                        channels=photo.split()
+                        if any(ch.tobytes()!=channels[0].tobytes() for ch in channels[1:]):
+                            raise ValueError('Supply a grayscale control map for this model.')
+                    args['image']=photo
+                    if model=='qwen-image-edit':args.update(negative_prompt=' ',true_cfg_scale=4.0)
+                    elif not control and not direct:args['strength']=0.65
+                    metrics['conditioning']='control map' if control else 'reference image'
+                args.update(width=width,height=height)
+                started=time.perf_counter()
+                with torch.inference_mode():image=pipeline(**args).images[0]
                 if device=='cuda':torch.cuda.synchronize()
-                elapsed=time.perf_counter()-started;image.save(out)
-                metrics.update(seconds_per_image=elapsed,generation_seconds=elapsed,resolution=[width,height],steps=steps)
+                elapsed=time.perf_counter()-started
+                if not image or not image.width or not image.height:raise ValueError('The image pipeline returned no result.')
+                image.save(out)
+                metrics.update(seconds_per_image=elapsed,generation_seconds=elapsed,resolution=list(image.size),steps=steps)
         else:raise ValueError('No task-specific adapter is registered for '+kind)
         if device=='cuda':metrics['peak_allocated_vram_gb']=torch.cuda.max_memory_allocated()/1024**3
+    try:
+        import psutil
+        peak=getattr(psutil.Process().memory_info(),'peak_wset',None)
+        if peak:metrics['process_peak_rss_bytes']=peak
+    except (ImportError,OSError):pass
     Path(request['metrics']).write_text(json.dumps(metrics,indent=2),encoding='utf-8')
 
 if __name__=='__main__':run(json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')))

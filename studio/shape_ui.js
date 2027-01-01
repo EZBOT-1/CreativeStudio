@@ -6,6 +6,16 @@
   return b;
  }
  const names={cas4:'Code Any Shape 4B',blip512:'BLIP-3D 512',blip1024:'BLIP-3D 1024'};
+ // The backend distinguishes core weights, complete decoder/runtime files and
+ // hardware compatibility. These are readiness indications, not new GPU proofs.
+ window.shapeModelAdmission=m=>{
+  if(m?.hardware_ready===false)return {ready:false,setup:false,blocked:true,reason:m.hardware_message||'Unsupported GPU'};
+  if(m?.source_archive_ready===false)return {ready:false,setup:false,blocked:true,reason:m.source_archive_message||'Verify the exact optional BLIP source archive.'};
+  if(m?.decoder_ready===false)return {ready:false,setup:true,blocked:false,reason:'BLIP decoder files missing or incomplete. Install or verify to reuse existing local files.'};
+  if(!m||m.weights!==true||m.runtime_ready!==true)return {ready:false,setup:true,blocked:false,reason:'Install or verify the model and its runtime.'};
+  return {ready:true,setup:false,blocked:false,reason:''};
+ };
+
  function field(parent,name,value){
   const l=item('label',name),input=item('input');input.type='number';input.value=value;l.style.cssText='display:grid;gap:6px;min-width:0;font-size:13px';input.style.width='100%';l.append(input);parent.append(l);return input;
  }
@@ -24,9 +34,10 @@
    row.style.cssText='border:1px solid #354157;border-radius:calc(12px * var(--studio-round-scale,1));padding:16px';
    row.append(item('strong',m.name),item('p',cas?'Apache 2.0 · BF16 · Blender requires sandboxed GeoFunc in Ubuntu.':'CC BY-NC 4.0 · Non-commercial only. Experimental Windows CUDA support via the PixelArtistry runtime.'),
     item('p',(m.weights?'Core files present':'Core files incomplete')+' · '+m.size+' GB on disk · '+(m.mesh_verified?'Mesh generated':'Mesh unverified')),
+    item('p',m.hardware_ready===false?(m.hardware_message||'Unsupported GPU'):m.source_archive_ready===false?(m.source_archive_message||'Optional BLIP source archive required'):m.decoder_ready===false?'Decoder files missing or incomplete: verify or reuse existing local files.':!m.runtime_ready?'Runtime setup required':cas&&!m.sandbox_ready?'Source generation only: sandbox setup required.':'Runtime files present'),
     button(cas?'Install or verify · 9.1 GB + runtime':'Install or verify BLIP for Windows',async()=>{
-     if(confirm(cas?'Install the isolated CUDA runtime and verify model files?':'Download shared research weights and encoders? Allow 32 GB for weights plus the shared PixelArtistry CUDA runtime if missing.'))alert(await pywebview.api.shape_action(id,'install'));
-    }));box.append(row);
+     if(confirm(cas?'Install the isolated CUDA runtime and verify model files?':'Verify or reuse existing local research weights, then download only missing model files and runtime dependencies? A fresh complete installation can need up to 32 GB plus the shared PixelArtistry CUDA runtime.'))alert(await pywebview.api.shape_action(id,'install'));
+    }));if(m.hardware_ready===false)row.lastElementChild.disabled=true;box.append(row);
   }
   box.append(button('Install WSL 2 and Ubuntu',async()=>{if(confirm('Request Windows administrator approval to install WSL and Ubuntu 24.04? Windows may require a restart.'))alert(await pywebview.api.shape_wsl_setup())}),item('p','Blender needs WSL 2, Ubuntu 24.04, Python 3.12 with venv and a non-root account.'),
    button('Set up GeoFunc and Blender in Ubuntu',async()=>{if(confirm('Download Blender 5.0.1 and GeoFunc into your Ubuntu home folder?'))alert(await pywebview.api.shape_action('cas4','sandbox'))}));
@@ -68,7 +79,10 @@
    description.textContent=cas?'Image → GeoFunc source. Mesh generation needs a sandboxed Blender runtime.':'Non-commercial · Windows CUDA preview. Use a transparent image or a text prompt.';
   };
   panel.hasText=()=>!body.hidden&&!text.hidden&&!!text.value.trim();
-  panel.start=(id,options)=>{
+  panel.start=async(id,options)=>{
+   const status=await pywebview.api.shape_info();
+   const admission=window.shapeModelAdmission(status?.[id]);
+   if(!admission.ready)return admission.reason;
    if(id!=='cas4'&&!confirm('BLIP-3D weights are non-commercial only. Continue for non-commercial use?'))return 'Canceled.';
    return pywebview.api.shape_action(id,'generate',{...options,shape_text:panel.hasText()?text.value.trim():'',shape_seed:seed.value,shape_tokens:tokens.value,shape_geometry:id==='blip1024'&&geometry.checked});
   };

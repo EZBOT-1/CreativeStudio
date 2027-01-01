@@ -46,10 +46,19 @@ def read_attachment(name,stream,size,path=None):
             if source.width * source.height > 80_000_000:
                 raise ValueError('Choose an image up to 80 megapixels.')
             source.draft('RGB',(768,768))
-            picture=ImageOps.exif_transpose(source).convert('RGB')
+            oriented=ImageOps.exif_transpose(source)
+            # Preserve real transparency for downstream local image editing and fixed native 3D routes.
+            # Same bounded preview dimensions; opaque images keep the existing compact JPEG.
+            rgba=oriented.convert('RGBA') if 'A' in oriented.getbands() or 'transparency' in oriented.info else None
+            transparent=rgba is not None and rgba.getchannel('A').getextrema()[0]<255
+            picture=rgba if transparent else oriented.convert('RGB')
             picture.thumbnail((768,768))
             preview=io.BytesIO()
-            picture.save(preview,format='JPEG',quality=83)
+            if transparent:
+                picture.save(preview,format='PNG')
+                minimum,maximum=picture.getchannel('A').getextrema()
+                row.update(image_mime='image/png',foreground_alpha=minimum<255 and maximum>204)
+            else:picture.save(preview,format='JPEG',quality=83)
         row.update(kind='image',content=base64.b64encode(preview.getvalue()).decode('ascii'))
     elif suffix in VIDEO_TYPES or suffix in AUDIO_TYPES:
         row['kind']='video' if suffix in VIDEO_TYPES else 'audio'
@@ -115,7 +124,14 @@ def office_excerpt(stream,suffix):
         return '\n\n'.join(parts)[:12000]
 
 
+def image_mime(row):
+    # Older persisted attachments did not record a MIME field; they are JPEG.
+    return 'image/png' if row.get('image_mime')=='image/png' else 'image/jpeg'
+
+def image_suffix(row):
+    return '.png' if image_mime(row)=='image/png' else '.jpg'
+
 def metadata(row, preview=False):
     summary={key:value for key,value in row.items() if key not in {'content','source_path'}}
-    if preview and row['kind']=='image':summary['preview']='data:image/jpeg;base64,'+row['content']
+    if preview and row['kind']=='image':summary['preview']='data:'+image_mime(row)+';base64,'+row['content']
     return summary

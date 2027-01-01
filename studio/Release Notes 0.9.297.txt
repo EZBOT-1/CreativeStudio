@@ -1,0 +1,9 @@
+Creative Studio 0.9.297 - Private engine development preview
+
+- Added an explicit Native Direct3D 1.1 512 INT8 geometry refinement worker using existing reviewed local compute libraries without an HTTP server. Automatic and External keep the established ComfyUI workflow.
+- Improved native BiRefNet foreground mask precision and reduced measured GPU allocation; preserved existing RGB and transparency on both routes. Automatic remains on the established external path until speed advantage is demonstrated.
+- Unified 3D Studio and refinement model hardware/runtime readiness; prevent incorrect GPU selection and report missing sandbox support clearly.
+- Verified native BLIP-3D 512 text-to-3D and Direct3D 1.1 refinement on a single NVIDIA Windows development machine. Other GPU families, models and clean installs need further testing.
+- Existing ComfyUI workflows and backend integrations remain available.
+
+Private preview only. Not a completed full engine migration.

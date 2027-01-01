@@ -250,11 +250,17 @@ class Setup:
         if links:args+=['--find-links',links]
         self.command(args)
     def source(self,name,dest):
-        archive=self.app/'assets'/('source-'+name+'.zip')
+        from io import BytesIO
+        from runtime_source_archive import read_archive
         manifest=json.loads((self.app/'assets/runtime-packages.json').read_text())
-        if hashlib.sha256(archive.read_bytes()).hexdigest()!=manifest[archive.name]:raise RuntimeError('Packaged source checksum mismatch')
-        self.unzip(archive,dest)
+        from runtime_source_archive import PINS
+        filename='source-'+name+'.zip'
+        if filename not in PINS or manifest.get(filename)!=PINS[filename][1]:raise RuntimeError('Optional source archive manifest mismatch')
+        self.unzip(BytesIO(read_archive(self.app,filename,self.check)),dest)
     def voice(self,breeze=False):
+        if breeze and not (self.root/'breeze-tts-main/infer.py').is_file():
+            from runtime_source_archive import archive
+            archive(self.app,'source-breeze.zip',self.check)
         legacy=self.root/'Chatterbox/runtime2/python.exe';modern=self.root/'Runtimes/voice/Scripts/python.exe'
         py=self.python(self.root/'Runtimes/voice')
         ready=py.parent.parent/'ready.json'

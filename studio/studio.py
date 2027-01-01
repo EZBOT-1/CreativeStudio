@@ -39,10 +39,13 @@ from hardware import HardwareMonitor
 
 
 gpu_tasks=GPUQueue()
+gpu_tasks.app=APP_DIR
+from engine_policy import declare as engine_job, matte_plan, combine as engine_chain, mesh_route
 
 
 
 hardware=HardwareMonitor(APP_DIR)
+gpu_tasks.hardware=hardware
 
 
 
@@ -1228,6 +1231,10 @@ _dub_assets={}
 
 
 class Api(TrainingStudioApi):
+    def engine_v1(self,operation,payload=None):
+        from creative_engine import dispatch
+        return dispatch(self,operation,payload)
+
 
 
 
@@ -1954,7 +1961,7 @@ class Api(TrainingStudioApi):
 
 
 
-        from supratex_windows import runtime, setup_plan
+        from supratex_windows import runtime, setup_plan,supra_gpu
 
 
 
@@ -1962,7 +1969,9 @@ class Api(TrainingStudioApi):
 
 
 
-        return {'connected':connected,'can_install':include_setup and (connected or not setup_plan(APP_DIR)['block_reason'])}
+        try:supra_gpu(APP_DIR);hardware_ready=True;message=''
+        except ValueError as exc:hardware_ready=False;message=str(exc)
+        return {'connected':connected,'ready':connected and hardware_ready,'hardware_ready':hardware_ready,'message':message,'can_install':include_setup and hardware_ready and (connected or not setup_plan(APP_DIR)['block_reason'])}
 
 
 
@@ -2128,7 +2137,8 @@ class Api(TrainingStudioApi):
 
             raise ValueError('Wait for the current setup or refinement.')
 
-        from direct3d11_service import status,refine
+        from direct3d11_service import status,refine,refinement_route
+        route=refinement_route(APP_DIR)
 
         if not status(APP_DIR)['ready']:
 
@@ -2154,11 +2164,11 @@ class Api(TrainingStudioApi):
 
             from dashboard_outputs import invalidate
 
-            result=refine(APP_DIR,Path(proxy),reference,state,event)
+            result=refine(APP_DIR,Path(proxy),reference,state,event,route=route)
 
             if event.is_set():raise Cancelled()
 
-            record(result,'Direct3D-V3 1.1 native 512 INT8',app=APP_DIR,reference=reference)
+            record(result,'Direct3D-V3 1.1 512 INT8 ('+route+')',app=APP_DIR,reference=reference)
 
             from direct3d11_native import validate_proxy_glb
 
@@ -2176,6 +2186,7 @@ class Api(TrainingStudioApi):
 
         self.model_edit_refining=state;self.model_edit_refine_event=event;self.model_edit_refine_key=key
 
+        engine_job(state,route,'Direct3D 1.1 512 INT8')
         gpu_tasks.submit(key,'Direct3D 1.1 geometry refinement',task,state,event,resource='isolated-gpu')
 
         return 'Added to Tasks.'
@@ -2322,6 +2333,7 @@ class Api(TrainingStudioApi):
 
 
 
+            engine_job(state,'external','Direct3D V3')
             gpu_tasks.submit(key,'Direct3D V3 refinement',task,state,event)
 
 
@@ -2814,11 +2826,19 @@ class Api(TrainingStudioApi):
 
 
 
-    def custom_backend_create(self,name,kind,mode,port):return self._custom_backends().create(name,kind,mode,port)
+    def custom_backend_create(self,name,kind,mode,port):
+        result=self._custom_backends().create(name,kind,mode,port)
+        if kind=="comfyui":self._model_inventory().refresh()
+        return result
 
 
 
     def custom_backend_test(self,ident):return self._custom_backends().test(ident)
+
+    def custom_backend_remove_connection(self,ident,approved=False):
+        result=self._custom_backends().remove_connection(ident,approved)
+        self._model_inventory().refresh()
+        return result
 
 
 
@@ -3605,7 +3625,13 @@ class Api(TrainingStudioApi):
 
 
 
-        result = status(APP_DIR, hardware.snapshot())
+        snapshot=hardware.snapshot()
+        result = status(APP_DIR, snapshot)
+        from hi3d_native_service import native_mode,status as native_status
+        if native_mode(APP_DIR):
+            from hi3d_refinement import refinement_settings
+            native=native_status(APP_DIR,refinement_settings(APP_DIR)['resolution'],snapshot)
+            result.update(native_ready=native['ready'],native_message=native['message'],native_hardware_ready=native['hardware_ready'])
 
 
 
@@ -3626,6 +3652,8 @@ class Api(TrainingStudioApi):
 
 
         if values is not None and validate_refinement(values)['resolution'] > 512:
+            from hi3d_native_service import native_mode
+            if native_mode(APP_DIR):raise ValueError('Hi3D Native supports 512 only. Choose Automatic or External for higher resolution.')
 
 
 
@@ -4049,6 +4077,9 @@ class Api(TrainingStudioApi):
 
 
     def media_transcribe(self, ident='faster-whisper-turbo'):
+        return self._media_from_result(ident,getattr(self,'media_recordings',{}).get(ident))
+
+    def _media_from_result(self,ident,source):
 
 
 
@@ -4076,7 +4107,7 @@ class Api(TrainingStudioApi):
 
 
 
-        source = getattr(self, 'media_recordings', {}).get(ident)
+
 
 
 
@@ -4096,7 +4127,7 @@ class Api(TrainingStudioApi):
 
 
 
-        state, event = {'model_id':ident}, threading.Event()
+        state, event = {'model_id':ident,'engine_model':ident,'engine_route':'native'}, threading.Event()
 
 
 
@@ -4160,11 +4191,20 @@ class Api(TrainingStudioApi):
 
 
 
-            result = run_job([runtime_python(root, adapter_for(entry).id), APP_DIR/worker,
-
-
-
-                              weights, source, output], event,env={**os.environ,**placement})
+            media_args=[runtime_python(root, adapter_for(entry).id), APP_DIR/worker,weights, source, output]
+            if ident=='rife-422':
+                progress_file=folder/'interpolation.json'
+                def report_frames():
+                    try:count=int(progress_file.read_text(encoding='ascii'))
+                    except (OSError,ValueError):return
+                    state.update(message=f'Interpolated {count} frames',generation_stage='Interpolating video')
+                result=run_job([*media_args,progress_file],event,env={**os.environ,**placement},on_poll=report_frames)
+                if result.returncode==0:
+                    import json as _metrics_json
+                    state['metrics']=_metrics_json.loads(progress_file.read_text(encoding='ascii'))
+                    progress_file.unlink(missing_ok=True)
+            else:
+                result=run_job(media_args,event,env={**os.environ,**placement})
 
 
 
@@ -4911,6 +4951,18 @@ class Api(TrainingStudioApi):
 
 
     def _image_edit(self,model,prompt,reference,settings=None):
+        if isinstance(model,str) and model.startswith('engine-edit:'):
+            from engine_models import editors
+            catalog=self._catalog()
+            if model not in {row['id'] for row in editors(catalog.list()) if row['installed']}:
+                raise ValueError('Verify the selected image editor in Manage Models.')
+            state=section_states['image']
+            if state['running']:return 'This section already has a running or queued request.'
+            opts=settings or {}
+            values={'engine_edit':True}
+            if str(opts.get('seed','')).isdigit():values['seed']=int(opts['seed'])%(2**32)
+            return catalog.generate(model.split(':',1)[1],prompt,opts.get('preset','Balanced'),bool(opts.get('offload')),str(reference),state,settings=values)
+
 
 
 
@@ -4978,10 +5030,10 @@ class Api(TrainingStudioApi):
 
 
 
-        for entry in catalog.list():
-
-
-
+        from engine_models import editors
+        available=catalog.list()
+        rows.update({row['id']:row for row in editors(available)})
+        for entry in available:
             ident=entry.get('legacy_id')
 
 
@@ -5082,7 +5134,9 @@ class Api(TrainingStudioApi):
 
 
 
-        return [row for row in self.installed_models('Images') if row['id'] in supported]
+        from engine_models import editors
+        return ([row for row in self.installed_models('Images') if row['id'] in supported]+
+                [row for row in editors(self._catalog().list()) if row['installed']])
 
 
 
@@ -5442,11 +5496,12 @@ class Api(TrainingStudioApi):
 
 
 
-                            ready_engine(8188,'three',event=event)
-
-
-
-                            output=remove_background(base,original,job,event)
+                            if direct_mask:
+                                from engine_matte import remove
+                                output=remove(APP_DIR,root,original,job,event)
+                            else:
+                                ready_engine(8188,'three',event=event)
+                                output=remove_background(base,original,job,event)
 
 
 
@@ -5498,10 +5553,10 @@ class Api(TrainingStudioApi):
 
 
 
+                    direct_mask=False
                     def start():
-
-
-
+                        nonlocal direct_mask
+                        direct_mask=action=='background' and matte_plan(job,APP_DIR)
                         gpu_tasks.submit('image',description,run,job,event,resource='gpu' if action=='background' else 'cpu')
 
 
@@ -8003,7 +8058,8 @@ class Api(TrainingStudioApi):
 
 
 
-    def custom_workflow_start(self,ident,nodes,edges):return self._custom_workflows().start(ident,nodes,edges)
+    def custom_workflow_start(self,ident,nodes,edges,blip_permission=False):
+        return self._custom_workflows().start(ident,nodes,edges,blip_permission=blip_permission)
 
 
 
@@ -8084,6 +8140,10 @@ class Api(TrainingStudioApi):
 
 
         finishing={'use_hi3d':models.get('use_hi3d') is True}
+        if models.get('engine_preset'):finishing['preset']=models['engine_preset']
+        if models.get('mesh') in ('blip512','blip1024'):
+            if not models.get('_approved_blip_run'):raise ValueError('Confirm BLIP use from the workflow canvas.')
+            finishing['noncommercial_confirmed']=True
 
 
 
@@ -8155,7 +8215,7 @@ class Api(TrainingStudioApi):
 
 
 
-                                                texture_options=finishing if kind=='text-to-3d' else None)
+                                                texture_options=finishing if kind in ('image','text-to-3d') else None)
 
 
 
@@ -9429,10 +9489,15 @@ class Api(TrainingStudioApi):
 
 
 
-            rows.append({'id':ident,'name':model['name'],'group':group})
+            rows.append({'id':ident,'name':model['name'],'group':group,
+                         **({'image_to_3d_only':True} if model.get('image_to_3d_only') is True else {})})
 
 
 
+        from shape_engine import native_shapes
+        for item in native_shapes(APP_DIR):
+            if item['output']=='glb' and not any(r['id']==item['id'] for r in rows):
+                rows.append(dict(item,group='High quality',name=item['name']+' · Non-commercial'))
         return rows
 
 
@@ -9569,7 +9634,7 @@ class Api(TrainingStudioApi):
 
 
 
-        elif action=='text-to-3d':meshes=[row for row in self._chat_mesh_choices(catalog_rows) if row['id']!='flat-cutout']
+        elif action=='text-to-3d':meshes=[row for row in self._chat_mesh_choices(catalog_rows) if not row.get('image_to_3d_only') and row['id'] not in ('flat-cutout','blip512','blip1024')]
 
 
 
@@ -9850,6 +9915,10 @@ class Api(TrainingStudioApi):
 
 
 
+                if model in ('blip512','blip1024'):
+                    if mesh_model!=model or config.get('noncommercial_confirmed') is not True:
+                        raise ValueError('Select the exact BLIP-3D model and confirm non-commercial use for this generation.')
+                    mesh_settings.update(noncommercial_confirmed=True,shape_geometry=config.get('shape_geometry') is True)
                 if model!='flat-cutout' and any(mesh_settings.get(key) for key in ('use_hi3d','use_ultratex','use_supratex')):
 
 
@@ -9918,7 +9987,10 @@ class Api(TrainingStudioApi):
 
 
 
-                    source=APP_DIR/'generated/inputs'/('chat-'+uuid.uuid4().hex+'.jpg')
+                    from chat_attachments import image_suffix, image_mime
+                    if model=='trellis-native-512' and (image_mime(item)!='image/png' or item.get('foreground_alpha') is not True):
+                        raise ValueError('Native TRELLIS.2 requires a transparent foreground image. Remove its background first, or choose External.')
+                    source=APP_DIR/'generated/inputs'/('chat-'+uuid.uuid4().hex+image_suffix(item))
 
 
 
@@ -10063,7 +10135,8 @@ class Api(TrainingStudioApi):
 
 
 
-                            reference_path=APP_DIR/'generated/inputs'/('chat-video-'+uuid.uuid4().hex+'.jpg')
+                            from chat_attachments import image_suffix
+                            reference_path=APP_DIR/'generated/inputs'/('chat-video-'+uuid.uuid4().hex+image_suffix(item))
 
 
 
@@ -11125,6 +11198,61 @@ class Api(TrainingStudioApi):
 
 
 
+    def _model_inventory(self):
+        if not hasattr(self,'connected_model_inventory'):
+            with service_start_lock:
+                if not hasattr(self,'connected_model_inventory'):
+                    from connected_model_inventory import Inventory
+                    self.connected_model_inventory=Inventory(APP_DIR,lambda:self._custom_backends().rows())
+        return self.connected_model_inventory
+
+    def connected_model_inventory_status(self):
+        return self._model_inventory().snapshot()
+
+    def connected_model_inventory_refresh(self,verify=False):
+        return self._model_inventory().refresh(manual=verify is True)
+
+    def connected_model_inventory_cancel(self):
+        return self._model_inventory().cancel()
+
+    def pixal_wangp_status(self):
+        from pixal_wangp_service import status
+        return status(APP_DIR,hardware=hardware.snapshot())
+
+    def _pixal_verification(self):
+        if not hasattr(self,'_pixal_verification_session'):
+            with service_start_lock:
+                if not hasattr(self,'_pixal_verification_session'):
+                    from pixal_wangp_service import Verification
+                    self._pixal_verification_session=Verification(APP_DIR)
+        return self._pixal_verification_session
+
+    def pixal_wangp_verify(self):
+        from pixal_wangp_service import verify_files
+        return self._pixal_verification().change(lambda:verify_files(APP_DIR))
+
+    def pixal_wangp_verify_start(self):
+        return self._pixal_verification().start()
+
+    def pixal_wangp_verify_status(self):
+        return self._pixal_verification().snapshot()
+
+    def pixal_wangp_verify_cancel(self,job_id):
+        return self._pixal_verification().cancel(job_id)
+
+
+    def pixal_wangp_choose_folder(self):
+        from pixal_wangp_service import choose_folder
+        selected=webview.windows[0].create_file_dialog(webview.FileDialog.FOLDER)
+        if not selected:return None
+        return self._pixal_verification().change(lambda:choose_folder(APP_DIR,selected[0] if isinstance(selected,(list,tuple)) else selected))
+
+    def pixal_wangp_disconnect(self,approved=False):
+        if approved is not True:raise PermissionError('Confirm forgetting the standalone Pixal3D checkpoint folder. Existing files are kept.')
+        from pixal_wangp_service import clear_folder
+        self._pixal_verification().change(lambda:clear_folder(APP_DIR))
+        return self.pixal_wangp_status()
+
     def external_model_sources(self):
         from external_model_sources import rows
         return rows(APP_DIR)
@@ -11133,12 +11261,15 @@ class Api(TrainingStudioApi):
         from external_model_sources import add
         selected=webview.windows[0].create_file_dialog(webview.FileDialog.FOLDER)
         if not selected:return None
-        return add(APP_DIR,selected[0] if isinstance(selected,(list,tuple)) else selected,kind)
+        row=add(APP_DIR,selected[0] if isinstance(selected,(list,tuple)) else selected,kind)
+        self._model_inventory().refresh()
+        return row
 
     def external_model_source_remove(self,ident,approved=False):
         if approved is not True:raise PermissionError('Confirm disconnecting the source. Existing files are kept.')
         from external_model_sources import remove
         remove(APP_DIR,ident)
+        self._model_inventory().refresh()
         return self.external_model_sources()
 
     def external_model_source_scan(self):
@@ -11997,6 +12128,7 @@ class Api(TrainingStudioApi):
 
 
 
+        settings['use_gameasset_tex']=options.get('use_gameasset_tex') is True
         settings['use_supratex']=options.get('use_supratex') is True
         settings['use_paint']=options.get('use_paint') is True
         settings['paint_terms']=options.get('paint_terms') is True
@@ -12019,7 +12151,7 @@ class Api(TrainingStudioApi):
 
 
 
-            raise ValueError('Choose Hi3D, UltraTex, SUPRA-Tex, or Paint 2.1.')
+            raise ValueError('Choose Hi3D, UltraTex, GameAsset-Tex, SUPRA-Tex, or Paint 2.1.')
 
 
 
@@ -12071,6 +12203,7 @@ class Api(TrainingStudioApi):
 
 
 
+        if settings['use_gameasset_tex']:label=('Hi3D then ' if hi3d else '')+'GameAsset-Tex 4B'
         if settings['use_paint']:label='Hunyuan3D Paint 2.1'
         state = {'pipeline_units': extra_stages(settings),
 
@@ -12136,6 +12269,7 @@ class Api(TrainingStudioApi):
 
 
 
+            engine_job(state,mesh_route(None,settings,APP_DIR),label)
             gpu_tasks.submit(key, label+' · '+mesh.stem, task, state, event)
 
 
@@ -14633,207 +14767,63 @@ class Api(TrainingStudioApi):
 
 
 
-        self.settings_pending_uninstall=None
+        from trellis_persistent_service import begin_model_change
+        with catalog.queue.condition:
+            if catalog.queue.active is not None or any(r['status'] in {'running','queued'} for r in catalog.queue.records):raise ValueError('Wait for active tasks to finish before uninstalling.')
+            with begin_model_change(APP_DIR,exclusive=True):
+                self.settings_pending_uninstall=None
 
 
 
-        removed,errors=[],[]
+                removed,errors=[],[]
 
 
 
-        with service_start_lock:
+                with service_start_lock:
 
 
 
-            active=self._settings_runtime_processes(backends)
+                    active=self._settings_runtime_processes(backends)
 
 
 
-            import psutil
+                    import psutil
 
 
 
-            owned_pids={process.pid for _,process in active}
+                    owned_pids={process.pid for _,process in active}
 
 
 
-            for _,process in active:
+                    for _,process in active:
 
 
 
-                try:
+                        try:
 
 
 
-                    owned_pids.update(child.pid for child in psutil.Process(process.pid).children(recursive=True))
+                            owned_pids.update(child.pid for child in psutil.Process(process.pid).children(recursive=True))
 
 
 
-                except (psutil.NoSuchProcess,psutil.AccessDenied):
+                        except (psutil.NoSuchProcess,psutil.AccessDenied):
 
 
 
-                    continue
+                            continue
 
 
 
-            for row in backends:
+                    for row in backends:
 
 
 
-                if _in_use(Path(row['id']),ignored_pids=owned_pids):
+                        if _in_use(Path(row['id']),ignored_pids=owned_pids):
 
 
 
-                    raise ValueError(row['name']+' is open outside this app. Close that process before uninstalling.')
-
-
-
-            for port,process in active:
-
-
-
-                if port!=11435:
-
-
-
-                    stop_process(process)
-
-
-
-                    process.wait(timeout=15)
-
-
-
-            catalog_ids={row['id'] for row in entries if row['kind']=='model'}
-
-
-
-            failed=set()
-
-
-
-            for row in entries:
-
-
-
-                ident=row['id']
-
-
-
-                try:
-
-
-
-                    if row['kind']=='model':
-
-
-
-                        if ident=='hi3d-1.0':
-
-
-
-                            self._settings_remove_hi3d_weights()
-
-
-
-                        elif ident=='supratex':
-
-
-
-                            from settings_model_removal import supratex_files
-
-
-
-                            from supratex_windows import runtime as supra_runtime
-
-
-
-                            connection=supra_runtime(APP_DIR)
-
-
-
-                            if connection:
-
-
-
-                                for file in supratex_files(root,connection[0]):
-
-
-
-                                    file.unlink(missing_ok=True)
-
-
-
-                        else:
-
-
-
-                            fresh=catalog.uninstall_plan(ident,removing=catalog_ids)
-
-
-
-                            catalog.uninstall(fresh['id'],True)
-
-
-
-                    elif row['kind']=='ollama':
-
-
-
-                        with requests.Session() as client:
-
-
-
-                            client.trust_env=False
-
-
-
-                            reply=client.delete(OLLAMA+'delete',json={'model':ident},timeout=20)
-
-
-
-                            reply.raise_for_status()
-
-
-
-                    else:
-
-
-
-                        continue
-
-
-
-                    removed.append(row['name'])
-
-
-
-                except (ValueError,OSError,RuntimeError,requests.RequestException) as error:
-
-
-
-                    failed.add((row['kind'],ident))
-
-
-
-                    errors.append(row['name']+' — '+str(error))
-
-
-
-            for row in backends:
-
-
-
-                try:
-
-
-
-                    if failed.intersection(tuple(dep) for dep in row['dependent_keys']):
-
-
-
-                        raise ValueError('A dependent model could not be uninstalled.')
+                            raise ValueError(row['name']+' is open outside this app. Close that process before uninstalling.')
 
 
 
@@ -14841,7 +14831,7 @@ class Api(TrainingStudioApi):
 
 
 
-                        if port==11435 and Path(row['id'])==root/'Ollama':
+                        if port!=11435:
 
 
 
@@ -14853,31 +14843,179 @@ class Api(TrainingStudioApi):
 
 
 
-                    uninstall_selected_runtime(APP_DIR,row['id'])
+                    catalog_ids={row['id'] for row in entries if row['kind']=='model'}
 
 
 
-                    removed.append(row['name'])
+                    failed=set()
 
 
 
-                except (ValueError,OSError,RuntimeError,subprocess.TimeoutExpired) as error:
+                    for row in entries:
 
 
 
-                    errors.append(row['name']+' — '+str(error))
+                        ident=row['id']
 
 
 
-        if backends:
+                        try:
 
 
 
-            self.backend_inventory(True)
+                            if row['kind']=='model':
 
 
 
-        return {'removed':removed,'errors':errors}
+                                if ident=='hi3d-1.0':
+
+
+
+                                    self._settings_remove_hi3d_weights()
+
+
+
+                                elif ident=='supratex':
+
+
+
+                                    from settings_model_removal import supratex_files
+
+
+
+                                    from supratex_windows import runtime as supra_runtime
+
+
+
+                                    connection=supra_runtime(APP_DIR)
+
+
+
+                                    if connection:
+
+
+
+                                        for file in supratex_files(root,connection[0]):
+
+
+
+                                            file.unlink(missing_ok=True)
+
+
+
+                                else:
+
+
+
+                                    fresh=catalog.uninstall_plan(ident,removing=catalog_ids)
+
+
+
+                                    catalog.uninstall(fresh['id'],True)
+
+
+
+                            elif row['kind']=='ollama':
+
+
+
+                                with requests.Session() as client:
+
+
+
+                                    client.trust_env=False
+
+
+
+                                    reply=client.delete(OLLAMA+'delete',json={'model':ident},timeout=20)
+
+
+
+                                    reply.raise_for_status()
+
+
+
+                            else:
+
+
+
+                                continue
+
+
+
+                            removed.append(row['name'])
+
+
+
+                        except (ValueError,OSError,RuntimeError,requests.RequestException) as error:
+
+
+
+                            failed.add((row['kind'],ident))
+
+
+
+                            errors.append(row['name']+' — '+str(error))
+
+
+
+                    for row in backends:
+
+
+
+                        try:
+
+
+
+                            if failed.intersection(tuple(dep) for dep in row['dependent_keys']):
+
+
+
+                                raise ValueError('A dependent model could not be uninstalled.')
+
+
+
+                            for port,process in active:
+
+
+
+                                if port==11435 and Path(row['id'])==root/'Ollama':
+
+
+
+                                    stop_process(process)
+
+
+
+                                    process.wait(timeout=15)
+
+
+
+                            uninstall_selected_runtime(APP_DIR,row['id'])
+
+
+
+                            removed.append(row['name'])
+
+
+
+                        except (ValueError,OSError,RuntimeError,subprocess.TimeoutExpired) as error:
+
+
+
+                            errors.append(row['name']+' — '+str(error))
+
+
+
+                if backends:
+
+
+
+                    self.backend_inventory(True)
+
+
+
+                return {'removed':removed,'errors':errors}
 
 
 
@@ -15050,39 +15188,8 @@ class Api(TrainingStudioApi):
 
 
     def shape_info(self):
-
-
-
-        from shape_engine import NAMES,folder
-
-
-
-        data={}
-
-
-
-        for key,name in NAMES.items():
-
-
-
-            p=folder(APP_DIR,key)
-
-
-
-            weights=[p/'model.safetensors'] if key=='cas4' else [p/n/'model.safetensors' for n in (['ss_ema','shape_ema','tex_ema'] if key=='blip512' else ['ss_ema','shape_ema','shape_1024_ema','tex_1024_ema'])]
-
-
-
-            data[key]=dict(name=name,mesh_verified=(p/(key+'.mesh-ok')).is_file(),weights=all(w.is_file() for w in weights),size=round(sum(w.stat().st_size for w in weights if w.is_file())/1e9,2))
-
-
-
-        return data
-
-
-
-
-
+        from shape_engine import shape_status
+        return shape_status(APP_DIR)
 
 
     def shape_code(self,code=None):
@@ -15313,6 +15420,7 @@ class Api(TrainingStudioApi):
 
 
 
+        if action in ('generate','rebuild'):engine_job(job,mesh_route('native',opt,APP_DIR),key)
         gpu_tasks.submit('three',NAMES[key]+' · '+action,task,job,event)
 
 
@@ -15473,6 +15581,16 @@ class Api(TrainingStudioApi):
 
 
 
+    def native_3d_profiles(self):
+        from engine_registry import mode_for
+        mode=mode_for(APP_DIR)
+        if mode!='native':return {'mode':mode,'models':[]}
+        from vecshape_native_service import status as vecshape,MODEL as vec_id,NAME as vec_name
+        from trellis_native_service import status as trellis,MODEL as trellis_id,NAME as trellis_name
+        from pixal_wangp_service import status as pixal,MODEL as pixal_id,NAME as pixal_name
+        snapshot=hardware.snapshot()
+        return {'mode':mode,'models':[{'id':vec_id,'name':vec_name,**vecshape(APP_DIR,hardware=snapshot)},{'id':trellis_id,'name':trellis_name,**trellis(APP_DIR,hardware=snapshot)},{'id':pixal_id,'name':pixal_name,**pixal(APP_DIR,hardware=snapshot)}]}
+
     def installed_models(self,category,multiview=False,single_view=False):
 
         return self._installed_models(category,multiview=multiview,single_view=single_view)
@@ -15572,6 +15690,18 @@ class Api(TrainingStudioApi):
 
 
         if category=='3D' and single_view:
+            from engine_registry import mode_for
+            if mode_for(APP_DIR)=='native':
+                from vecshape_native_service import status as vecshape_status,MODEL as VECSHAPE_NATIVE,NAME as VECSHAPE_NAME
+                snapshot=hardware.snapshot()
+                if vecshape_status(APP_DIR,hardware=snapshot)['ready']:
+                    rows.append({'id':VECSHAPE_NATIVE,'name':VECSHAPE_NAME,'native':True,'image_to_3d_only':True})
+                from trellis_native_service import status as trellis_status,MODEL as TRELLIS_NATIVE,NAME as TRELLIS_NAME
+                if trellis_status(APP_DIR,hardware=snapshot)['ready']:
+                    rows.append({'id':TRELLIS_NATIVE,'name':TRELLIS_NAME,'native':True,'image_to_3d_only':True})
+                from pixal_wangp_service import status as pixal_status,MODEL as PIXAL_WANGP,NAME as PIXAL_NAME
+                if pixal_status(APP_DIR,hardware=snapshot)['ready']:
+                    rows.append({'id':PIXAL_WANGP,'name':PIXAL_NAME,'native':True,'image_to_3d_only':True})
 
 
 
@@ -16133,7 +16263,10 @@ class Api(TrainingStudioApi):
 
 
 
-        threading.Thread(target=task,daemon=True).start();return 'Engine setup started. Progress appears in the model library.'
+        from trellis_persistent_service import start_model_change_thread
+        try:start_model_change_thread(APP_DIR,task)
+        except BaseException:state.update(running=False,finished_at=time.time());raise
+        return 'Engine setup started. Progress appears in the model library.'
 
 
 
@@ -16357,7 +16490,9 @@ class Api(TrainingStudioApi):
 
 
 
-        threading.Thread(target=task,daemon=True).start()
+        from trellis_persistent_service import start_model_change_thread
+        try:start_model_change_thread(APP_DIR,task)
+        except BaseException:job.update(status='failed',finished_at=time.time());raise
 
 
 
@@ -16839,7 +16974,7 @@ class Api(TrainingStudioApi):
 
 
 
-        return start(APP_DIR, prompt, approved, model)
+        return start(APP_DIR, prompt, approved, model,queue=gpu_tasks)
 
 
 
@@ -17021,6 +17156,10 @@ class Api(TrainingStudioApi):
 
 
 
+        if row['key'].startswith(('engine-verify:','engine-text:','engine-transcribe:','engine-workflow:')):
+            row['event'].set()
+            gpu_tasks.cancel_queued(row['key'],row['event'])
+            return 'Cancellation requested.'
         if row['key'] in {'training-lora','training-caption','training-sample','training-quality','training-language'}:
 
 
@@ -17246,7 +17385,7 @@ class Api(TrainingStudioApi):
 
 
 
-        if gpu_tasks.cancel_queued(section):return 'Queued task removed.'
+        if gpu_tasks.cancel_queued(section,cancel_events[section]):return 'Queued task removed.'
 
 
 
@@ -17262,18 +17401,10 @@ class Api(TrainingStudioApi):
 
 
 
-                port=job.get('port',8188);requests.post(f'http://127.0.0.1:{port}/queue',json={'delete':[prompt_id]},timeout=5)
-
-
-
-                q=requests.get(f'http://127.0.0.1:{port}/queue',timeout=5).json()
-
-
-
-                if any(row[1]==prompt_id for row in q.get('queue_running',[])):requests.post(f'http://127.0.0.1:{port}/interrupt',json={},timeout=5)
-
-
-
+                from comfy_cancel import cancel_prompt
+                event=cancel_events[section]
+                outcome=cancel_prompt(APP_DIR,job.get('port',8188),prompt_id,owned=lambda:cancel_events.get(section) is event and section_states.get(section) is job and event.is_set() and job.get('prompt_id')==prompt_id)
+                if outcome=='active-unverified':return 'Cancel requested. The unverified backend prompt may finish.'
             except requests.RequestException:pass
 
 
@@ -18348,7 +18479,7 @@ class Api(TrainingStudioApi):
 
 
 
-                    graph=updated_graph(APP_DIR,workflow_id,graph,prompt_nodes=('2',))
+                    graph=updated_graph(APP_DIR,workflow_id,graph,prompt_nodes=('2',),builtin_only=builtin_only is True)
 
 
 
@@ -18864,6 +18995,9 @@ class Api(TrainingStudioApi):
 
 
 
+        route='native' if adapter is not None else 'external'
+        if job_key=='assistant':route=engine_chain(route,'native' if writer.startswith('catalog:') else 'external')
+        engine_job(assistant_state,route,model_id)
         gpu_tasks.submit(job_key,'Image options' if choose_first else ('Image generation' if image_only else 'Image and 3D generation'),task,assistant_state,cancel_events[job_key])
 
 
@@ -19344,6 +19478,7 @@ class Api(TrainingStudioApi):
 
 
 
+        engine_job(job,mesh_route('native',settings,APP_DIR),'triposf')
         gpu_tasks.submit('three','TripoSF mesh reconstruction',task,job,event)
 
 
@@ -19668,7 +19803,7 @@ class Api(TrainingStudioApi):
 
 
 
-                       settings,model=model,direct=direct,supra=self.supratex_status()['connected'],ultra=ultra)
+                       settings,model=model,direct=direct,supra=self.supratex_status()['ready'],ultra=ultra)
 
 
 
@@ -19794,7 +19929,7 @@ class Api(TrainingStudioApi):
 
 
 
-        if model not in (*SPLAT_WORKFLOWS,'cas4','blip512','blip1024','auto','pixal','trellis','pixal-gguf','trellis-gguf','trellis-v1','step1x-3d','hy3d20','hy3d21','hy3dmv','hy3dmvturbo','direct3d-v3') and not str(model).startswith('catalog:'):
+        if model not in (*SPLAT_WORKFLOWS,'cas4','blip512','blip1024','vecshape-native','trellis-native-512','pixal-wangp-1536','auto','pixal','trellis','pixal-gguf','trellis-gguf','trellis-v1','step1x-3d','hy3d20','hy3d21','hy3dmv','hy3dmvturbo','direct3d-v3') and not str(model).startswith('catalog:'):
 
 
 
@@ -19874,6 +20009,63 @@ class Api(TrainingStudioApi):
 
 
 
+        if model=='pixal-wangp-1536':
+            from pixal_wangp_service import NAME,generate,require_mode,status,validate_options
+            require_mode(APP_DIR)
+            validate_options(settings,source,color_source)
+            availability=status(APP_DIR,hardware=hardware.snapshot())
+            if not availability['ready']:raise ValueError(availability['message'])
+            title=description if source_override is not None or retry else getattr(self,'mesh_description',None) or Path(source).stem
+            job,event=section_states[job_key],cancel_events[job_key]
+            if not in_image_stage(job):event.clear()
+            job.update(result=None,preview_model=None,phase='converting',kind='model',
+                       retry_image=source,retry_color=color_source,retry_model=model,retry_description=title,
+                       retry_settings=settings,retry_views={'front':source},production_plan=None,production_measurements=None)
+            def build_pixal_wangp():
+                generate(APP_DIR,source,settings,job,event)
+            engine_job(job,'native',model)
+            gpu_tasks.submit(job_key,NAME,build_pixal_wangp,job,event)
+            return 'Added to Tasks.'
+
+        if model=='trellis-native-512':
+            from trellis_native_service import NAME,generate,require_mode,status,validate_options
+            require_mode(APP_DIR)
+            validate_options(settings,source,color_source)
+            availability=status(APP_DIR,hardware=hardware.snapshot())
+            if not availability['ready']:
+                raise ValueError(availability['message'])
+            title=description if source_override is not None or retry else getattr(self,'mesh_description',None) or Path(source).stem
+            job,event=section_states[job_key],cancel_events[job_key]
+            if not in_image_stage(job):event.clear()
+            job.update(result=None,preview_model=None,phase='converting',kind='model',
+                       retry_image=source,retry_color=color_source,retry_model=model,retry_description=title,
+                       retry_settings=settings,retry_views={'front':source},production_plan=None,production_measurements=None)
+            def build_trellis_native():
+                generate(APP_DIR,source,settings,job,event)
+            engine_job(job,'native',model)
+            gpu_tasks.submit(job_key,NAME,build_trellis_native,job,event)
+            return 'Added to Tasks.'
+
+        if model=='vecshape-native':
+            from vecshape_native_service import NAME,generate,require_mode,status
+            require_mode(APP_DIR)
+            if any(settings.get(k) for k in ('multiview','adaptive_workflow','use_hi3d','use_ultratex','use_supratex','use_gameasset_tex','use_paint','print_mode','simplify_print_mesh')):
+                raise ValueError('Native VecShape is single-reference geometry only. Run texture, refinement or print preparation separately.')
+            availability=status(APP_DIR,hardware=hardware.snapshot())
+            if not availability['ready']:
+                raise ValueError(availability['message'])
+            title=description if source_override is not None or retry else getattr(self,'mesh_description',None) or Path(source).stem
+            job,event=section_states[job_key],cancel_events[job_key]
+            if not in_image_stage(job):event.clear()
+            job.update(result=None,preview_model=None,phase='converting',kind='model',
+                       retry_image=source,retry_color=color_source,retry_model=model,retry_description=title,
+                       retry_settings=settings,retry_views={'front':source},production_plan=None,production_measurements=None)
+            def build_vecshape():
+                generate(APP_DIR,source,settings,job,event)
+            engine_job(job,'native',model)
+            gpu_tasks.submit(job_key,NAME,build_vecshape,job,event)
+            return 'Added to Tasks.'
+
         if model in ('cas4','blip512','blip1024'):
 
 
@@ -19914,6 +20106,7 @@ class Api(TrainingStudioApi):
 
 
 
+            engine_job(job,mesh_route('native',settings,APP_DIR),model)
             gpu_tasks.submit(job_key,NAMES[model],build_shape,job,event)
 
 
@@ -19980,11 +20173,11 @@ class Api(TrainingStudioApi):
 
 
 
-            if settings.get('direct3d_texture')=='supratex' and not self.supratex_status()['connected']:
+            if settings.get('direct3d_texture')=='supratex' and not self.supratex_status()['ready']:
 
 
 
-                return 'Install or connect SUPRA-Tex before choosing that texture engine.'
+                return self.supratex_status()['message'] or 'Install or connect SUPRA-Tex before choosing that texture engine.'
 
 
 
@@ -20236,6 +20429,7 @@ class Api(TrainingStudioApi):
 
 
 
+                        engine_job(job,'native',key)
                         gpu_tasks.submit(job_key,NAMES[key],lambda:shape_generate(APP_DIR,key,[source],base_options,job,event),job,event)
 
 
@@ -20264,6 +20458,7 @@ class Api(TrainingStudioApi):
 
 
 
+            engine_job(job,'external','Direct3D V3')
             gpu_tasks.submit(job_key,'Direct3D V3',task,job,event)
 
 
@@ -20409,6 +20604,8 @@ class Api(TrainingStudioApi):
 
 
                       'mesh_preset':settings.get('preset','Balanced'),
+
+                      'builtin_only':settings.get('_engine_builtin_profile') is True,
 
 
 
@@ -20644,7 +20841,7 @@ class Api(TrainingStudioApi):
 
 
 
-                graph=updated_graph(APP_DIR,model,graph)
+                graph=updated_graph(APP_DIR,model,graph,builtin_only=(settings or {}).get('_engine_builtin_profile') is True)
 
 
 
@@ -20788,6 +20985,7 @@ class Api(TrainingStudioApi):
 
 
 
+        engine_job(job,mesh_route('native' if model in {'trellis-v1','step1x-3d'} else 'external',settings,APP_DIR),model)
         gpu_tasks.submit(job_key,'Image to 3D',task,job,cancel_events[job_key])
 
 
@@ -20920,11 +21118,12 @@ class Api(TrainingStudioApi):
 
 
 
-                    ready_engine(8188,'three')
-
-
-
-                    output=remove_background(base,open_edit_image(source.read_bytes()),state,event)
+                    if direct_mask:
+                        from engine_matte import remove
+                        output=remove(APP_DIR,root,open_edit_image(source.read_bytes()),state,event)
+                    else:
+                        ready_engine(8188,'three')
+                        output=remove_background(base,open_edit_image(source.read_bytes()),state,event)
 
 
 
@@ -20952,6 +21151,7 @@ class Api(TrainingStudioApi):
 
 
 
+            direct_mask=method=='ai' and matte_plan(state,APP_DIR)
             gpu_tasks.submit('three','Remove cutout background',task,state,event,resource='gpu' if method=='ai' else 'cpu')
 
 
@@ -21665,6 +21865,9 @@ class Api(TrainingStudioApi):
 
 
     def create_music(self, description, duration=30, lyrics='', reference_strength=.2, settings=None):
+        return self._engine_music(description,duration,lyrics,reference_strength,settings,getattr(self,'music_reference',None))
+
+    def _engine_music(self,description,duration=30,lyrics='',reference_strength=.2,settings=None,reference=None):
 
 
 
@@ -21689,10 +21892,6 @@ class Api(TrainingStudioApi):
 
 
         cancel_events['music'].clear();assistant_state.update(running=True,started_at=time.time(),finished_at=0,message='Loading the music model...',image=None,result=None,preview_model=None)
-
-
-
-        reference=getattr(self,'music_reference',None)
 
 
 
@@ -22511,6 +22710,7 @@ class Api(TrainingStudioApi):
 
 
 
+        engine_job(assistant_state,'native',model_id)
         gpu_tasks.submit('voice','Voice generation',task,assistant_state,cancel_events['voice'],resource='cpu' if model_id=='voice_qwen' and (settings or {}).get('device')=='cpu' else 'gpu')
 
 
@@ -22595,7 +22795,7 @@ def verify_installation():
 
 
 
-             'splat_viewer.js', 'splat_to_mesh_worker.py', 'reconstruction_reference.py', 'direct3d_workflow.py', 'direct3d_runtime.py', 'production_workflows.py', 'shared_weights.py', 'trellis_native.py', 'comfy_weight_loading.py', 'navigation.js', 'tasks.js', 'workflow_editor.js', 'assets/spark/spark.module.min.js',
+             'splat_viewer.js', 'splat_to_mesh_worker.py', 'reconstruction_reference.py', 'direct3d_workflow.py', 'direct3d_runtime.py', 'vecshape_native_service.py', 'vecshape_native_worker.py', 'vecshape_native_common.py', 'native_3d_device.py', 'connected_model_inventory.py', 'pixal_wangp_common.py', 'pixal_wangp_service.py', 'pixal_wangp_worker.py', 'assets/pixal-wangp-pins.json', 'hi3d_native_common.py', 'hi3d_native_service.py', 'hi3d_native_worker.py', 'trellis_native_service.py', 'trellis_fixed_worker.py', 'assets/trellis-core-pins.json', 'trellis_persistent_service.py', 'trellis_persistence_admission.py', 'assets/trellis_persistent/protocol.py', 'assets/trellis_persistent/retention.py', 'assets/trellis_persistent/runtime_identity.py', 'assets/trellis_persistent/persistent_worker.py', 'assets/trellis_persistent/rng_state.py', 'assets/trellis_persistent/manifest.json', 'production_workflows.py', 'shared_weights.py', 'trellis_native.py', 'comfy_weight_loading.py', 'navigation.js', 'tasks.js', 'workflow_editor.js', 'assets/spark/spark.module.min.js',
 
 
 
@@ -22994,6 +23194,7 @@ if __name__ == '__main__':
 
 
     api=Api()
+    api._model_inventory().refresh()
 
 
 
@@ -23295,6 +23496,9 @@ if __name__ == '__main__':
 
 
         for process in processes:stop_process(process)
+
+
+
 
 
 

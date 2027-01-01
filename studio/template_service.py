@@ -176,6 +176,8 @@ class Templates:
                     graph[slots[0]]['inputs']['image']=phone_input_path.name
                 if reference_path is not None:
                     slots=[key for key,node in graph.items() if node['class_type']=='LoadImage']
+                    if queue_key.startswith('engine-workflow:') and (len(slots)!=1 or Path(reference_path).resolve()!=Path(reference_path)):
+                        raise ValueError('This workflow needs exactly one compatible image from this session.')
                     if len(slots)>1 or 'pixal3d_multi_views' in entry['template'] or not slots and entry['category']=='3D':
                         raise ValueError('Open this model’s Studio workflow to fill its required inputs.')
                     if slots:
@@ -282,6 +284,9 @@ class Templates:
                 if phone_input_path is not None and (not run_event.is_set() or not state.get('prompt_id')):
                     try:phone_input_path.unlink(missing_ok=True)
                     except OSError:pass
+        from engine_policy import declare
+        declare(state,'external',ident)
+        state.update(engine_route='external',engine_model=ident)
         state['owner_queue_key']=queue_key
         self.queue.submit(queue_key,entry['name'],task,state,run_event);return 'Added to Tasks.'
     def cancel_phone_workflow(self,key):
@@ -291,7 +296,7 @@ class Templates:
                 or self.state.get('owner_queue_key')!=key or not self.state.get('running')):
             return 'No phone workflow is running.'
         self.event.set()
-        if self.queue.cancel_queued(key):
+        if self.queue.cancel_queued(key,self.event):
             if self.state.get('phone_image_upscale'):getattr(self,'_phone_upscale_buffer',[]).clear()
             return 'Queued phone workflow canceled.' 
         # Do not send a global Comfy interrupt: a different prompt can become
@@ -301,9 +306,14 @@ class Templates:
         if str(self.state.get('owner_queue_key','')).startswith('director:'):
             return 'Cancel this reviewed shot from Director Studio or its own task.'
         self.event.set()
-        if self.queue.cancel_queued('templates'):return 'Queued task canceled.'
+        if self.queue.cancel_queued('templates',self.event):return 'Queued task canceled.'
         ident=self.state.get('prompt_id')
         if ident:
-            q=requests.get(f"http://127.0.0.1:{self.state.get('port',8188)}/queue",timeout=5).json()
-            if any(row[1]==ident for row in q.get('queue_running',[])):requests.post(f"http://127.0.0.1:{self.state.get('port',8188)}/interrupt",json={},timeout=5)
+            from comfy_cancel import cancel_prompt
+            event=self.event
+            outcome=cancel_prompt(self.app,self.state.get('port',8188),ident,owned=lambda:self.event is event and event.is_set() and self.state.get('prompt_id')==ident)
+            if outcome=='active-unverified':return 'Cancel requested. The unverified backend prompt may finish.'
         return 'Cancel requested.'
+
+
+

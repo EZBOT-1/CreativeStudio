@@ -15,8 +15,10 @@ def speed_rating(category,metrics):
 
 class Benchmarks:
     def __init__(self,app,root,queue,hardware):
-        self.app=Path(app);self.root=Path(root);self.queue=queue;self.hardware=hardware;self.jobs={}
+        self.app=Path(app);self.root=Path(root);self.queue=queue;self.hardware=hardware;self.jobs={};self.lock=threading.RLock()
     def start(self,entry,model_path,reference=None,preset='Balanced'):
+        with self.lock:return self._start_locked(entry,model_path,reference,preset)
+    def _start_locked(self,entry,model_path,reference,preset):
         if any(j['state']['running'] for j in self.jobs.values()):return 'A benchmark is already running or queued.'
         folder=self.app/'benchmarks'/entry['id']/uuid.uuid4().hex;folder.mkdir(parents=True)
         event=threading.Event();state={'running':True,'message':'Benchmark queued.','started_at':0,'finished_at':0}
@@ -64,17 +66,13 @@ class Benchmarks:
         self.jobs[entry['id']]={'state':state,'event':event,'task_id':taskid}
         return 'Benchmark added to Tasks.'
     def _cancel_prompt(self,folder):
-        import requests
-        try:
-            ident=(folder/'active-prompt.txt').read_text().strip()
-            base='http://127.0.0.1:8188/'
-            requests.post(base+'queue',json={'delete':[ident]},timeout=2)
-            queue=requests.get(base+'queue',timeout=2).json()
-            if any(len(row)>1 and row[1]==ident for row in queue.get('queue_running',[])):
-                requests.post(base+'interrupt',timeout=2)
-        except (OSError,ValueError,requests.RequestException):
-            pass
+        from comfy_cancel import cancel_prompt
+        try:ident=(folder/'active-prompt.txt').read_text().strip()
+        except OSError:return
+        cancel_prompt(self.app,8188,ident)
     def cancel(self,key):
-        job=self.jobs.get(key)
-        if not job:return 'No matching benchmark.'
-        job['event'].set();self.queue.cancel_queued('benchmark:'+key);return 'Benchmark cancel requested.'
+        with self.lock:
+            job=self.jobs.get(key)
+            if not job:return 'No matching benchmark.'
+            event=job['event'];event.set();self.queue.cancel_queued('benchmark:'+key,event)
+        return 'Benchmark cancel requested.'

@@ -757,6 +757,16 @@ class Chat:
         self.pause_event.clear()
         if self.project and not phone_plain:self.project.pending=None
         state=self.state;self.queue_key='phone' if phone_plain else self.kind
+        from engine_policy import declare
+        from engine_registry import mode_for
+        import engine_text
+        # Native mode can reuse this exact signed-off Ollama blob, never another quantization.
+        native_id=engine_text.CODER if model=='ollama:qwen2.5-coder:14b' else engine_text.MODEL
+        use_native=(mode_for(self.app)=='native' and (profile or model=='llm' or native_id==engine_text.CODER) and not project
+                    and not new_attachments and not images and not videos and not code and not retry
+                    and not forced_vision and not creative_proposal and not effort)
+        declare(state,'native' if use_native or model.startswith('catalog:') else 'external',
+                native_id if use_native else model)
         state['profile_key']=f'{self.kind}:{model}:{mode}:{effort}'
         intro = ('I’ll inspect the selected project and prepare any edits for your review.' if mode == 'review'
                  else 'I’ll look through the selected project first.') if project else ''
@@ -904,7 +914,10 @@ class Chat:
             budget = max(1500, 9000 - len(system))
             while len(conversation)>1 and sum(len(m['content']) for m in conversation)>budget:
                 conversation=conversation[1:]
-            if connected:
+            if use_native:
+                answer=engine_text.TEXT.generate(self.app,self.app.parent,[{'role':'system','content':system}]+conversation,
+                        self.event,state,limit=1024 if native_id==engine_text.CODER else 2048,temp=temperature,pause=self._wait_for_resume)
+            elif connected:
                 from openai_local import stream_chat
                 state.update(generation_stage='Waiting for model',message='Waiting for the connected local server.')
                 served_model=local_tag
@@ -1117,7 +1130,7 @@ class Chat:
                     if auto_role=='game' and self.kind=='chat' and not creative_proposal:
                         from chat_studio_tools import nav
                         reply['creation']={'action':'studio-guide','workspace':nav('game')}
-                    metrics=state.get('usage') if connected else usage.metrics()
+                    metrics=state.get('usage') if connected or use_native else usage.metrics()
                     if metrics:reply['usage']=metrics
                     self.history.append(ident, reply, replace_answer=replace_answer)
                     if replace_answer:self.messages.pop()

@@ -1,0 +1,6 @@
+filename,bytes,sha256,upstream,license_scope,status
+blip-inference.zip,321321,d66e368ff6aa317b13dc30f08c48ea683e7994125ae64860e589cc26f408ce9e,https://github.com/SalesforceAIResearch/BLIP-3D,CC BY-NC 4.0; nested TRELLIS2 MIT,Not redistributed; exact authorized local archive only
+source-ace.zip,2170537,1ed9dc986c5a26b17b4ebed69d8dcc3576faf696d43e46a1712d5e086f47b663,https://github.com/ACE-Step/ACE-Step-1.5,MIT; nested nano-vllm MIT,Not redistributed; exact authorized local archive only
+source-breeze.zip,45031,4a01c2eacca31eabe14bb654b3f50c7922ca09d97613fd0a914516f0c80c31b4,https://github.com/breezeblue-ai/breeze-tts,Apache-2.0,Not redistributed; exact authorized local archive only
+source-triposr.zip,30109,8380c94d343eb40bedb4e209b568bc8f54e12b9e0a8c122594278c9326b5fc8c,https://github.com/VAST-AI-Research/TripoSR,MIT,Not redistributed; exact authorized local archive only
+source-unirig.zip,199592,0015fc1d6b47747abc6fe48853de44f9eb62e614c4c0b175beeb518ff6ddd1c5,https://github.com/VAST-AI-Research/UniRig,MIT; nested Michelangelo GPL and Pointcept MIT,Not redistributed; exact authorized local archive only

@@ -79,7 +79,10 @@ class Editor:
                 result=self.catalog._execute(entry,system+'\nUser request: '+text,self.event,preset='Quality',offload=True);content=Path(result['result']).read_text(encoding='utf-8')
             if self.event.is_set():raise Cancelled()
             self.plan=validate(json.loads(content[content.find('{'):content.rfind('}')+1]));self.state.update(plan=self.plan,message='Review the planned changes, then press Apply edits.')
-        self.queue.submit('editor','Plan video edits',task,self.state,self.event,resource='cpu' if model=='llm' else 'gpu');return 'Added to Tasks.'
+        from engine_policy import declare
+        native=model.startswith('catalog:')
+        declare(self.state,'native' if native else 'external',model)
+        self.queue.submit('editor','Plan video edits',task,self.state,self.event,resource='gpu' if native else 'local-llm');return 'Added to Tasks.'
     def apply(self):
         if self.state['running']:return 'An editor task is already running.'
         executable=self.ffmpeg()

@@ -4,8 +4,18 @@
   "architecture": "Windows x86_64 AVX2/BMI2",
   "source_url": "https://github.com/Zyphra/ZONOS3-Mini/tree/77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74",
   "model_revision": "8843977b1f3340c2bd8d7082692809ad5189e33c",
-  "build_profile": "Official release fat LTO, CPU-only static CLI, isolated LLVM-MinGW GNULLVM; narrow GNU compatibility patch recorded in notices.",
+  "build_profile": "Official release fat LTO, CPU-only static CLI, isolated LLVM-MinGW GNULLVM; narrow GNU compatibility patch recorded in notices. Source-path remapping for C/C++ and Rust; same CPU-only ABI and PCM parity verified.",
   "files": [
+    {
+      "path": "notices/README.txt",
+      "bytes": 715,
+      "sha256": "271095edd184bc0c1a2653b942e1f72038782333f266e5262b31c3c636932a86"
+    },
+    {
+      "path": "notices/SHA256-MANIFEST.json",
+      "bytes": 10341,
+      "sha256": "439276564d0dac306408ebf3773c149391219bad223518abc7fd29b1ab50dc78"
+    },
     {
       "path": "notices/build-provenance/CMake GNU Compatibility Original.sha256",
       "bytes": 95,
@@ -15,6 +25,11 @@
       "path": "notices/build-provenance/CMake GNU Compatibility.patch",
       "bytes": 1457,
       "sha256": "99c2de9d60e9529b8551b0747cd5bb4e7299b2b2cd8113c4c6f7f502371b110b"
+    },
+    {
+      "path": "notices/build-provenance/source-path-remap.json",
+      "bytes": 7515,
+      "sha256": "ba4579e12bd7705f368ba94b68c3953abecfc5221c099e80dd06dad28fe0f482"
     },
     {
       "path": "notices/build-provenance/toolchain-artifact-manifest.json",
@@ -117,11 +132,6 @@
       "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
     },
     {
-      "path": "notices/README.txt",
-      "bytes": 715,
-      "sha256": "271095edd184bc0c1a2653b942e1f72038782333f266e5262b31c3c636932a86"
-    },
-    {
       "path": "notices/runtime-notice-provenance.json",
       "bytes": 20747,
       "sha256": "f884612b0fe5d5efaa2d9ab9c9cba60a2bee9e3166bd7f3dbdadc4556a0fbd0e"
@@ -197,9 +207,24 @@
       "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
     },
     {
-      "path": "notices/SHA256-MANIFEST.json",
-      "bytes": 10341,
-      "sha256": "439276564d0dac306408ebf3773c149391219bad223518abc7fd29b1ab50dc78"
+      "path": "notices/vendor-upstream-licenses/cpp-httplib-v0.18.3-LICENSE.txt",
+      "bytes": 1075,
+      "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b"
+    },
+    {
+      "path": "notices/vendor-upstream-licenses/nlohmann-json-v3.11.3-Apache-2.0.txt",
+      "bytes": 10280,
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+    },
+    {
+      "path": "notices/vendor-upstream-licenses/nlohmann-json-v3.11.3-LICENSE.MIT.txt",
+      "bytes": 1076,
+      "sha256": "86b998c792894ccb911a1cb7994f7a9652894e7a094c0b5e45be2f553f45cf14"
+    },
+    {
+      "path": "notices/vendor-upstream-provenance.json",
+      "bytes": 836,
+      "sha256": "a8a01f19f321b3ad2be374c0bea491fa0d3e794ce432599931cf053c39ee2ecd"
     },
     {
       "path": "notices/vendor/header-source-with-notices/httplib.h",
@@ -230,26 +255,6 @@
       "path": "notices/vendor/lmdb/LICENSE",
       "bytes": 2261,
       "sha256": "8c85bad5f17963cafe0e54a3b2075c6daf255407ab3833f67d4371a9e757f45c"
-    },
-    {
-      "path": "notices/vendor-upstream-licenses/cpp-httplib-v0.18.3-LICENSE.txt",
-      "bytes": 1075,
-      "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b"
-    },
-    {
-      "path": "notices/vendor-upstream-licenses/nlohmann-json-v3.11.3-Apache-2.0.txt",
-      "bytes": 10280,
-      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
-    },
-    {
-      "path": "notices/vendor-upstream-licenses/nlohmann-json-v3.11.3-LICENSE.MIT.txt",
-      "bytes": 1076,
-      "sha256": "86b998c792894ccb911a1cb7994f7a9652894e7a094c0b5e45be2f553f45cf14"
-    },
-    {
-      "path": "notices/vendor-upstream-provenance.json",
-      "bytes": 836,
-      "sha256": "a8a01f19f321b3ad2be374c0bea491fa0d3e794ce432599931cf053c39ee2ecd"
     },
     {
       "path": "notices/zonos3/LICENSE",
@@ -302,6 +307,11 @@
       "sha256": "a11c0e2e0942bd8f21f0fd43a764bd8528aae3d89e6b9bad0e34f62defa6b78e"
     },
     {
+      "path": "notices/zyphra-textnorm/NOTICE",
+      "bytes": 2052,
+      "sha256": "1336578bbe03556abdf022397351672eafff0e604354acc10f2d18de2c530424"
+    },
+    {
       "path": "notices/zyphra-textnorm/licenses/nemo-Apache-2.0.txt",
       "bytes": 11560,
       "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
@@ -317,14 +327,9 @@
       "sha256": "dfcea32f9753cb85d1956a7fc8036f6f868d195fd2e9f14ce2d898f04902a57d"
     },
     {
-      "path": "notices/zyphra-textnorm/NOTICE",
-      "bytes": 2052,
-      "sha256": "1336578bbe03556abdf022397351672eafff0e604354acc10f2d18de2c530424"
-    },
-    {
       "path": "zonos3-cli.exe",
-      "bytes": 39183872,
-      "sha256": "34a6f991928648a13282261288c8055009cd41ce0d86a196f34c9a8da4f354c7"
+      "bytes": 39179264,
+      "sha256": "bd00be7f6e27d48f9ca1fb0d65e630b14fb20a211c6fbcfc5212701bc8b9f394"
     }
   ]
 }

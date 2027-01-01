@@ -5,7 +5,7 @@
 <h1 align="center">CreativeStudio</h1>
 <p align="center"><strong>Your all-in-one local AI creative suite.</strong></p>
 <p align="center">
-  <a href="https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.289"><strong>Download for Windows</strong></a> ·
+  <a href="https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.317"><strong>Download for Windows</strong></a> ·
   <a href="#release-trailer">Watch the trailer</a> ·
   <a href="https://github.com/EZBOT-1/CreativeStudio/issues">Share feedback</a>
 </p>
@@ -39,9 +39,19 @@ https://github.com/user-attachments/assets/f20d345a-bd94-4420-8745-55bfad8abd06
 - **Simple and advanced modes:** Start with the essentials or customize your workspace.
 - **Mobile connectivity:** Connect a supported phone to CreativeStudio running on your PC. Manage shared chats, reuse authorized voices, review compatible models and workflows, edit selected image regions, trim audio, and inspect session 3D models. Some advanced desktop functions still require the PC.
 
+## Engine update in 0.9.317
+
+- Explicit Native and External routes for supported models; existing compatible ComfyUI/Ollama connections remain available.
+- Existing checkpoint discovery, exact file verification, progress and cancellation. Model catalog entries are not promises of fully tested inference.
+- Native Pixal3D geometry produced a real GLB in an isolated engine test; existing complete checkpoint files can be linked and verified.
+- GameAsset-Tex-4B external reference texturing succeeded; experimental native sampler did not pass equivalence and is not promoted.
+- Same-session job reconnect and targeted cancellation; restarting the entire app does not resume inference.
+
+The public beta no longer redistributes five optional historical engine source bundles; use an existing compatible licensed installation or provide the exact reviewed local archive. Original benchmark and generic printer examples replace unresolved datasets, while upgrades preserve existing printer files. See [release notes](RELEASE-0.9.317.md) and [optional source requirements](OPTIONAL-SOURCE-ARCHIVES.csv).
+
 ## Get started
 
-**[Download CreativeStudio v0.9.289](https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.289)** — Windows x64 beta
+**[Download CreativeStudio v0.9.317](https://github.com/EZBOT-1/CreativeStudio/releases/tag/v0.9.317)** — Windows x64 beta
 
 1. Open the release and download the Windows installer.
 2. Launch CreativeStudio and choose your workspace mode.
@@ -52,7 +62,7 @@ Model downloads and initial setup may require an internet connection. GPU and me
 
 ## Explore the project
 
-This repository shares the application source for v0.9.289, including the desktop interface, model management, chat, workflow tools, and backend integrations. You can explore how CreativeStudio works and review the code directly.
+This repository shares the application source for v0.9.317, including the desktop interface, model management, chat, workflow tools, and backend integrations. You can explore how CreativeStudio works and review the code directly.
 
 - [Hardware and compatibility guide](studio/Hardware%20Compatibility.md)
 - [Build and setup guide](BUILD.md)
@@ -72,9 +82,9 @@ CreativeStudio is in active beta, and community feedback makes a difference. If 
 
 The Windows installer is currently unsigned. Windows may display a publisher warning; review the release and verify the installer checksum before running it.
 
-- Version: v0.9.289 (Beta)
-- Installer size: 154,698,436 bytes
-- SHA-256: `CECD69C35BB08C6D0ADF360C28E12E5292C73FDDED11FE27F733786822FC3F71`
+- Version: v0.9.317 (Beta)
+- Installer size: 164,731,286 bytes
+- SHA-256: `56A31FDE9B14E9DF78C0F7AA3F615AC2AE0B8EB0F1960EEE19696D76A1DCCAC7`
 
 Third-party models, code and dependencies have their own applicable licenses. See the [license notice](LICENSE-NOTICE.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
 

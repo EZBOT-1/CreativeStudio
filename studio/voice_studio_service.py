@@ -126,7 +126,7 @@ def validate_scoped_voice(row,task,instruction='',speed=None,has_reference=False
     return result
 
 
-def ident_supports_transcript(ident):return ident in {'voice_qwen','voice_breeze','catalog:qwen3-tts-0-6b','catalog:voxcpm2'}
+def ident_supports_transcript(ident):return ident in {'voice_qwen','voice_breeze','catalog:qwen3-tts-0-6b','catalog:voxcpm2','catalog:voxcpm','catalog:f5-tts','catalog:e2-tts'}
 
 
 def validate_settings(row,settings,style,preset,mode):
@@ -187,7 +187,12 @@ class VoiceStudio:
         clean=dict(settings)
         if 'reference_transcript' not in row['controls']:clean.pop('reference_transcript',None)
         values=validate_settings(row,clean,style,preset,mode)
-        if row['requires_transcript'] and not transcript.strip():raise ValueError('This voice model needs the actual reference transcript.')
+        from engine_profiles import config
+        ident=row.get('catalog_id')
+        family={'voxcpm':'voxcpm1-tts','voxcpm2':'voxcpm2-tts','f5-tts':'flow-tts','e2-tts':'flow-tts'}.get(ident)
+        if family:
+            for k,v in config({'id':ident,'adapter':family},mode,preset).items():values.setdefault(k,v)
+        if mode=='clone' and row['requires_transcript'] and not transcript.strip():raise ValueError('This voice model needs the actual reference transcript.')
         if mode=='changer':
             source=request.get('source_id')
             if not source:raise ValueError('Choose the source speech to convert.')

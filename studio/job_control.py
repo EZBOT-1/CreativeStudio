@@ -21,6 +21,9 @@ def shutdown_workers():
     with _worker_lock:
         _shutting_down=True
         workers=list(_workers)
+    import sys
+    cache=sys.modules.get("trellis_persistent_service")
+    if cache is not None:cache.shutdown()
     for process in workers:
         stop_process(process)
 

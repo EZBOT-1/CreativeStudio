@@ -1,0 +1,16 @@
+Creative Studio 0.9.302 (private preview)
+
+Portable model libraries and 3D
+- TRELLIS.2 native geometry recognizes the current model-library layout, relocated managed storage and approved linked local ComfyUI model folders. It uses one complete, verified root and rechecks worker model identities; no duplicates or deletion.
+- Fixed-profile Native VecShape and Hi3D also respect the active model library and approved local ComfyUI folders. Retired legacy storage is not silently reused after an explicit move. The Hi3D native selector recognizes an approved compatible linked library without suggesting a redundant installation.
+- PixelArtistry uses the active app's model-cache location even with a custom portable folder name.
+
+GPU readiness and routing
+- PixelArtistry setup and inference validate the selected compatible CUDA device and choose matching pinned Torch/NATTEN kernel family, including mixed-generation NVIDIA configurations. A runtime prepared for another GPU family requires explicit repair or a compatible selection.
+- SUPRA-Tex validates the selected eligible GPU before queueing, setup, connection testing or generation. Existing connected WanGP remains supported; automatic installation still requires a CUDA 13-capable driver.
+- Existing external ComfyUI workflows remain available. Automatic backend policy is unchanged; the native TRELLIS.2 profile has comparable output but was slower than the matched external workflow on the benchmark hardware.
+
+Validation and limitations
+- Targeted CPU regressions simulate supported/unsupported and mixed NVIDIA devices, approved and relocated library roots, and strict model/worker checks. These tests establish admission/routing behavior, not actual inference on additional GPUs.
+- Existing verified .300/.301 functionality is retained. Standalone native UltraTex and GameAsset-Tex are not implemented; SUPRA-Tex uses a connected WanGP provider. Other image/3D profiles may still require the existing external backend.
+- Clean Windows installation, physical iPhone use and actual AMD/Intel/additional NVIDIA hardware generation remain unverified. No universal compatibility or performance claim.

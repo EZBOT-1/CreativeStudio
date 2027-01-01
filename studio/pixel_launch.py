@@ -12,7 +12,7 @@ model_args,extra_models=comfy_model_paths(app,base,pixel=True)
 config.write_text('pixel_studio:\n  custom_nodes: '+json.dumps(str(nodes))+'\ncreative_studio:\n  custom_nodes: '+json.dumps(str(app/'assets/comfy-extensions'))+'\n'+extra_models,encoding='utf-8')
 os.chdir(base);sys.path.insert(0,str(base))
 os.environ.setdefault('ATTN_BACKEND','sdpa');os.environ.setdefault('SPARSE_ATTN_BACKEND','sdpa')
-os.environ['TORCH_HOME']=str(managed_folder(root/'CreativeStudio','PixelBackends/torch'))
+os.environ['TORCH_HOME']=str(managed_folder(app,'PixelBackends/torch'))
 os.environ.setdefault('PYTORCH_CUDA_ALLOC_CONF','backend:cudaMallocAsync')
 # The upstream feature extractor requests GitHub HEAD through torch.hub.
 # Resolve it to the pinned, preinstalled local source so inference stays local.

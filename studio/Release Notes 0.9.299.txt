@@ -1,0 +1,11 @@
+Creative Studio 0.9.299 (private preview)
+
+Native 3D profile admission
+- Corrected selected physical GPU routing for the reviewed TRELLIS.2 compute 12.0 profile.
+- Added explicit compatibility checks and helpful errors for Native VecShape, TRELLIS.2 and Hi3D; free GPU memory is checked at execution, not treated as a permanent installation limitation.
+- Manual device assignments are honored; unsupported hardware is not silently replaced.
+- Automatic and External routes retain their existing behavior, including full ComfyUI workflow access.
+
+Validation
+- Prior 0.9.298 demonstrated explicit native geometry/refinement on the tested NVIDIA GPU. This update adds CPU-based routing and readiness regressions, not additional GPU inference validation.
+- No new speed, AMD, Intel, CPU inference, or universal device support claim. Other model workflows retain their existing backend routes.

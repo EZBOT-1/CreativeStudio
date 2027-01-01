@@ -57,6 +57,51 @@ def pixel_device(hardware, app=None):
     return cards[0] if cards else None
 
 
+
+def required_geometry_cuda(app, hardware=None, *, provider='Geometry', preferences=None):
+    """Select one eligible physical CUDA device; never inherit an unrestricted mask."""
+    import re
+    from auto_device import local_hardware
+    from app_settings import load
+    hardware=local_hardware() if hardware is None else hardware
+    cards=selected_cards(hardware,load(app) if preferences is None else preferences,minimum_compute=8,tab=gpu_tab.get() or 'three')
+    if not cards or not hardware.get('cuda_driver_detected'):
+        raise ValueError(provider+' requires a compatible Ampere-generation or newer NVIDIA GPU. Select a compatible GPU or use a different engine.')
+    card=cards[0]
+    try:token=cuda_device_token(card)
+    except (IndexError,KeyError,TypeError):raise ValueError('The selected CUDA device cannot be identified safely.') from None
+    if not isinstance(token,str) or not re.fullmatch(r'(?:[0-9]+|GPU-[A-Fa-f0-9-]{36})',token):
+        raise ValueError('The selected CUDA device cannot be identified safely.')
+    return hardware,card,token
+
+
+def pixel_cuda_selection(app,hardware=None,*,preferences=None,check_runtime=True):
+    from auto_device import select
+    hardware,card,token=required_geometry_cuda(app,hardware,provider='PixelArtistry',preferences=preferences)
+    selected={**hardware,'cuda_driver_api':{**hardware['cuda_driver_api'],'devices':[card]}}
+    choice=select(selected,version='2.8.0',strict_cuda='cu128')
+    if not choice['compatible']:raise ValueError(choice['reason'])
+    blackwell=card['compute_capability']>=12
+    if check_runtime:
+        family=pixel_runtime_family(app)
+        if family is not None and family!=blackwell:
+            raise ValueError('PixelArtistry runtime was prepared for another GPU family. Select that GPU or review the model runtime repair.')
+    return card,choice,token,blackwell
+
+
+def pixel_runtime_family(app):
+    root=Path(app).parent
+    try:
+        family=json.loads((root/'PixelBackends/runtime-ready.json').read_text(encoding='utf-8')).get('natten_blackwell')
+        if type(family) is bool:return family
+    except (OSError,ValueError,TypeError,AttributeError):pass
+    # Earlier setup chose NATTEN from maximum compute capability, recorded by Torch.
+    try:
+        capability=json.loads((root/'Runtimes/pixel-comfy/torch-selection.json').read_text(encoding='utf-8')).get('compute_capability')
+        if type(capability) in (float,int) and capability>=8:return capability>=12
+    except (OSError,ValueError,TypeError,AttributeError):pass
+    return None
+
 def ordered_cards(hardware, preferences):
     ranked = ranked_cuda_devices(hardware)
     order = preferences.get('gpu_device_order',[])
@@ -64,14 +109,15 @@ def ordered_cards(hardware, preferences):
     return preferred + [card for card in ranked if card not in preferred]
 
 
-def selected_cards(hardware, preferences, *, minimum_compute=0, minimum_vram=0, supports_split=False,
+def selected_cards(hardware, preferences, *, minimum_compute=0, minimum_vram=0, exact_compute=None, supports_split=False,
                    auto_split=False, tab=None):
     cards = ordered_cards(hardware, preferences)
     if not cards:
         return []
     mode = preferences.get('gpu_tab_routes',{}).get(tab or gpu_tab.get(),'auto')
     compatible = [card for card in cards if (card.get('compute_capability') or 0)>=minimum_compute
-                  and (card.get('vram_gb') or 0)>=minimum_vram]
+                  and (card.get('vram_gb') or 0)>=minimum_vram
+                  and (exact_compute is None or card.get('compute_capability')==exact_compute)]
     if mode in ('gpu1','gpu2'):
         slot = int(mode[-1])-1
         if len(cards)<=slot or cards[slot] not in compatible:

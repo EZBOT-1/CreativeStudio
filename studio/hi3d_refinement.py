@@ -146,8 +146,11 @@ def status(app, hardware):
 def library_entry(info):
     setup = info['setup']
     installing = bool(setup.get('running')) and not setup.get('high_resolution')
-    installed = info['installed']
-    available = info['can_install']
+    # A complete approved linked library can be ready for fixed Native refinement
+    # without being installed into the external managed folder.
+    native_ready=info.get('native_ready') is True
+    installed = info['installed'] or native_ready
+    available = info['can_install'] or native_ready
     return {
         'id': 'hi3d-1.0',
         'name': 'Hi3D 1.0',
@@ -156,8 +159,8 @@ def library_entry(info):
         'description': 'Adds geometry detail to a 3D model using its reference image.',
         'best_for': 'Refining a generated mesh before UltraTex adds textures.',
         'limitations': 'Requires a base mesh and a reference image. Hi3D settings offers optional 1024 and 1536 geometry refinement.',
-        'compatibility': info['message'] if not available else 'Uses a compatible NVIDIA GPU.',
-        'backend': 'Local ComfyUI community port',
+        'compatibility': info.get('native_message','') if native_ready else info['message'] if not available else 'Uses a compatible NVIDIA GPU.',
+        'backend': 'Reviewed Native 512 geometry' if native_ready else 'Local ComfyUI community port',
         'status': 'Installing' if installing else 'Installed' if installed else
                   'Resume download' if available and info['partial_download'] else
                   'Available to download' if available else 'Setup required' if info['setup_needed'] else 'Unavailable',
@@ -180,6 +183,13 @@ def library_entry(info):
 
 def require_setup(app, settings, *, resolution=None):
     if not (settings or {}).get('use_hi3d'):
+        return
+    from hi3d_native_service import native_mode, require_ready
+    if native_mode(app):
+        require_ready(app, resolution if resolution is not None else (settings.get('hi3d_settings') or {}).get('resolution',refinement_settings(app)['resolution']))
+        from native_3d_device import hardware_status
+        info=hardware_status('hi3d',app)
+        if not info['compatible']:raise ValueError(info['message'])
         return
     from auto_device import local_hardware
     info = status(app, local_hardware())
@@ -313,6 +323,9 @@ def _refine_geometry(app, mesh, image, state, event, phase, overrides=None):
     mesh = Path(mesh)
     settings = validate_refinement({**refinement_settings(app),**(overrides or {})})
     resolution = settings['resolution']
+    from hi3d_native_service import native_mode, refine_geometry
+    if native_mode(app):
+        return refine_geometry(app, mesh, image, settings, state, event, phase)
     require_setup(app, {'use_hi3d': True}, resolution=resolution)
     if mesh.suffix.lower() != '.glb' or not image or not Path(image).is_file():
         raise ValueError('Hi3D 1.0 needs a triangle mesh in GLB format and the front reference image.')

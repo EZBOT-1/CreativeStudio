@@ -297,7 +297,7 @@ def cancel_owned_phone_record(queue,record,*,request_interrupt=True):
     before a new desktop image using that same section starts. Never cancel
     that new job (nor a catalog install or another chat). Workers use their
     own cancellation event; ComfyUI is interrupted only when the very same
-    record still owns the sole engine prompt, without other queued work.
+    record still owns that exact prompt and the local server supports targeted interruption.
     """
     import threading
     with queue.condition:
@@ -305,35 +305,22 @@ def cancel_owned_phone_record(queue,record,*,request_interrupt=True):
             return 'No creative task is running.'
         event=record['event']
         event.set()
-        for pending in list(queue.pending):
-            if pending is record:
-                queue.pending.remove(pending)
-                record['state'].update(running=False,queued=False,message='Queued phone task canceled.',finished_at=time.time())
-                record['state']=dict(record['state'])
-                record['status']='canceled'
-                return 'Queued phone task canceled.'
+        if any(pending is record for pending in queue.pending):
+            if queue.cancel_queued(record['key'],event):return 'Queued phone task canceled.'
         state=record['state']
         state['message']='Canceling phone task.'
         ident=state.get('prompt_id')
         port=state.get('port',8188)
     if request_interrupt and ident and port in (8188,8190):
         def interrupt():
-            import requests
-            try:
-                def owned():
+            from comfy_cancel import cancel_prompt
+            def owned():
+                with queue.condition:
                     return (queue.active is record and record['status']=='running' and record['state'] is state
                             and state.get('prompt_id')==ident and event.is_set())
-                with queue.condition:
-                    if not owned():return
-                origin=f'http://127.0.0.1:{port}'
-                # Delete is prompt-specific. Unlike /interrupt it cannot
-                # affect any newly queued or unrelated external prompt.
-                requests.post(origin+'/queue',json={'delete':[ident]},timeout=2)
-                q=requests.get(origin+'/queue',timeout=2).json()
-                running=q.get('queue_running',[])
-                with queue.condition:
-                    if not owned() or len(running)!=1 or running[0][1]!=ident or q.get('queue_pending'):return
-                    requests.post(origin+'/interrupt',json={},timeout=2)
-            except (requests.RequestException,ValueError,IndexError,TypeError,AttributeError):pass
+            outcome=cancel_prompt(getattr(queue,'app',None),port,ident,owned=owned)
+            if outcome=='active-unverified' and owned():state['message']='Stopped waiting for this phone task. The unverified backend prompt may finish.'
         threading.Thread(target=interrupt,daemon=True).start()
     return 'Cancel requested for the current phone task.'
+
+

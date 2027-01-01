@@ -190,6 +190,72 @@ def private_worker(info,job,event):
    client.trust_env=False
    yield port,proc,client
 
+FIXED_MODULES={
+ 'comfyui_version.py':'d7eeaa01efc0d825fc0e393e8807004ab70be606e9689b5531e1f52b660e4339',
+ 'comfy_extras/nodes_direct3d_v3.py':'38cd3aa1ce9d108a6b107ca7866b1adbaae3dc4628f5199e938fbec38f01eb1f',
+ 'comfy_extras/nodes_mesh_io.py':'ead4c7f00bd34ee110cc18e5ebca6ed8da8f52eb005edf5753c3c4fd225a8391',
+ 'comfy_extras/nodes_save_3d.py':'f0f51ca8e934e4babb07321ced48c9224740d48760fdb4dc2ebbf0270ed6dc11',
+ 'nodes.py':'03e3c5300ecb4ae80c5f18b72b825909e9a6a1cfa7e0c5eee5606e415cb1334d',
+ 'comfy/sd.py':'3fec57c8d8d23fbd7d86f62c2837347d26e6546f29446bcffa14b2bb61a10b2b',
+ 'comfy/clip_vision.py':'3ece3f1d6406a21337cc55b3a6e453e0cd4ff7d763978eaf32d8fe36f0292849'}
+
+def refinement_route(app):
+ from engine_registry import mode_for,require_route
+ mode=mode_for(app)
+ return require_route(mode,'native' if mode=='native' else 'external')
+
+def fixed_runtime(info):
+ # This exact portable build was tested. The overlay layout remains available through External.
+ if info.get('overlay') is not None or info['core']!=info['base']/'portable/ComfyUI':
+  raise ValueError('Direct3D fixed-call Native requires the reviewed portable 0.49 runtime. Choose External for other layouts.')
+ for name,pin in FIXED_MODULES.items():
+  if digest(safe_path(info['core']/name,info['core']))!=pin:raise ValueError('The reviewed Direct3D fixed-call runtime has changed. Choose External or repair the runtime.')
+ return info
+
+def fixed_cuda(app):
+ from auto_device import local_hardware
+ from gpu_distribution import primary_cuda_environment,gpu_tab
+ from hardware import query_live_gpus,ram_usage
+ h=local_hardware()
+ if (h.get('cuda_driver_api') or {}).get('version',0)<13000:raise ValueError('Direct3D 1.1 Native requires a CUDA 13-capable NVIDIA driver.')
+ token=gpu_tab.set('three')
+ try:env=primary_cuda_environment(h,app=app,minimum_compute=7.5,minimum_vram=8)
+ finally:gpu_tab.reset(token)
+ selected=env.get('CUDA_VISIBLE_DEVICES')
+ if not isinstance(selected,str) or not selected or ',' in selected:raise ValueError('Direct3D 1.1 Native requires one compatible selected NVIDIA GPU.')
+ try:samples=query_live_gpus() or []
+ except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):samples=[]
+ cards=[g for g in samples if selected.lower()==str(g.get('uuid') or '').lower() or selected==str(g.get('smi_index'))]
+ if len(cards)!=1 or not isinstance(cards[0].get('free_gb'),(int,float)) or cards[0]['free_gb']<7:raise ValueError('Direct3D 1.1 Native needs at least 7 GiB free VRAM on the selected GPU.')
+ ram=ram_usage()
+ if ram and ram['total_gb']-ram['used_gb']<12:raise ValueError('Direct3D 1.1 Native needs at least 12 GiB available system memory.')
+ return env
+
+def fixed_refine(app,info,job,proxy,image,state,event):
+ info=fixed_runtime(info);selection=fixed_cuda(app)
+ for part in ('output','temp','user','profile'):(job/part).mkdir(parents=True,exist_ok=True)
+ worker=safe_path(Path(__file__).resolve().with_name('direct3d11_fixed_worker.py')) if not getattr(__import__('sys'),'frozen',False) else safe_path(Path(app)/'direct3d11_fixed_worker.py',Path(app))
+ env={k:os.environ[k] for k in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','COMSPEC','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE') if k in os.environ}
+ env.update(PATH=os.pathsep.join([str(info['python'].parent),str(Path(env.get('WINDIR','C:/Windows'))/'System32')]),HOME=str(job/'profile'),USERPROFILE=str(job/'profile'),APPDATA=str(job/'profile'),LOCALAPPDATA=str(job/'profile'),TEMP=str(job/'temp'),TMP=str(job/'temp'),HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',PIP_NO_INDEX='1',PYTHONDONTWRITEBYTECODE='1',CUDA_CACHE_PATH=str(job/'profile/cuda'),**selection)
+ args=[info['python'],'-I','-Bu',worker,info['core'],safe_path(info['models']/WEIGHTS[0][0],info['base']),info['dino'],proxy,image,job]
+ labels={'Loading encoder and proxy','Conditioning geometry','Loading denoiser','Generating geometry','Decoding geometry','Exporting GLB','Complete'}
+ deadline=time.monotonic()+600
+ state.update(message='Starting Direct3D 1.1 fixed-call worker.',generation_stage='Loading Direct3D',overall_percent=None)
+ with (job/'fixed-runtime.log').open('xb') as log,managed_process(args,event,cwd=job,env=env,stdout=log) as proc:
+  while proc.poll() is None:
+   _event(event)
+   if time.monotonic()>deadline:raise TimeoutError('Direct3D 1.1 Native exceeded ten minutes.')
+   try:label=(job/'fixed-stage.txt').read_text(encoding='ascii').strip()
+   except OSError:label=''
+   if label in labels:state.update(generation_stage=label,message=label)
+   event.wait(.5)
+  _event(event)
+  if proc.returncode:raise RuntimeError('Direct3D 1.1 Native failed. Review fixed-runtime.log or choose External.')
+ result=safe_path(job/'fixed-result.glb',job)
+ metrics=read_json(safe_path(job/'fixed-metrics.json',job),65536)
+ state['metrics']=metrics
+ return result
+
 def _new_job(app):
  app=safe_path(Path(app).resolve(),folder=True)
  out=app/'generated'/'direct3d11'
@@ -199,8 +265,13 @@ def _new_job(app):
  job.mkdir(exist_ok=False)
  return job
 
-def refine(app,proxy,reference,state,event):
+def refine(app,proxy,reference,state,event,*,route=None):
  app=Path(app).resolve()
+ from engine_registry import mode_for,require_route
+ from engine_policy import active_mode
+ mode=active_mode.get() or mode_for(app)
+ route=require_route(mode,('native' if mode=='native' else 'external') if route is None else route)
+ if route not in ('native','external'):raise ValueError('Unknown refinement backend.')
  source=safe_path(proxy,app);image=safe_path(reference,app)
  info=runtime_info(app,verify_weights=True)
  template_path=safe_path(app/ASSET,app)
@@ -216,9 +287,12 @@ def refine(app,proxy,reference,state,event):
   shutil.copyfile(source,proxy_copy);shutil.copyfile(image,image_copy)
   # Validate the exact bytes the backend reads, not just their source.
   validate_proxy_glb(safe_path(proxy_copy,job));validate_png(safe_path(image_copy,job))
-  state.update(message='Checking native Direct3D 1.1 model and graph.',generation_stage='Starting isolated backend')
-  with private_worker(info,job,event) as (port,proc,client):
-   result=_pipeline(job,template,image_copy.name,'3d/'+proxy_copy.name,token,port,event,state,proc,client)
+  if route=='native':
+   result=fixed_refine(app,info,job,proxy_copy,image_copy,state,event)
+  else:
+   state.update(message='Checking Direct3D 1.1 model and graph.',generation_stage='Starting isolated backend')
+   with private_worker(info,job,event) as (port,proc,client):
+    result=_pipeline(job,template,image_copy.name,'3d/'+proxy_copy.name,token,port,event,state,proc,client)
   _event(event)
   validate_proxy_glb(result,max_bytes=150_000_000,max_triangles=5_000_000)
   final=job/'Direct3D 1.1 Refined Geometry.glb'

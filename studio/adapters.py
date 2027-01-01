@@ -15,12 +15,19 @@ class Adapter:
 REGISTRY={a.id:a for a in [
  Adapter('pixel','PixelArtistry / isolated ComfyUI',('3D',),False,True),
  Adapter('qwen-tts','Native PyTorch',('TTS',),True,True),
+ Adapter('chatterbox','Chatterbox 0.1.7 · isolated CPU',('TTS',),True,False),
+ Adapter('piper-tts','Piper · ONNX CPU',('TTS',),True,False),
+ Adapter('flow-tts','F5 / E2 · PyTorch + Vocos',('TTS',),True,True),
+ Adapter('xtts','Coqui XTTS v2 · PyTorch',('TTS',),True,True),
+ Adapter('voxcpm1-tts','VoxCPM 0.5B · PyTorch',('TTS',),True,True),
+ Adapter('parler','Parler-TTS · isolated PyTorch',('TTS',),True,True),
  Adapter('kokoro-tts','Kokoro isolated PyTorch',('TTS',),True,True),
  Adapter('moss-onnx-tts','MOSS-TTS Nano isolated CPU ONNX',('TTS',),True,False),
  Adapter('voxcpm2-tts','VoxCPM2 isolated PyTorch',('TTS',),True,True),
  Adapter('zonos3-ggml','ZONOS3 GGUF native CPU',('TTS',),True,False),
  Adapter('legacy','Existing tested local engine',('TTS','Images','Music','LLMs','3D','Rigging'),True,True),
  Adapter('transformers','Transformers',('LLMs',),True,True),
+ Adapter('diffusers-reference','Diffusers reference pipeline',('Images',),True,True),
  Adapter('diffusers','Diffusers',('Images',),True,True),
  Adapter('transformers-tts','Transformers speech',('TTS',),True,True),
  Adapter('transformers-music','Transformers MusicGen',('Music',),True,True),
@@ -41,10 +48,21 @@ def adapter_for(entry):
     if entry.get('pixel_id'):return REGISTRY['pixel']
     if entry.get('legacy_id'):return REGISTRY['legacy']
     if entry['id'] in {'qwen3-tts-0-6b','qwen3-tts-voice-design'}:return REGISTRY['qwen-tts']
+    if entry.get('source_verified') and not entry.get('reference_only') and not entry.get('local_path'):
+        if entry['id'] in {'chatterbox-original','chatterbox-multilingual','chatterbox-turbo'}:return REGISTRY['chatterbox']
+        reviewed={'piper-tts':('piper-tts','rhasspy/piper-voices'),'xtts-v2':('xtts','coqui/XTTS-v2'),
+                  'voxcpm':('voxcpm1-tts','openbmb/VoxCPM-0.5B'),'f5-tts':('flow-tts','SWivid/F5-TTS'),'e2-tts':('flow-tts','SWivid/E2-TTS')}
+        family,repo=reviewed.get(entry['id'],(None,None))
+        if family and entry.get('repo')==repo and entry.get('revision'):return REGISTRY[family]
+        if entry['id']=='parler-tts':return REGISTRY['parler']
     if entry['id']=='kokoro-82m':return REGISTRY['kokoro-tts']
     if entry['id']=='moss-tts-nano':return REGISTRY['moss-onnx-tts']
     if entry['id']=='voxcpm2':return REGISTRY['voxcpm2-tts']
     if entry['id']=='zonos3-mini' and not entry.get('reference_only'):return REGISTRY['zonos3-ggml']
+    if (entry['id'] in {'qwen-image-edit','flux-1-kontext-dev','controlnet-sd15-canny','controlnet-sd15-depth'}
+            and entry.get('source_verified') and not entry.get('local_path') and not entry.get('reference_only')
+            and any(f['name'].endswith('.safetensors') for f in entry.get('files',[]))):
+        return REGISTRY['diffusers-reference']
     if entry.get('local_format')=='gguf':return REGISTRY['llamacpp']
     if entry['name']=='TripoSR':return REGISTRY['triposr']
     if entry['name'] in {'VITS','MMS-TTS','Bark'}:return REGISTRY['transformers-tts']
@@ -62,6 +80,7 @@ AUDIOLDM2_PINS={'transformers':'4.49.0','tokenizers':'0.21.4','diffusers':'0.37.
 
 def runtime_kind(entry):
     adapter=adapter_for(entry)
+    if adapter.id=='diffusers-reference':return 'diffusers'
     return AUDIOLDM2_RUNTIME if adapter.id=='diffusers-audio' and entry['id']=='audioldm-2' else adapter.id
 
 def audioldm2_environment_error(root):
@@ -95,7 +114,13 @@ def runtime_python(root,kind):
 
 def runtime_plan(root,kind,device):
     root=Path(root);py=runtime_python(root,kind)
-    packages={'transformers':['transformers==4.57.6','accelerate','safetensors','sentencepiece'],
+    packages={'piper-tts':['piper-tts==1.4.2','onnxruntime==1.22.1','numpy==2.2.6'],
+      'flow-tts':['f5-tts==1.1.22','vocos==0.1.0','soundfile==0.13.1','transformers==4.57.6'],
+      'xtts':['coqui-tts==0.28.0','transformers==4.57.6','soundfile==0.13.1'],
+      'voxcpm1-tts':['voxcpm==2.0.3','transformers==4.57.6','soundfile==0.13.1'],
+      'chatterbox':['chatterbox-tts==0.1.7','soundfile==0.13.1'],
+      'parler':['parler-tts==0.2.3','soundfile==0.13.1','sentencepiece==0.2.0'],
+      'transformers':['transformers==4.57.6','accelerate','safetensors','sentencepiece'],
       'diffusers':['diffusers==0.37.1','transformers==4.57.6','accelerate','safetensors','sentencepiece','pillow'],
       'onnx':['onnxruntime-gpu' if device=='cuda' else 'onnxruntime','numpy'],
       'qwen-tts':['qwen-tts==0.1.1','transformers==4.57.3','soundfile'],
@@ -112,8 +137,12 @@ def runtime_plan(root,kind,device):
     if kind=='triposr':packages=['transformers==4.35.0','huggingface-hub<1','omegaconf==2.3.0','einops==0.7.0','trimesh','PyMCubes','pillow','imageio','rembg','onnxruntime']
     if kind=='transformers':packages.append('psutil')
     from auto_device import select
-    choice=select(device='cpu' if kind in {'faster-whisper','moss-onnx-tts'} else device)
+    choice=select(device='cpu' if kind in {'piper-tts','faster-whisper','moss-onnx-tts'} else device)
+    if kind=='chatterbox':
+        choice=select(version='2.6.0',device='cpu')
+        choice={**choice,'torch':'2.6.0','device':'cpu','index':'https://download.pytorch.org/whl/cpu',
+                'packages':['torch==2.6.0','torchaudio==2.6.0'],'reason':'Isolated CPU build for the upstream PyTorch pin.'}
     if kind=='moss-onnx-tts':choice={**choice,'torch':'2.7.0','packages':['torch==2.7.0','torchaudio==2.7.0'],'reason':'Publisher-pinned CPU PyTorch is used only for ONNX audio preprocessing.'}
-    return {'adapter':kind,'python':str(py),'isolated_environment':str(py.parent.parent),'packages':packages,'torch_packages':choice['packages'] if kind in {'qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','transformers','diffusers','transformers-tts','transformers-music','diffusers-audio',AUDIOLDM2_RUNTIME,'triposr','rife','bs-roformer'} else [],
+    return {'adapter':kind,'python':str(py),'isolated_environment':str(py.parent.parent),'packages':packages,'torch_packages':choice['packages'] if kind in {'flow-tts','xtts','voxcpm1-tts','chatterbox','parler','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','transformers','diffusers','transformers-tts','transformers-music','diffusers-audio',AUDIOLDM2_RUNTIME,'triposr','rife','bs-roformer'} else [],
       'device':choice['device'],'torch_index':choice['index'],'device_selection':choice,'repository_code':kind=='moss-onnx-tts','trust_remote_code':False,
       'approval_note':'Dependency installation executes third-party package code. Explicit approval is required.'}

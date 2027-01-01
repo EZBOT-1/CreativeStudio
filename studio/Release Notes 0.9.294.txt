@@ -1,0 +1,16 @@
+Creative Studio 0.9.294 | Private Windows engine candidate
+
+This build extends the 0.9.293 integration from the verified 0.9.292 private source. The previous studio layouts, local storage, external engines and phone pairing remain in place.
+
+General > CreativeStudio Engine
+The diagnostic tool offers operations based on the selected installed model. Results can be reused within the same session, including a completed image for a 3D operation, WAV for transcription or authorized speech, video for interpolation and GLB for rigging. The original studios retain settings for more complex jobs. Mixed workflows require Automatic. The bridge does not accept raw local paths.
+
+Model connections
+New isolated inference code covers Qwen Image Edit, FLUX.1 Kontext Dev, two SD 1.5 ControlNet variants for prepared maps, Chatterbox Original, Multilingual and Turbo, and Parler-TTS. ControlNet needs its compatible installed base. Chatterbox uses its own CPU profile with the publisher's PyTorch pin. Parler uses voice descriptions. Voice cloning requires explicit permission. The catalog retains separate installation, loading and generation status. These new paths require local inference validation before production use.
+
+Existing image models with supported native reference editing can be used in Image Studio, Chat and reference preparation. The source is copied before temporary inputs are released. Run Model uses the same scoped local job queue as the studios. Existing template workflows still run externally. Reference-only models remain unavailable for local generation.
+
+This private candidate is unsigned. Read the compatibility matrix and test report before using it. No update is published and no automated upgrade is claimed.
+
+Performance changes
+Compatible native prompt workers can stay warm across requests. Text generation avoids a duplicate prompt pass. GPU jobs check the two local queues concurrently before starting. BLIP can read the next checkpoint into the Windows file cache while the previous stage runs when ample physical RAM is available. Models, seeds and requested quality are unchanged.

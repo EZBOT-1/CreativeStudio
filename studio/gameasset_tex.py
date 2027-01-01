@@ -238,21 +238,26 @@ def texture(app,mesh,image,settings,job,event):
     from workspace_assets import find_model
     app=Path(app);mesh=Path(mesh)
     if not image or not Path(image).is_file() or mesh.suffix.lower()!='.glb':raise ValueError('GameAsset-Tex needs a GLB mesh and a transparent reference PNG.')
+    if event.is_set():raise Cancelled()
     require_setup(app)
     node_schema=schema();base,_,_=paths(app)
     with Image.open(image) as original:
-        if 'A' not in original.getbands() or original.getchannel('A').getextrema()[0]==255:raise ValueError('GameAsset-Tex requires a transparent subject image. Remove the background before generating.')
+        if original.format!='PNG':raise ValueError('GameAsset-Tex needs a transparent reference PNG.')
+        alpha=original.convert('RGBA').getchannel('A')
+        if alpha.getextrema()[0]==255 or not alpha.getbbox():raise ValueError('GameAsset-Tex needs a visible subject and a transparent background. Remove the background before generating.')
     reference,_=normalize(Path(image).read_bytes(),app/'generated/inputs',Path(image).name)
     unique='gameasset-'+uuid.uuid4().hex
     inputs=base/'input';inputs.mkdir(exist_ok=True)
     mesh_name=unique+'.glb';image_name=unique+'.png'
-    shutil.copy2(mesh,inputs/mesh_name);shutil.copy2(reference,inputs/image_name)
     old_port,old_prompt=job.get('port'),job.get('prompt_id')
     progress=None
     try:
         if event.is_set():raise Cancelled()
+        shutil.copy2(mesh,inputs/mesh_name);shutil.copy2(reference,inputs/image_name)
         workflow=graph(app,node_schema,mesh_name,image_name,'creative-studio/'+unique,settings)
-        progress=Progress(job,8188);progress.set_graph(workflow)
+        progress=Progress(job,8188)
+        progress.phase=max(0,int((settings or {}).get('_gameasset_phase',0)))-1
+        progress.set_graph(workflow)
         job.update(generation_stage='Texturing with GameAsset-Tex 4B',generation_detail='Generating albedo views and a 2K UV texture',port=8188)
         r=requests.post(ENDPOINT+'/prompt',json={'prompt':workflow,'client_id':progress.client},timeout=60)
         if not r.ok:raise RuntimeError('GameAsset workflow rejected: '+r.text[:1200])
@@ -263,7 +268,15 @@ def texture(app,mesh,image,settings,job,event):
         if not artifact or artifact.suffix.lower()!='.glb' or not artifact.resolve().is_relative_to((base/'output').resolve()):raise RuntimeError('GameAsset did not return a valid saved GLB.')
         destination=app/'generated/models'/(mesh.stem+'-gameasset-'+uuid.uuid4().hex[:8]+'.glb')
         if not textured_glb(artifact):raise RuntimeError('GameAsset returned a GLB without a verified base-color texture.')
-        destination.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(artifact,destination)
+        destination.parent.mkdir(parents=True,exist_ok=True)
+        staging=destination.with_suffix('.partial')
+        try:
+            if event.is_set():raise Cancelled()
+            shutil.copy2(artifact,staging)
+            if event.is_set():raise Cancelled()
+            if destination.exists():raise ValueError('GameAsset output destination exists; original preserved.')
+            staging.rename(destination)
+        finally:staging.unlink(missing_ok=True)
         stamp_texture_test(app,destination)
         return destination
     finally:

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "id": "generic-fdm-220",
+      "manufacturer": "Generic example",
+      "model": "FDM 220 x 220 x 250",
+      "technology": "FDM",
+      "build_volume_mm": [
+        220,
+        220,
+        250
+      ],
+      "bed_polygon_mm": [
+        [
+          0,
+          0
+        ],
+        [
+          220,
+          0
+        ],
+        [
+          220,
+          220
+        ],
+        [
+          0,
+          220
+        ]
+      ],
+      "bed_exclusions": [],
+      "nozzle_diameters_mm": [
+        0.4
+      ],
+      "filament_diameter_mm": 1.75,
+      "layer_height_mm": 0.2,
+      "material": "Example only",
+      "minimum_wall_mm": 0.8,
+      "minimum_feature_mm": 0.4,
+      "supported_slicers": [],
+      "variants": [],
+      "source": "Original generic CreativeStudio example; verify your printer dimensions and settings or import your own profile.",
+      "source_kind": "Original generic illustrative data, not manufacturer specifications",
+      "custom": false
+    },
+    {
+      "id": "generic-resin-130",
+      "manufacturer": "Generic example",
+      "model": "Resin 130 x 80 x 160",
+      "technology": "MSLA",
+      "build_volume_mm": [
+        130,
+        80,
+        160
+      ],
+      "bed_polygon_mm": [
+        [
+          0,
+          0
+        ],
+        [
+          130,
+          0
+        ],
+        [
+          130,
+          80
+        ],
+        [
+          0,
+          80
+        ]
+      ],
+      "bed_exclusions": [],
+      "nozzle_diameters_mm": [],
+      "filament_diameter_mm": null,
+      "layer_height_mm": 0.05,
+      "material": "Example only",
+      "minimum_wall_mm": 0.6,
+      "minimum_feature_mm": 0.3,
+      "supported_slicers": [],
+      "variants": [],
+      "source": "Original generic CreativeStudio example; verify your printer dimensions and settings or import your own profile.",
+      "source_kind": "Original generic illustrative data, not manufacturer specifications",
+      "custom": false
+    }
+  ]
+}

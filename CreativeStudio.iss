@@ -1,7 +1,7 @@
 [Setup]
 AppId={{43AE3477-33CB-4E19-959C-080027F94C61}
 AppName=Creative Studio
-#define StudioVersion "0.9.289"
+#define StudioVersion "0.9.317"
 #ifndef StudioDist
   #define StudioDist "studio-dist"
 #endif
@@ -54,8 +54,9 @@ Source: "studio\studio_tutorials.css"; DestDir: "{app}"; Flags: ignoreversion
 Source: "studio\MCP-Setup.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "studio\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "studio\Start-Creative-Studio.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "studio\assets\*"; DestDir: "{app}\assets"; Excludes: "model-extras.json,*.pyc,*.pyo,\__pycache__\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "studio\assets\*"; DestDir: "{app}\assets"; Excludes: "model-extras.json,printers.json,*.pyc,*.pyo,\__pycache__\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "studio\assets\model-extras.json"; DestDir: "{app}\assets"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "studio\assets\printers.json"; DestDir: "{app}\assets"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "studio\Release Notes 0.9.185.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "studio\Release Notes 0.9.186.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
@@ -88,6 +89,15 @@ Source: "studio\Release Notes 0.9.199.txt"; DestDir: "{app}"; Flags: ignoreversi
 Source: "studio\Release Notes 0.9.200.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 Source: "studio\Release Notes 0.9.289.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.292.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.293.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.297.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.298.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.299.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.300.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.301.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.302.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "studio\Release Notes 0.9.317.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
 Type: files; Name: "{app}\CreativeStudio-Web.exe"

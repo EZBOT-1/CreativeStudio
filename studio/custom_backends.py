@@ -219,6 +219,30 @@ class Profiles:
             self.save()
             return row
 
+    def remove_connection(self, ident, approved=False):
+        """Forget an external ComfyUI profile, never stop or delete the server."""
+        if approved is not True:
+            raise PermissionError('Confirm removing the saved ComfyUI connection.')
+        if not isinstance(ident, str):
+            raise ValueError('Choose a saved external ComfyUI connection.')
+        with self.lock:
+            row = self.data['profiles'].get(ident)
+            if not row or row.get('kind') != 'comfyui' or row.get('mode') != 'connect':
+                raise ValueError('Only saved external ComfyUI connections can be removed here.')
+            if ident in self.processes or any(j.get('running') and j.get('backend') == ident for j in self.jobs.values()):
+                raise ValueError('Wait for this backend task to finish before removing its connection.')
+            previous = self.data
+            profiles = {k:v for k,v in previous['profiles'].items() if k != ident}
+            bindings = {k:v for k,v in previous['bindings'].items() if v.get('backend') != ident}
+            self.data = {**previous, 'profiles': profiles, 'bindings': bindings}
+            try:
+                self.save()
+            except Exception:
+                self.data = previous
+                raise
+            self.checks.pop(ident, None)
+            return {'ok': True, 'message': 'Connection removed. The server, models and files were not changed.'}
+
     def _session(self):
         client=requests.Session()
         client.trust_env=False
@@ -255,7 +279,8 @@ class Profiles:
         except (requests.RequestException,ValueError,TypeError) as err:
             result={'ok':False,'message':str(err).replace('\n',' ')[:220]}
         with self.lock:
-            self.checks[ident]=result
+            if ident in self.data['profiles'] or ident in {MAIN['id'], COMFY['id']}:
+                self.checks[ident]=result
         return result
 
     def local_chat_models(self):
@@ -353,6 +378,7 @@ class Profiles:
 
     def _link(self, entry, backend, phase, tag=None):
         with self.lock:
+            self.fetch(backend)  # The profile may have been removed while inspecting a model.
             record=dict(backend=backend, model=entry['name'], phase=phase, tag=tag)
             self.data['bindings'][entry['id']]=record
             self.save()

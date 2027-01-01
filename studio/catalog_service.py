@@ -22,7 +22,7 @@ from model_storage import physical_model_path, catalog_model_root, state as mode
 
 # These routes actually run a managed load probe after dependencies/downloads.
 
-_MANAGED_LOAD_ADAPTERS=frozenset(('transformers','diffusers','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','zonos3-ggml','transformers-tts',
+_MANAGED_LOAD_ADAPTERS=frozenset(('piper-tts','flow-tts','xtts','voxcpm1-tts','chatterbox','parler','transformers','diffusers','diffusers-reference','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','zonos3-ggml','transformers-tts',
 
                                  'transformers-music','diffusers-audio','triposr'))
 
@@ -130,6 +130,24 @@ class Catalog:
 
         import fnmatch
 
+        if entry['id'] in {'piper-tts','f5-tts','e2-tts','xtts-v2'} and adapter_for(entry).implemented:
+            base='en/en_US/lessac/medium/en_US-lessac-medium.onnx'
+            keep={'piper-tts':{base,base+'.json'},'xtts-v2':{'config.json','model.pth','vocab.json','LICENSE.txt'},
+                  'f5-tts':{'F5TTS_v1_Base/model_1250000.safetensors','F5TTS_v1_Base/vocab.txt'},
+                  'e2-tts':{'E2TTS_Base/model_1200000.safetensors'}}[entry['id']]
+            files=[f for f in entry['files'] if f['name'] in keep]
+            if {f['name'] for f in files}!=keep:raise ValueError('The reviewed speech manifest is incomplete.')
+            return files
+        if entry.get('id','').startswith('chatterbox-') and adapter_for(entry).id=='chatterbox':
+            # Pinned local loaders read different vocoder files. Never download a second codec as a fallback.
+            keep={'conds.pt','ve.safetensors','s3gen.safetensors','t3_cfg.safetensors','tokenizer.json'}
+            if entry['id']=='chatterbox-multilingual':
+                keep={'conds.pt','ve.pt','s3gen.pt','t3_mtl23ls_v2.safetensors','grapheme_mtl_merged_expanded_v1.json'}
+            elif entry['id']=='chatterbox-turbo':
+                keep={'conds.pt','ve.safetensors','s3gen_meanflow.safetensors','t3_turbo_v1.safetensors','tokenizer_config.json','special_tokens_map.json','added_tokens.json','vocab.json','merges.txt','t3_turbo_v1.yaml'}
+            files=[f for f in entry['files'] if f['name'] in keep]
+            if {f['name'] for f in files}!=keep:raise ValueError('The approved voice checkpoint list is incomplete.')
+            return files
         if entry.get('voice_file_manifest'):return list(entry.get('files',[]))
         allfiles=entry.get('files',[]);has_safe=any(f['name'].endswith('.safetensors') for f in allfiles);pipeline=any(f['name']=='model_index.json' for f in allfiles)
 
@@ -301,6 +319,9 @@ class Catalog:
             if kind==AUDIOLDM2_RUNTIME and audioldm2_environment_error(self.root):return False
 
             files=self.selected_files(e)
+            if kind=='flow-tts':
+                extras=json.loads((self.app/'assets/model-extras.json').read_text(encoding='utf8')).get(e['id'],[])
+                if len(extras)!=2 or not all(model_file(path/f['destination_name'],f['size']) for f in extras):return False
 
             return (bool(files) and runtime_python(self.root,kind).is_file() and
 
@@ -390,7 +411,7 @@ class Catalog:
 
               benchmark_enabled=bool(installed and (e.get('legacy_id') in {'voice_qwen','voice_breeze','image','music','llm','pixal','trellis','rig_ai'} or adapter.id in {'transformers','diffusers','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts'})),
 
-              generate_enabled=installed and adapter.implemented and adapter.id in ('transformers','diffusers','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','zonos3-ggml','transformers-tts','transformers-music','diffusers-audio','triposr'),
+              generate_enabled=installed and adapter.implemented and adapter.id in ('piper-tts','flow-tts','xtts','voxcpm1-tts','chatterbox','parler','transformers','diffusers','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','zonos3-ggml','transformers-tts','transformers-music','diffusers-audio','triposr'),
 
               recommended=bool(installed and measurement and measurement.get('hardware',{}).get('cpu')==hardware.get('cpu') and measurement.get('hardware',{}).get('gpus')==hardware.get('gpus')))
 
@@ -834,6 +855,18 @@ class Catalog:
     def install(self,plan_id,approved,*,task_panel_visible=True):
 
         if not approved:raise PermissionError('Approve the concrete runtime/model-code plan before installation.')
+        from trellis_persistent_service import begin_model_change
+        with self.queue.condition:
+            reservation=begin_model_change(self.app)
+            try:
+                result=self._install_locked(plan_id,approved,task_panel_visible=task_panel_visible,reservation=reservation)
+            except BaseException:reservation.close();raise
+            if result!='Verified installation started.':reservation.close()
+            return result
+
+    def _install_locked(self,plan_id,approved,*,task_panel_visible,reservation):
+
+        if not approved:raise PermissionError('Approve the concrete runtime/model-code plan before installation.')
 
         plan=self.plans.pop(plan_id,None)
 
@@ -1001,7 +1034,7 @@ class Catalog:
 
                         finally:complete.set()
 
-                    validation_state={};self.queue.submit('catalog-load:'+entry['id'],entry['name']+' loading test',validate,validation_state,event,resource='cpu' if adapter.id=='zonos3-ggml' else 'gpu')
+                    validation_state={};self.queue.submit('catalog-load:'+entry['id'],entry['name']+' loading test',validate,validation_state,event,resource='cpu' if adapter.id in ('zonos3-ggml','chatterbox') else 'gpu')
 
                     while not complete.wait(.5):
 
@@ -1147,7 +1180,11 @@ class Catalog:
 
             finally:state.update(running=False,finished_at=time.time());state.pop('eta',None)
 
-        self.jobs[entry['id']]={'state':state,'event':event,'files':plan['files']};threading.Thread(target=task,daemon=True).start();return 'Verified installation started.'
+        from trellis_persistent_service import start_model_change_thread
+        self.jobs[entry['id']]={'state':state,'event':event,'files':plan['files']}
+        try:start_model_change_thread(self.app,task,reservation=reservation)
+        except BaseException:state.update(running=False,finished_at=time.time());raise
+        return 'Verified installation started.'
 
     def prepare_runtime(self,entry,plan,state,event):
 
@@ -1215,9 +1252,14 @@ class Catalog:
 
             else:
 
-                needs_torch=adapter.id in {'transformers','diffusers','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','transformers-tts','transformers-music','diffusers-audio','triposr','rife','bs-roformer'}
+                needs_torch=adapter.id in {'flow-tts','xtts','voxcpm1-tts','chatterbox','parler','transformers','diffusers','diffusers-reference','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','transformers-tts','transformers-music','diffusers-audio','triposr','rife','bs-roformer'}
 
                 needs_source=adapter.id=='triposr' and not (self.root/'TripoSR-main/tsr/system.py').exists()
+
+                if needs_source:
+
+                    from runtime_source_archive import archive
+                    archive(self.app,'source-triposr.zip',setup.check)
 
                 setup.plan_steps(2+2*needs_torch+needs_source)
 
@@ -1261,6 +1303,7 @@ class Catalog:
             folder=work_dir or self.app/'generated/catalog'/uuid.uuid4().hex
             return execute(self.app,self.model_path(entry),folder,prompt,settings,reference,event,mode=mode,job_state=job_state)
         kind=runtime_kind(entry);py=runtime_python(self.root,kind)
+        if kind in ('piper-tts','flow-tts','xtts','voxcpm1-tts','chatterbox','parler') and not entry.get('source_verified'):raise ValueError('Use the reviewed voice source.')
 
         if kind==AUDIOLDM2_RUNTIME:
 
@@ -1278,13 +1321,29 @@ class Catalog:
 
         request={'adapter':adapter.id,'model_path':str(self.model_path(entry)),'output':str(output),'metrics':str(folder/'metrics.json'),'mode':mode,
 
-            'prompt':str(prompt) if mode=='chat' else str(prompt)[:20000],'reference':reference,'device':('cpu' if adapter.id=='moss-onnx-tts' or (settings or {}).get('device')=='cpu' else 'cuda' if (settings or {}).get('device')=='cuda' and adapter.id in {'qwen-tts','kokoro-tts','voxcpm2-tts'} else self.hardware.snapshot().get('default_device','cpu')),'offload':bool(offload),'model_id':entry['id'],
+            'prompt':str(prompt) if mode=='chat' else str(prompt)[:20000],'reference':reference,'device':('cpu' if adapter.id in ('chatterbox','piper-tts','moss-onnx-tts') or (settings or {}).get('device')=='cpu' else 'cuda' if (settings or {}).get('device')=='cuda' and adapter.id in {'qwen-tts','kokoro-tts','voxcpm2-tts'} else self.hardware.snapshot().get('default_device','cpu')),'offload':bool(offload),'model_id':entry['id'],
 
-            'settings':{'width':512,'height':512,'steps':{'Fast':8,'Balanced':20,'Quality':30}.get(preset,20),**(settings or {})},'model_name':entry['name'],'max_tokens':{'Fast':64,'Balanced':256,'Quality':512}.get(preset,256)}
+            'settings':{'width':512,'height':512,'steps':{'flux-1-schnell':4,'z-image-turbo':9}.get(entry['id'],{'Fast':8,'Balanced':20,'Quality':30}.get(preset,20)),**(settings or {})},'model_name':entry['name'],'max_tokens':{'Fast':64,'Balanced':256,'Quality':512}.get(preset,256)}
 
+        from engine_runtime import CACHE,admit
+        from engine_registry import redact
+        persistent=bool(job_state and job_state.get('engine_cache') and mode=='generate'
+                        and request['device']=='cuda' and adapter.id in {'diffusers','transformers-tts','transformers-music','diffusers-audio','transformers'} and not reference and not settings.get('engine_edit'))
+        if adapter.id=='piper-tts' and job_state and mode=='generate':
+            persistent=True
+        if adapter.id=='diffusers-reference':
+            request['adapter']='diffusers'
+            if entry['id'].startswith('controlnet-sd15-') and mode!='load':
+                base=self.get('stable-diffusion-1-5')
+                if not self.installed(base) or base.get('local_path') or not base.get('source_verified'):
+                    raise ValueError('Install and verify Stable Diffusion 1.5 first. ControlNet needs its base model.')
+                request['control_base']=str(self.model_path(base))
+        if adapter.id in {'piper-tts','flow-tts','xtts','voxcpm1-tts','diffusers','diffusers-reference','transformers-tts','transformers-music','diffusers-audio','transformers'}:
+            request['engine_status']=str(folder/'engine-stage')
+        if job_state and job_state.get('engine_strict'):request['strict_device']=True
         request_path=folder/'request.json'
 
-        retry_offload=request['device']=='cuda' and offload and adapter.id in {'diffusers','diffusers-audio'}
+        retry_offload=request['device']=='cuda' and offload and adapter.id in {'diffusers','diffusers-reference','diffusers-audio'}
 
         if retry_offload:request['offload']=False
 
@@ -1308,9 +1367,29 @@ class Catalog:
 
             env.update(placement)
 
+        if kind in ('piper-tts','flow-tts','xtts','voxcpm1-tts','chatterbox','parler'):
+            env.update(TORCH_FORCE_WEIGHTS_ONLY_LOAD='1',HF_HUB_DISABLE_TELEMETRY='1',PYTHONNOUSERSITE='1')
+            if kind in ('chatterbox','piper-tts'):env['CUDA_VISIBLE_DEVICES']='-1'
+            for var in ('PYTHONPATH','PYTHONHOME','HF_TOKEN','HUGGING_FACE_HUB_TOKEN'):env.pop(var,None)
         command=[py,self.app/worker,request_path]
+        def poll():
+            if job_state is None or not request.get('engine_status'):return
+            try:stage=(folder/'engine-stage').read_text(encoding='ascii')
+            except OSError:return
+            if stage in ('loading','running'):
+                label='Loading model' if stage=='loading' else 'Generating'
+                job_state.update(engine_stage=stage,generation_stage=label,message=label+' · '+entry['name'])
+        def execute_worker():
+            if job_state is not None:
+                job_state.update(message='Starting '+entry['name'],engine_stage='loading' if request.get('engine_status') else 'running')
+                job_state['admission']=admit(request,entry,env)
+            if persistent and not request['offload']:
+                from engine_runtime import SPEECH_CACHE
+                worker_cache=SPEECH_CACHE if adapter.id=='piper-tts' else CACHE
+                return worker_cache.run(py,self.app,folder,env,request,event,poll)
+            return run(command,event,timeout=3600,env=env,on_poll=poll)
 
-        result=run(command,event,timeout=3600,env=env)
+        result=execute_worker()
 
         log=result.stdout+'\n'+result.stderr
 
@@ -1328,11 +1407,11 @@ class Catalog:
 
             request_path.write_text(json.dumps(request),encoding='utf-8')
 
-            result=run(command,event,timeout=3600,env=env)
+            result=execute_worker()
 
             log+='\n--- CPU offload retry ---\n'+result.stdout+'\n'+result.stderr
 
-        (folder/'worker.log').write_text(log,encoding='utf-8')
+        (folder/'worker.log').write_text('\n'.join(redact(line) for line in log.splitlines()[-100:]),encoding='utf-8')
 
         if result.returncode:
 
@@ -1340,7 +1419,7 @@ class Catalog:
 
             if 'out of memory' in detail.lower():raise RuntimeError('GPU memory was exhausted. The worker exited to release its weights. Retry with CPU offloading or a smaller model. '+detail)
 
-            raise RuntimeError(detail)
+            raise RuntimeError(redact(detail))
 
         metrics=json.loads((folder/'metrics.json').read_text())
 
@@ -1370,18 +1449,40 @@ class Catalog:
 
         entry=self.get(ident);row=next(e for e in self.list() if e['id']==ident)
 
-        if not row['generate_enabled']:raise ValueError('This model needs an installed, implemented generation adapter.')
+        from engine_registry import mode_for,require_route
+        mode=mode_for(self.app)
+        require_route(mode,'native')
+        edit=(settings or {}).get('engine_edit') is True
+        if adapter_for(entry).id=='diffusers-reference':
+            if row.get('hardware_ineligible') or row.get('hardware_blocked'):raise ValueError('This editor exceeds the current hardware limits.')
+            if not row['installed'] or not edit or not reference:
+                raise ValueError('Choose an installed image editor and a reference first.')
+        elif not row['generate_enabled']:raise ValueError('This model needs an installed, implemented generation adapter.')
+        if edit:
+            if not reference or adapter_for(entry).id not in ('diffusers','diffusers-reference'):
+                raise ValueError('This editor needs a local reference.')
+            if not entry.get('source_verified') or entry.get('local_path'):
+                raise ValueError('Use an approved image pipeline.')
 
         if not str(prompt).strip():raise ValueError('Enter a prompt first.')
 
-        if adapter_for(entry).id in {'qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','zonos3-ggml'}:
+        if adapter_for(entry).id in {'piper-tts','flow-tts','xtts','voxcpm1-tts','chatterbox','parler','qwen-tts','kokoro-tts','voxcpm2-tts','moss-onnx-tts','zonos3-ggml'}:
             from voice_adapters import validate
             validate(entry,settings or {},reference)
 
         if any(j['state']['running'] for j in self.jobs.values()):return 'A catalog job is already running or queued.'
 
+        if edit:
+            # The chat and reconstruction dialogs may destroy their temporary input before this task starts.
+            from PIL import Image,ImageOps
+            with Image.open(reference,formats=('PNG','JPEG','WEBP')) as im:
+                if im.width*im.height>32_000_000:raise ValueError('Choose an image under 32 megapixels.')
+                edit_image=ImageOps.exif_transpose(im).convert('RGBA')
         state=state_override if state_override is not None else {};state.update(running=True,message='Generation queued.',result=None,preview_model=None,image=None,started_at=0,finished_at=0)
 
+        state.update(engine_model=ident,engine_route='native',engine_strict=mode=='native',metrics=None,engine_stage='queued',
+                     engine_cache=mode=='native' and not reference and not edit and adapter_for(entry).id in {'transformers-tts','transformers-music','diffusers-audio','transformers','diffusers'}
+                     and entry.get('source_verified') and not entry.get('local_path'))
         if entry['category']=='Images':
 
             import secrets
@@ -1400,7 +1501,14 @@ class Catalog:
 
         def task():
 
-            result=self._execute(entry,prompt,event,preset,offload or row['needs_offload'],reference,settings=settings,job_state=state)
+            if edit:
+                import tempfile
+                with tempfile.TemporaryDirectory(dir=self.app) as tmp:
+                    local=Path(tmp)/'reference.png'
+                    edit_image.save(local)
+                    result=self._execute(entry,prompt,event,preset,offload or row['needs_offload'],str(local),settings=settings,job_state=state)
+            else:
+                result=self._execute(entry,prompt,event,preset,offload or row['needs_offload'],reference,settings=settings,job_state=state)
 
             if result['result'] and entry['category'] in {'Images','Music','TTS','3D','Video'}:
 
@@ -1422,7 +1530,7 @@ class Catalog:
 
                 result.update(result=str(target),url=target.relative_to(self.app).as_posix())
 
-            state.update(**result,message='Generation ready. The isolated worker released its model weights.')
+            state.update(**result,message='Generation ready.',engine_stage='completed')
 
         from gpu_distribution import CATEGORY_TABS
 
@@ -1571,57 +1679,65 @@ class Catalog:
 
         if approved is not True:raise PermissionError('Confirm the exact model file deletion plan first.')
 
+        # Hold the real submission barrier throughout this approved mutation.
+        with self.queue.condition:return self._uninstall_locked(plan_id)
+
+    def _uninstall_locked(self,plan_id):
+
         plan=self.plans.pop(plan_id,None)
 
         if not plan or 'kept' not in plan:raise ValueError('Review a fresh uninstall plan first')
 
-        if any(r['status'] in {'running','queued'} for r in self.queue.snapshot()) or any(j['state'].get('running') for j in self.jobs.values()):raise ValueError('A model task started; stop it before uninstalling.')
+        if self.queue.active is not None or any(r['status'] in {'running','queued'} for r in self.queue.records) or any(j['state'].get('running') for j in self.jobs.values()):raise ValueError('A model task started; stop it before uninstalling.')
 
-        from model_storage import managed_roots
+        from trellis_persistent_service import begin_model_change
+        with begin_model_change(self.app,exclusive=True):
 
-        allowed_roots=managed_roots(self.app)
+            from model_storage import managed_roots
 
-        for file in plan['files']:
+            allowed_roots=managed_roots(self.app)
 
-            path=Path(file).resolve()
+            for file in plan['files']:
 
-            if not any(path.is_relative_to(location) for location in allowed_roots):raise ValueError('Invalid file ownership')
+                path=Path(file).resolve()
 
-            if path.is_file():path.unlink()
+                if not any(path.is_relative_to(location) for location in allowed_roots):raise ValueError('Invalid file ownership')
 
-        # Only remove empty directories inside this model's owned catalog tree.
+                if path.is_file():path.unlink()
 
-        # rmdir never deletes shared weights, sidecars, or user-created files.
+            # Only remove empty directories inside this model's owned catalog tree.
 
-        catalog_root=catalog_model_root(self.app,plan['model_id'],self.get(plan['model_id']).get('category')).resolve()
+            # rmdir never deletes shared weights, sidecars, or user-created files.
 
-        for file in plan['files']:
+            catalog_root=catalog_model_root(self.app,plan['model_id'],self.get(plan['model_id']).get('category')).resolve()
 
-            parent=Path(file).resolve().parent
+            for file in plan['files']:
 
-            while parent.is_relative_to(catalog_root):
+                parent=Path(file).resolve().parent
 
-                try:parent.rmdir()
+                while parent.is_relative_to(catalog_root):
 
-                except OSError:break
+                    try:parent.rmdir()
 
-                if parent==catalog_root:break
+                    except OSError:break
 
-                parent=parent.parent
+                    if parent==catalog_root:break
 
-        ident=plan['model_id'];entry=self.get(ident)
+                    parent=parent.parent
 
-        self.state.setdefault('disconnected',{})[ident]=True
+            ident=plan['model_id'];entry=self.get(ident)
 
-        from auto_diagnostics import forget,record_failure
+            self.state.setdefault('disconnected',{})[ident]=True
 
-        forget(self.app,ident);record_failure(self.app,ident)
+            from auto_diagnostics import forget,record_failure
 
-        if entry.get('local_path'):
+            forget(self.app,ident);record_failure(self.app,ident)
 
-            self.state['local_entries']=[e for e in self.state.get('local_entries',[]) if e['id']!=ident];self.entries=[e for e in self.entries if e['id']!=ident]
+            if entry.get('local_path'):
 
-        self.state.get('validations',{}).pop(ident,None);self.state.get('installations',{}).pop(ident,None);self.save();return 'Selected model uninstalled. Shared files and saved outputs were preserved.'
+                self.state['local_entries']=[e for e in self.state.get('local_entries',[]) if e['id']!=ident];self.entries=[e for e in self.entries if e['id']!=ident]
+
+            self.state.get('validations',{}).pop(ident,None);self.state.get('installations',{}).pop(ident,None);self.save();return 'Selected model uninstalled. Shared files and saved outputs were preserved.'
 
     def import_folder(self,path,category):
 

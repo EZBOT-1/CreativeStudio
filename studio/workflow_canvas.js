@@ -365,6 +365,14 @@
             text.setAttribute('aria-label','Prompt text');text.oninput=()=>{node.text=text.value;saveWorkflow();};card.append(text);
           }
           for(const [key,title] of Object.entries(spec.models||{}))card.append(modelPicker(node,key,title));
+          if(node.kind==='image'||(spec.output==='3D'&&['trellis-gguf','pixal-gguf','catalog:triposr'].includes(node.models?.mesh))){
+            const preset=make('select');preset.setAttribute('aria-label','Workflow quality preset');
+            preset.add(new Option('Model default',''));
+            for(const k of ['Fast','Balanced','Quality'])preset.add(new Option(k==='Fast'?'Speed':k,k));
+            preset.value=node.engine_preset||'';preset.disabled=running;
+            preset.onchange=()=>{if(preset.value)node.engine_preset=preset.value;else delete node.engine_preset;saveWorkflow()};
+            card.append(preset);
+          }
           if(spec.output==='3D'){
             const label=make('label'),check=make('input');check.type='checkbox';check.setAttribute('role','switch');
             check.checked=node.use_hi3d??studioHi3dEnabled('workflow');check.disabled=running;
@@ -431,7 +439,9 @@
         run.disabled=true;
         const nodes=workflow.nodes.map(node=>specs[node.kind]?.output==='3D'?
           {...node,use_hi3d:node.use_hi3d??studioHi3dEnabled('workflow'),...(node.use_supratex?studioSupraTexSettings():{})}:node);
-        try{update(await api.custom_workflow_start(workflow.id,nodes,workflow.edges));}
+        const restricted=nodes.some(n=>n.kind==='image-to-3d'&&['blip512','blip1024'].includes(n.models?.mesh));
+        if(restricted&&!confirm('This workflow uses BLIP-3D. Confirm non-commercial use for this run?')){run.disabled=false;return;}
+        try{update(await api.custom_workflow_start(workflow.id,nodes,workflow.edges,restricted));}
         catch(error){inform(error.message||String(error));run.disabled=false;}
       };
       stop.onclick=()=>api.custom_workflow_cancel().catch(error=>inform(error.message||String(error)));

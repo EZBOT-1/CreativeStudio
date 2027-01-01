@@ -17,14 +17,21 @@ TORCH = ('torch==2.10.0', 'torchvision==0.25.0', 'torchaudio==2.10.0')
 TRITON = 'triton-windows==3.7.1.post27'
 
 
+def supra_gpu(app,hardware=None,preferences=None):
+    from gpu_distribution import required_geometry_cuda
+    return required_geometry_cuda(app,hardware,provider='SUPRA-Tex',preferences=preferences)[2]
+
+
 def setup_plan(app):
     from auto_device import local_hardware
-    cuda = local_hardware().get('cuda_driver_api') or {}
-    supported = any((gpu.get('compute_capability') or 0)>=8 for gpu in cuda.get('devices', []))
+    hardware=local_hardware()
+    cuda=hardware.get('cuda_driver_api') or {}
     base = Path(app).parent / 'Runtimes' / 'wangp'
     reason = None
-    if not supported or (cuda.get('version') or 0)<13000:
-        reason = 'Automatic SUPRA-Tex setup needs an RTX 30-series or newer NVIDIA GPU and a CUDA 13-capable driver.'
+    try:supra_gpu(app,hardware)
+    except ValueError as exc:reason=str(exc)
+    if reason is None and (cuda.get('version') or 0)<13000:
+        reason = 'Automatic SUPRA-Tex setup needs a CUDA 13-capable NVIDIA driver.'
     return {'engine':'wangp','destination':str(base),'block_reason':reason,'requires_code_approval':True,
             'notice':('Set up WanGP on this drive for SUPRA-Tex. Allow several GB for downloads and at least 12 GiB '
                       'of free disk space for installation. SUPRA-Tex downloads its model weights on first use. '
@@ -42,6 +49,7 @@ def install(setup, worker=None):
         raise RuntimeError(plan['block_reason'])
     if shutil.disk_usage(setup.root).free<12*1024**3:
         raise RuntimeError('Free at least 12 GiB on the Creative Studio drive and retry WanGP setup.')
+    setup.env['CUDA_VISIBLE_DEVICES']=supra_gpu(setup.app)
     base = Path(plan['destination'])
     code = base / ('WanGP-'+REVISION)
     setup.plan_steps(5)
@@ -108,8 +116,9 @@ def connect(app, root, python):
         raise ValueError('Choose a WanGP installation with its current Python API.')
     if python.name.lower() != 'python.exe' or not python.is_file():
         raise ValueError('Choose python.exe from the environment that runs WanGP.')
+    token=supra_gpu(app)
     result = run([python, '-I', Path(app) / 'supratex_worker.py', '--check', root],
-                 threading.Event(), cwd=root, timeout=45)
+                 threading.Event(), cwd=root, timeout=45,env={**os.environ,'CUDA_VISIBLE_DEVICES':token})
     if result.returncode:
         raise RuntimeError('WanGP could not start with that Python environment. ' + (result.stderr or result.stdout)[-700:])
     save_runtime(app, root, python)
@@ -148,6 +157,7 @@ def texture(app, mesh, image, settings, state, event):
     connection = runtime(app)
     if connection is None:
         raise ValueError('Connect the Windows WanGP runtime to use SUPRA-Tex.')
+    token=supra_gpu(app)
     if not image or not Path(image).is_file():
         raise ValueError('SUPRA-Tex needs a photo that matches the mesh.')
     front = settings.get('texture_front', 0)
@@ -174,8 +184,7 @@ def texture(app, mesh, image, settings, state, event):
     cache = library_subfolder(app,'Runtimes/wangp/shared-cache')
     scratch = cache / 'temp'
     scratch.mkdir(parents=True, exist_ok=True)
-    from gpu_distribution import primary_cuda_environment
-    env = {**os.environ, **primary_cuda_environment(app=app,minimum_compute=8), 'HF_HOME': str(cache / 'huggingface'),
+    env = {**os.environ, 'CUDA_VISIBLE_DEVICES':token, 'HF_HOME': str(cache / 'huggingface'),
            'HF_HUB_CACHE': str(cache / 'huggingface' / 'hub'),
            'HF_XET_CACHE': str(cache / 'huggingface' / 'xet'),
            'HUGGINGFACE_HUB_CACHE': str(cache / 'huggingface' / 'hub'),

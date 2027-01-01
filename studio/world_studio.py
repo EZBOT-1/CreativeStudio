@@ -78,7 +78,20 @@ def status(app):
         return {"config": _read(app), "jobs": rows}
 
 
-def start(app, prompt, approved, model="hunyuan"):
+def start(app, prompt, approved, model="hunyuan",*,queue=None):
+    from engine_registry import mode_for,require_route
+    from job_control import managed_process,Cancelled
+    require_route(mode_for(app),'external')
+    event=threading.Event()
+    state={}
+    def invoke(command,stdout,**unused):
+        if queue is None:
+            return subprocess.run(command,stdout=stdout,**unused)
+        with managed_process(command,event,stdout=stdout) as process:
+            while process.poll() is None:
+                if event.wait(.3):raise Cancelled()
+            if process.returncode:raise RuntimeError('World worker failed.')
+
     if approved is not True:
         raise ValueError("Confirm generation and potential upstream model downloads first.")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 3000:
@@ -98,6 +111,7 @@ def start(app, prompt, approved, model="hunyuan"):
         _active.add(str(out))
 
     def update(label):
+        state.update(message=label,generation_stage=label)
         with _lock:
             row["state"] = label
             _write(path, row)
@@ -115,17 +129,17 @@ def start(app, prompt, approved, model="hunyuan"):
                             "mesh=generator.generate_world(sys.argv[1],return_mesh=True);"
                             "assert len(mesh.vertices) and len(mesh.triangles), 'Empty scene mesh';"
                             "assert open3d.io.write_triangle_mesh(sys.argv[2],mesh), 'PLY export failed'")
-                    subprocess.run(argv + [interpreter, "-c", code, prompt, linux + "/world.ply"],
+                    invoke(argv + [interpreter, "-c", code, prompt, linux + "/world.ply"],
                                    stdout=log, stderr=subprocess.STDOUT, check=True, creationflags=_NO_WINDOW)
                 else:
                     update("Panorama")
-                    subprocess.run(argv + [interpreter, "demo_panogen.py", "--prompt", prompt,
+                    invoke(argv + [interpreter, "demo_panogen.py", "--prompt", prompt,
                                           "--output_path", linux], stdout=log, stderr=subprocess.STDOUT,
                                    check=True, creationflags=_NO_WINDOW)
                     if not (out / "panorama.png").is_file():
                         raise RuntimeError("Panorama missing")
                     update("Building scene")
-                    subprocess.run(argv + [interpreter, "demo_scenegen.py", "--image_path", linux + "/panorama.png",
+                    invoke(argv + [interpreter, "demo_scenegen.py", "--image_path", linux + "/panorama.png",
                                           "--classes", "outdoor", "--output_path", linux],
                                    stdout=log, stderr=subprocess.STDOUT, check=True, creationflags=_NO_WINDOW)
             files = sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file() and
@@ -133,14 +147,33 @@ def start(app, prompt, approved, model="hunyuan"):
             if not files:
                 raise RuntimeError("No supported scene output")
             row["outputs"] = files[:100]
+            state.update(result=str(out/files[0]))
             update("Complete")
+        except Cancelled:
+            update("Canceled")
         except Exception:
             update("Failed; see generation.log")
         finally:
             with _lock:
                 _active.discard(str(out))
 
-    threading.Thread(target=work, daemon=True).start()
+    if queue is None:
+        threading.Thread(target=work, daemon=True).start()
+    else:
+        from engine_policy import declare
+        declare(state,'external',model)
+        def skipped():
+            with _lock:
+                _active.discard(str(out))
+                row["state"]="Canceled" if event.is_set() else "Failed before launch"
+                _write(path,row)
+        with queue.condition:
+            try:
+                task=queue.submit('world',model+' world generation',work,state,event)
+                next(r for r in queue.records if r['id']==task)['skipped']=skipped
+            except Exception:
+                skipped()
+                raise
     return row.copy()
 
  

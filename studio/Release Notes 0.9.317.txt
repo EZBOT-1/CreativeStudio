@@ -1,0 +1,84 @@
+Creative Studio 0.9.317 (Public Beta)
+
+BLIP-3D model library reuse and readiness
+- Reuses exact reviewed TRELLIS decoder files from the active managed storage or an explicitly linked local ComfyUI library. Checks publisher SHA-256 and Git-blob hashes before reuse.
+- Managed same-volume files are hard-linked. Independently maintained connected files are copied only when necessary, with verified identity and available storage. An app-owned copy can never modify the original connected file.
+- Incomplete or changed decoder transfers cannot be admitted; disconnecting a connected library during copying cancels the staged transfer safely.
+- An incomplete decoder group no longer appears ready, and generation stops before dispatch with a clear repair instruction. The single-view, multiview and Assistant model selectors also respect setup status and selected GPU compatibility, and the 3D engine panel rechecks current readiness before generation.
+- Existing external ComfyUI workflows, backend choices, model paths and previously verified 0.9.302 functions are preserved. Automatic acceleration routing is unchanged.
+
+UltraTex observed-surface diagnostics
+- Existing texture runs keep their external workflow. Diagnostics distinguish unused atlas pixels from actual model surface observations. A bounded CPU sample reports when less than half of the surface maps to directly observed texels; completion may still produce a valid texture. Unsupported mesh layouts are explicitly unmeasured.
+- Low coverage is a quality warning, not proof of texture failure, and does not enable an unverified native backend.
+
+Local model discovery and fixed engine admission
+- Existing reviewed ComfyUI model files are verified on copy/hardlink publication and canceled if linked source access is revoked. Independently connected copies cannot modify original library files.
+- Adds seven recognized model subfolders to the explicit local ComfyUI connection whitelist, including Pixal3D and VecShape. The app does not scan unrelated drives or silently claim downloaded models are ready.
+- The 3D Engine panel now correctly admits explicit Native Hi3D 512 generation, while Automatic and External remain on their existing routes.
+- Standalone Pixal3D can reuse its existing separately connected folder through Settings > Model Connections. Only pinned files are admitted; no machine-specific folder is built into the app.
+
+Fixed Native geometry access from Engine
+- The Engine session can now use the existing fixed VecShape 256, TRELLIS.2 Q6 512 and standalone Pixal3D via WanGP 1536 geometry-only profiles, in explicit Native mode, from one completed session image.
+- Existing 3D Studio routes and readiness checks remain unchanged; incomplete file candidates are not runnable. Automatic and External maintain their original backend routes.
+
+Validation
+- Focused CPU tests cover reuse, permissions, cancellation, integrity, and readiness. A size-only readiness check is not a fresh integrity verification.
+- Full packaging and new end-to-end GPU inference are not established by this source preview. Native GameAsset-Tex and full UltraTex remain experimental. No universal GPU support or acceleration promise.
+
+Experimental persistent TRELLIS geometry (explicit opt-in only)
+- Reuses CPU model state in the fixed Q6 512 geometry profile, for up to 45 seconds and at most three jobs. Exact model, source, runtime and GPU identity are rechecked. Default off; no change to Automatic or External routing.
+- Isolated research produced byte-identical geometry in 185.9 seconds cold and 67.9 seconds warm; this is not a matched external speed comparison. The integrated application dispatch has CPU contract tests only; live GPU and installer execution are not verified in this preview.
+- Cancellation, output validation, opt-out, unrelated tasks, manual memory release and application shutdown retire owned workers. No automatic fallback after failed persistent inference.
+- The Engine mesh follow-up menu now exposes compatible installed UltraTex GGUF and Standard routes; no new texture capability or native speed claim.
+
+Native metrics and maintenance safety
+- Worker duration and GPU memory receipt fields now use consistent labels; sampling-only time remains separate.
+- Approved catalog removal blocks while any GPU queue task is active or queued and retires persistent model state before file mutation.
+- Exact previous .306 isolated application API test completed two TRELLIS jobs with byte-identical geometry, 154.391s cold and 65.922s warm end-to-end. Default off; external comparative benchmark pending. This installer is not itself GPU-tested.
+
+Model maintenance isolation
+- Asynchronous model and runtime installations hold app-scoped reservations until all producer work ends. Exclusive uninstall cannot overlap them. Native persistent jobs cannot start during maintenance; active persistent jobs cannot be modified. Existing shared installer concurrency preserved.
+- The matched example on this GPU favored warm ComfyUI: 39.656 seconds vs native 65.922 seconds, with equivalent geometry. Original automatic and external routing unchanged; persistent native remains experimental and default off. No new GPU claims.
+
+Exact named Engine model and profile
+- Explicit UltraTex selections preserve selected model and advertised preset. If a texture pass cannot run, the selected model and quality are not silently replaced or reduced. Existing adaptive 3D Studio path is unchanged. Diagnostics record actual graph controls.
+- Named built-in Engine mesh/image routes preserve original graph, checkpoint and supplied preset; saved custom workflows remain available through their existing Studio workflows.
+- No new inference, compatibility or performance claims. GameAsset uses its fixed pinned external profile; native research remains experimental.
+
+Model inventory discovery
+- Scan exact reviewed Pixal3D standalone file identities in approved local libraries, including model files at library roots. Renamed identical files can enter the verified reuse cache without duplicating model weights. Same-size different bytes and unreviewed names do not establish readiness. Existing scan budgets and external routes are preserved. Runtime readiness and actual inference still require independent verification.
+
+Engine mesh processing
+- The explicitly labeled Native Hi3D 512 route snapshots verified sampler settings at submission, regardless of a saved External 1024/1536 Studio resolution. The saved configuration is not changed. Automatic and External remain unchanged.
+- Hunyuan3D Paint result processing asks for fresh explicit job-specific license consent and verifies the connected model setup before queueing. Reference-only publisher entries are not promoted, and no weights are bundled or downloaded.
+- No new GPU inference or performance claims in this build.
+
+Existing model Engine routes
+- Direct3D 1.1 512 INT8 refines an existing coarse GLB from a confirmed, aligned front-view PNG. Explicit Native selects the existing fixed-call worker; Automatic/External preserve the original external provider. Both preserve the source and publish a new local GLB. Setup, exact model pins and existing device checks remain mandatory.
+- TRELLIS.2 GGUF Blackwell is labeled as the same reviewed external Q6 GGUF checkpoint and Windows workflow, not another download or native backend. File identities and compatible Blackwell hardware are checked before dispatch. Standard GGUF behavior is preserved.
+- No new GPU inference or performance claims.
+
+Reliable cancellation and background worker admission
+- Failed background thread creation no longer leaves an immortal queued task or issues a job grant. Queued cancellation remains terminal even when cleanup callbacks fail; canceled jobs do not unnecessarily prepare GPU memory after waiting for a backend.
+- Benchmark start/cancel uses synchronized exact-job events. Managed local Comfy cancellation deletes only the exact pending prompt and requests targeted active interruption only for a verified reviewed server/entrypoint and current ownership. Unknown servers are never globally interrupted; an active prompt may finish. Desktop, PixelArtistry, templates and phone cancellation share this targeted policy.
+
+Verified model admission
+- Changed, unverified, corrupt, incomplete and unreadable verification verdicts disable every Engine operation for that model, including generic prompt and direct workflow calls. The UI explains verification/repair and refreshes after a successful check. A first verification race now persists a changed verdict instead of losing it.
+- Jobs admitted with an explicit verified file fingerprint recheck that approval immediately before their producer starts. A later changed file or invalidated receipt fails closed; a newer successful verification does not silently rebind an older queued approval. Existing reviewed adapters without an explicit manual verification receipt keep their existing worker checks and route.
+- No new model downloads, inference or GPU performance claim.
+
+Session job tracking and reconnect
+- Reopening the Engine panel can reattach to jobs already running or queued in the same desktop session without restarting inference. A selector tracks exact current or recent granted jobs, including completed outputs. Transient bridge errors keep the handle and offer reconnect; stale/detached poll responses stop. Other studio/session jobs are excluded. No persisted inference resume or cross-restart job resurrection.
+
+Existing model discovery: reviewed large-file verification
+- Automatic model inventory retains its lightweight 128 MiB uncached hash budget. An explicit manual verification can now check one separately bounded exact-name and exact-size reviewed checkpoint up to 48 GiB, plus the original normal 12 GiB budget, so models larger than 12 GiB are no longer permanently stuck as unverified solely because of their size. SHA-256 must still match; candidate and over-cap status is honest, and cached exact receipts avoid repeated expensive hashing.
+- Show measured current-file progress and permit cancellation/retry. Stale/canceled scans cannot commit their cache; a worker-start error is recoverable. No actual new model inference or large weight read was performed.
+
+Standalone Pixal3D checkpoint verification
+- Differentiate an absent checkpoint from wrong file size, invalid checksum/decoder format, unreadable or redirected files. Check alternate approved locations and existing exact cache hints, without trusting a filename or hash hint.
+- The explicit exact-file verifier runs as a single desktop-session task with measured checkpoint count, cancel/retry and remount tracking. Reject concurrent folder changes while checking. No model copies, downloads, GPU inference, or persisted false readiness certificate. The reviewed worker/common files and mandatory launch verification stay unchanged.
+
+Public release distribution scope
+- Fresh installations include an original standard benchmark object and generic printer examples. Upgrades preserve an existing printer library and custom settings.
+- Five legacy optional engine source archives are not redistributed. Existing exact licensed files may be used from the installed assets folder or Runtimes/SourceArchives beside the app. Missing or mismatched files give an explicit setup instruction; no silent substitution or download. Existing already-ready runtime flows are preserved.
+- The original Practical-RIFE MIT checkpoint and original separately licensed Nemotron workflow remain verified publisher components.
