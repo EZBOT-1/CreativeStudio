@@ -1,0 +1,6 @@
+Creative Studio 0.9.318 (Private Beta candidate)
+
+Fixed: after model-file verification finishes, a temporary failure to refresh the local catalog no longer leaves Verify, Refresh, model selection and inference controls permanently locked.
+The completed verification result remains visible; failed/corrupt models stay blocked, and previously cached operations are not treated as current until a fresh catalog is obtained. Refresh can be retried without submitting another job, and repeated clicks cannot duplicate the active verification. Refreshes update the catalog and result library together only when the complete read succeeds.
+This candidate retains the audited 0.9.317 model selections, exact installation/runtime contracts and optional backend limitations. No models, optional runtime archives or additional third-party assets are bundled by this patch. Native GameAsset texture replay remains experimental and is not a production route. Earlier compatible external routes remain available.
+Verification is performed in isolated development fixtures. A clean-machine live installer run and inference with this exact package are not established by this development build. This private candidate is not installed or published.

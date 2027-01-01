@@ -112,13 +112,38 @@ def rows(app):
     return result
 
 
+def weight_scopes(app):
+    from connected_model_inventory import external_scopes
+    return external_scopes(app)
+
+
 def weight_roots(app):
-    return [Path(r['path'])/category for r in rows(app) if r['available'] and r['kind'] in {'comfyui','forge'} for category in r['categories']]
+    # Retain the recursive category-only API; callers needing top-level
+    # checkpoint files must use weight_scopes, where traversal is explicit.
+    return [folder for row,folder,category in weight_scopes(app) if category!='@root']
 
 
 def is_external_file(app,path):
+    from connected_model_inventory import safe,MAX_DEPTH,WEIGHTS
     path=Path(path)
-    return _safe(path) and any(path.is_relative_to(root) and all(_safe(p) for p in path.parents if p.is_relative_to(root)) for root in weight_roots(app))
+    try:
+        if not path.is_file():return False
+        for row,folder,category in weight_scopes(app):
+            root=Path(row['path'])
+            if category=='@root':
+                # Do not turn approval of the model root into a recursive
+                # search of arbitrary subdirectories or metadata files.
+                if path.parent==folder and path.suffix.lower() in WEIGHTS and safe(path,root):return True
+                continue
+            if not path.is_relative_to(folder):continue
+            parts=path.relative_to(folder).parts
+            if not parts or len(parts)-1>MAX_DEPTH or any(p.startswith('.') for p in parts[:-1]):continue
+            # Preserve existing exact BLIP decoder metadata beneath a known
+            # category, but newly reviewed extra categories admit weights only.
+            if path.suffix.lower() not in WEIGHTS and category not in row['categories']:continue
+            if safe(path,root):return True
+    except (OSError,RuntimeError,ValueError):return False
+    return False
 
 
 def scan_catalog(app):

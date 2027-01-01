@@ -23,6 +23,27 @@ def candidates(app,files,*,external_only=False):
     if not sizes:return {}
     matches=defaultdict(list)
     visited=set()
+    if external_only:
+        # The same scopes/depth/file budget as automatic inventory. The root
+        # pass is non-recursive; unknown subdirectories are not granted reuse.
+        from connected_model_inventory import top_level_weights,bounded_files,MAX_FILES
+        from external_model_sources import weight_scopes
+        budget=MAX_FILES
+        for row,root,category in weight_scopes(app):
+            if budget<=0:break
+            try:
+                files=top_level_weights(root,budget,lambda:None) if category=='@root' else bounded_files(root,budget,lambda:None)
+                for path in files:
+                    budget-=1
+                    key=str(path).casefold()
+                    if key in visited:continue
+                    visited.add(key)
+                    try:
+                        size=path.stat().st_size
+                        if size in sizes:matches[size].append(path)
+                    except OSError:continue
+            except OSError:continue
+        return matches
     roots=[managed_folder(app,name) for name in ROOTS]
     active=state(app).get('active')
     if active and Path(active).is_absolute():
@@ -31,9 +52,6 @@ def candidates(app,files,*,external_only=False):
     roots.extend([app.parent/name for name in ROOTS])
     roots.extend([app.parent/'ComfyUI_windows_portable/ComfyUI/custom_nodes/ComfyUI-Direct3D-V3/models',
                   app.parent/'Hi3DBackend/models'])
-    if external_only:
-        from external_model_sources import weight_roots
-        roots=weight_roots(app)
     for root in roots:
         try:
             root=root.resolve(strict=True)
@@ -68,7 +86,8 @@ def reuse(path,file,index,event,*,app=None,external=()):
         check=None
         if source_is_external:
             from external_model_sources import is_external_file
-            if not app or not is_external_file(app,candidate):continue
+            if not app or not is_external_file(app,candidate):
+                raise PermissionError('Connected model library is no longer approved.')
             check=lambda p=candidate:is_external_file(app,p)
         try:
             if reuse_exact(candidate,path,file,event,check):return True

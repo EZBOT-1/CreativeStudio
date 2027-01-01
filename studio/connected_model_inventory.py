@@ -2,6 +2,7 @@
 Metadata alone is reference/candidate evidence, never inference readiness."""
 import hashlib,json,os,re,threading,time,uuid
 from pathlib import Path,PurePosixPath
+from functools import lru_cache
 from urllib.parse import quote
 MAX_FILES=4000
 MAX_DEPTH=5
@@ -57,15 +58,41 @@ def reviewed(app):
   if item not in bucket:bucket.append(item)
  return index
 
-def roots(app):
- from model_storage import managed_folder
- from external_model_sources import rows
- result=[]
+@lru_cache(maxsize=16)
+def _reviewed_categories(app,stamp):
+ # Only reviewed manifest directory names can extend ComfyUI categories.
+ # The stamp invalidates this small metadata cache when the assets change.
  categories=set(CATEGORIES)
- for group in reviewed(app).values():
+ for group in reviewed(Path(app)).values():
   for item in group:
    parts=PurePosixPath(str(item['directory']).replace(chr(92),'/')).parts
    if parts and re.fullmatch('[A-Za-z0-9_. -]{1,80}',parts[0]) and parts[0] not in ('.','..'):categories.add(parts[0])
+ return frozenset(categories)
+
+def reviewed_categories(app):
+ root=Path(app).absolute();stamp=[]
+ for name in ('comfy-catalog.json','pixel-models.json','pixal-wangp-pins.json'):
+  try:stamp.append(tuple(signature(root/'assets'/name)))
+  except OSError:stamp.append(None)
+ return _reviewed_categories(str(root),tuple(stamp))
+
+def external_scopes(app,categories=None):
+ """Shared search boundary: top-level weights and approved category trees."""
+ from external_model_sources import rows
+ if categories is None:categories=reviewed_categories(app)
+ for row in rows(app):
+  if not row['available'] or row['kind'] not in ('comfyui','forge'):continue
+  root=Path(row['path'])
+  if not safe(root,root):continue
+  yield row,root,'@root'
+  for cat in sorted(set(row['categories']) | (categories if row['kind']=='comfyui' else set())):
+   loc=root/cat
+   if loc.is_dir() and safe(loc,root):yield row,loc,cat
+
+def roots(app):
+ from model_storage import managed_folder
+ result=[]
+ categories=reviewed_categories(app)
  try:
   managed=managed_folder(app,'ComfyUI_windows_portable/ComfyUI/models').resolve(strict=True)
   if safe(managed,managed):result.append(('managed','Creative Studio ComfyUI',managed,'@root'))
@@ -73,13 +100,8 @@ def roots(app):
    loc=managed/cat
    if loc.is_dir() and safe(loc,managed):result.append(('managed','Creative Studio ComfyUI',loc,cat))
  except (OSError,RuntimeError):pass
- for row in rows(app):
-  if row['available'] and row['kind'] in ('comfyui','forge'):
-   root=Path(row['path'])
-   if safe(root,root):result.append((row['id'],row['kind'],root,'@root'))
-   for cat in sorted(set(row['categories']) | (categories if row['kind']=='comfyui' else set())):
-    loc=root/cat
-    if loc.is_dir() and safe(loc,root):result.append((row['id'],row['kind'],loc,cat))
+ for row,loc,cat in external_scopes(app,categories):
+  result.append((row['id'],row['kind'],loc,cat))
  return result
 
 def bounded_files(root,limit,check):

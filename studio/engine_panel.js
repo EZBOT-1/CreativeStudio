@@ -22,7 +22,7 @@ window.mountCreativeEngine = function (parent) {
   const refresh=make('button','Refresh models'),verify=make('button','Verify files'),stop=make('button','Cancel');
   const prompt=make('textarea'),run=make('button','Run model','primary'),result=make('div');
   const scope=make('p','Applies to routed studio jobs and diagnostics. Automatic supports mixed workflows. A fixed backend stops incompatible jobs before inference. Named built-in Engine jobs use the original workflow; saved custom workflows remain available in their Studio. Explicit UltraTex jobs do not switch models or lower the selected profile.','note');
-  let active=null, timer=null, models=[],saved='automatic',busy=false,loaded=false,trackSupported=false,pollEpoch=0;
+  let active=null, timer=null, models=[],saved='automatic',busy=false,refreshingVerification=false,loaded=false,trackSupported=false,pollEpoch=0;
   const tracking=make('div'), resume=make('select'), reconnect=make('button','Reconnect to job'), trackedModels=new Map();
   resume.setAttribute('aria-label','Track an existing session job');tracking.style.cssText='display:flex;gap:8px;flex-wrap:wrap';resume.style.cssText='min-width:0;max-width:100%';
   reconnect.type='button';tracking.hidden=true;reconnect.hidden=true;tracking.append(resume,reconnect);
@@ -121,7 +121,7 @@ window.mountCreativeEngine = function (parent) {
     bindInputs();
   }
   const controls=()=>{
-    const m=current(), locked=busy||!!active;
+    const m=current(), locked=busy||refreshingVerification||!!active;
     const canRun=!!task.value && (m?.explicit_native?saved==='native':(saved==='automatic'||saved===m?.route));
     const missing=[...inputs.querySelectorAll('select')].some(el=>el.required&&!el.value);
     quality.disabled=locked||!canRun;
@@ -129,12 +129,12 @@ window.mountCreativeEngine = function (parent) {
     inputs.querySelectorAll('select').forEach(el=>el.disabled=locked);
     verify.disabled=locked||!m||m.adapter==='ollama'||!m.can_verify;
     run.disabled=locked||!canRun||missing||(textNeeded()&&!prompt.value.trim())||((task.value==='design'||(task.value==='clone'&&['voice_breeze','f5-tts','e2-tts','voxcpm'].includes(m?.id)))&&!direction.value.trim());
-    prompt.disabled=direction.disabled=locked||!canRun;stop.hidden=!active;resume.disabled=busy;reconnect.disabled=busy;
+    prompt.disabled=direction.disabled=locked||!canRun;stop.hidden=!active;resume.disabled=busy||refreshingVerification;reconnect.disabled=busy||refreshingVerification;
     info.textContent=m?[m.route,m.runtime,names[task.value]||m.task,m.state,m.tested?'Prior validation recorded':'',
       canRun?'':task.value?'Choose a compatible backend.':m.limitations||'Open the matching studio to use this model.'].filter(Boolean).join(' · '):'No installed model found. Open Manage Models to install one.';
   };
   async function guard(fn) {
-    if(busy)return;
+    if(busy||refreshingVerification)return;
     busy=true;controls();
     try {await fn();}
     catch(err){status.textContent=err.message;select.value=saved;explain();}
@@ -151,7 +151,7 @@ window.mountCreativeEngine = function (parent) {
     return jobs;
   }
   function trackExisting(id){
-    if(!id||!card.isConnected)return;
+    if(!id||!card.isConnected||refreshingVerification)return;
     clearTimeout(timer);pollEpoch++;active=id;resume.value=id;reconnect.hidden=true;result.replaceChildren();
     const tracked=trackedModels.get(id);if(models.some(m=>m.id===tracked)&&model.value!==tracked){model.value=tracked;bindTasks();}
     controls();poll();
@@ -160,20 +160,20 @@ window.mountCreativeEngine = function (parent) {
     status.textContent='Reading the local catalog…';
     const prev=model.value;
     const supported=(await call('info')).operations||[];
-    if(supported.includes('session_results')){
-      const available=await call('session_results');
-      artifacts.clear();
-      for(const item of available)artifacts.set(item.id,item);
-    }
-    models=(await call('models')).filter(x=>['installed','corrupt','incomplete','unreadable'].includes(x.state));
+    // Preserve the previous safe catalog/artifact state until the entire refresh succeeds.
+    const nextArtifacts=supported.includes('session_results')?await call('session_results'):null;
+    const nextModels=(await call('models')).filter(x=>['installed','corrupt','incomplete','unreadable'].includes(x.state));
     if(supported.includes('shape_models')){
       const shapes=await call('shape_models');
       for(const item of shapes){
         const source=item.output==='source';
-        models.push({...item,state:item.state||'installed',runtime:item.runtime||(source?'Source only':'Non-commercial'),tested:!!item.mesh_verified,
+        nextModels.push({...item,state:item.state||'installed',runtime:item.runtime||(source?'Source only':'Non-commercial'),tested:!!item.mesh_verified,
           limitations:item.hardware_message||'',actions:item.fixed_geometry?(item.ready?{image_to_shape:['image']}:{}):item.hardware_ready===false?{}:source?{geofunc:['image']}:{image_to_shape:['image'],text_to_shape:[]}});
       }
     }
+    if(!card.isConnected)return;
+    models=nextModels;
+    if(nextArtifacts){artifacts.clear();for(const item of nextArtifacts)artifacts.set(item.id,item);}
     models.sort((a,b)=>Number(b.can_submit)-Number(a.can_submit)||a.name.localeCompare(b.name));
     model.replaceChildren(...models.map(x=>new Option(x.name+' · '+x.runtime,x.id)));
     if(models.some(x=>x.id===prev))model.value=prev;
@@ -213,8 +213,32 @@ window.mountCreativeEngine = function (parent) {
       status.textContent=summary.filter(Boolean).join(' · ');
       if(job.text)result.textContent=job.text;
       if(['completed','failed','canceled'].includes(job.status)){
-        applyIntegrity(current(),job);
-        if(job.route==='verify'&&job.status!=='canceled'){active=null;await list();status.textContent=summary.filter(Boolean).join(' | ');sessionJobs().catch(()=>{});return;}
+        const checkedModel=models.find(item=>item.id===job.model);
+        applyIntegrity(checkedModel,job);
+        if(job.route==='verify'&&job.status!=='canceled'){
+          // Completion is final even if the follow-up catalog refresh fails.
+          // Keep the last known bad integrity blocked, and treat a successful
+          // verification's old action list as stale until the catalog is read.
+          if(checkedModel){
+            checkedModel.can_submit=false;checkedModel.actions={};
+            if(job.integrity==='verified')checkedModel.limitations='Refresh models to confirm available operations after verification.';
+          }
+          const completion=summary.filter(Boolean).join(' | ');
+          refreshingVerification=true;active=null;controls();
+          try{
+            await list();
+            if(card.isConnected&&epoch===pollEpoch)status.textContent=completion;
+          }catch(error){
+            if(card.isConnected&&epoch===pollEpoch){
+              bindTasks();refreshMeshMethods();
+              status.textContent=completion+' | Catalog refresh failed: '+error.message+' | Refresh models to retry.';
+            }
+          }finally{
+            refreshingVerification=false;
+            if(card.isConnected&&epoch===pollEpoch){controls();sessionJobs().catch(()=>{});}
+          }
+          return;
+        }
 
         if(job.status==='completed' && job.file){
           artifacts.set(job.id,job);
@@ -325,7 +349,9 @@ window.mountCreativeEngine = function (parent) {
       status.textContent=e.message;controls();
     }
   }
-  const start=kind=>guard(async()=>{
+  const start=kind=>{
+    if(active||refreshingVerification||(kind==='submit'?run.disabled:verify.disabled))return;
+    return guard(async()=>{
     const m=current();if(!m)return;
     const body={id:m.id};
     if(kind==='submit'){
@@ -356,7 +382,8 @@ window.mountCreativeEngine = function (parent) {
     result.replaceChildren();
     active=(await call(kind,body)).job_id;
     clearTimeout(timer);sessionJobs().catch(()=>{});poll();
-  });
+    });
+  };
   prompt.rows=3;prompt.maxLength=20000;prompt.placeholder='Enter a prompt or script';prompt.setAttribute('aria-label','Prompt or script');
   result.style.cssText='max-height:180px;overflow:auto;white-space:pre-wrap;user-select:text';
   status.setAttribute('role','status');hint.setAttribute('role','status');
@@ -377,8 +404,8 @@ window.mountCreativeEngine = function (parent) {
   });
   warm.onchange=()=>guard(async()=>{const old=!warm.checked;try{warm.checked=(await call('trellis_persistence',{enabled:warm.checked})).enabled===true;hint.textContent=warm.checked?'Persistent native TRELLIS enabled. Automatic and External unchanged.':'Persistent native TRELLIS disabled.';}catch(e){warm.checked=old;throw e;}});
   refresh.onclick=()=>guard(async()=>{await list();await sessionJobs();});
-  resume.onchange=()=>{if(!busy&&resume.value)trackExisting(resume.value);};
-  reconnect.onclick=()=>{if(!busy&&active)trackExisting(active);};
+  resume.onchange=()=>{if(!busy&&!refreshingVerification&&resume.value)trackExisting(resume.value);};
+  reconnect.onclick=()=>{if(!busy&&!refreshingVerification&&active)trackExisting(active);};
   prompt.oninput=controls;
   details.ontoggle=()=>{if(details.open&&!loaded)guard(async()=>{await list();await sessionJobs();});};
   verify.onclick=()=>start('verify');run.onclick=()=>start('submit');

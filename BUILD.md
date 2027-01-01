@@ -1,6 +1,6 @@
 # Source review and build notes
 
-This source snapshot is for inspection of the actual v0.9.317 application. It intentionally leaves out large binaries, checkpoints, external source archives and selected separately licensed assets. It is **not** a complete build-from-scratch dependency distribution; do not claim a byte-identical published installer can be rebuilt from this directory alone.
+This source snapshot is for inspection of the actual v0.9.319 application. It intentionally leaves out large binaries, checkpoints, external source archives and selected separately licensed assets. It is **not** a complete build-from-scratch dependency distribution; do not claim a byte-identical published installer can be rebuilt from this directory alone.
 
 ## Desktop Python environment
 
